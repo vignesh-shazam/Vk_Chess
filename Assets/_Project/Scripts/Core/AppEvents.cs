@@ -88,4 +88,14 @@ namespace ChessRealms.Core
     public readonly struct SquareDeselectedEvent { }
 
     public readonly struct SettingsChangedEvent { }
+
+    // ------------------------------------------------------------------ //
+    //  Board / environment events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct BoardThemeChangedEvent
+    {
+        public readonly ChessRealms.Data.BoardThemeData Theme;
+        public BoardThemeChangedEvent(ChessRealms.Data.BoardThemeData theme) => Theme = theme;
+    }
 }
