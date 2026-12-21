@@ -282,4 +282,48 @@ namespace ChessRealms.Core
         public readonly string RequestId;
         public RoomMoveRequestedEvent(ChessRealms.Chess.ChessMove m, string r) { Move = m; RequestId = r; }
     }
+
+    // ------------------------------------------------------------------ //
+    //  Scheduled match events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct ScheduleLoadedEvent
+    {
+        public readonly System.Collections.Generic.List<ChessRealms.Data.Schedule.ScheduledMatchInvite> Invites;
+        public ScheduleLoadedEvent(System.Collections.Generic.List<ChessRealms.Data.Schedule.ScheduledMatchInvite> i) => Invites = i;
+    }
+    public readonly struct InviteCreatedEvent
+    {
+        public readonly ChessRealms.Data.Schedule.ScheduledMatchInvite Invite;
+        public InviteCreatedEvent(ChessRealms.Data.Schedule.ScheduledMatchInvite i) => Invite = i;
+    }
+    public readonly struct InviteAcceptedEvent
+    {
+        public readonly ChessRealms.Data.Schedule.ScheduledMatchInvite Invite;
+        public InviteAcceptedEvent(ChessRealms.Data.Schedule.ScheduledMatchInvite i) => Invite = i;
+    }
+    public readonly struct InviteDeclinedEvent
+    {
+        public readonly ChessRealms.Data.Schedule.ScheduledMatchInvite Invite;
+        public InviteDeclinedEvent(ChessRealms.Data.Schedule.ScheduledMatchInvite i) => Invite = i;
+    }
+    public readonly struct InviteRescheduledEvent
+    {
+        public readonly ChessRealms.Data.Schedule.ScheduledMatchInvite Invite;
+        public InviteRescheduledEvent(ChessRealms.Data.Schedule.ScheduledMatchInvite i) => Invite = i;
+    }
+    public readonly struct InviteCancelledEvent
+    {
+        public readonly ChessRealms.Data.Schedule.ScheduledMatchInvite Invite;
+        public InviteCancelledEvent(ChessRealms.Data.Schedule.ScheduledMatchInvite i) => Invite = i;
+    }
+    public readonly struct ScheduledLobbyEnteredEvent
+    {
+        public readonly ChessRealms.Data.Schedule.ScheduledMatchInvite Invite;
+        public ScheduledLobbyEnteredEvent(ChessRealms.Data.Schedule.ScheduledMatchInvite i) => Invite = i;
+    }
+    public readonly struct ScheduledLobbyJoinedEvent    { }
+    public readonly struct ScheduledLobbyOpponentReadyEvent { }
+    public readonly struct ScheduledLobbyExpiredEvent   { }
+    public readonly struct ScheduledLobbyLeftEvent      { }
 }
