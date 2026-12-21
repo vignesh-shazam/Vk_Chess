@@ -29,7 +29,7 @@ Record actual test results and build evidence — never mark a phase done based 
 | 03 | Board & Environment Pipeline | 🟡 Code complete | 2026-12-21 | Pending material creation and scene wiring in Unity Editor |
 | 04 | Animation System | 🟡 Code complete | 2026-12-21 | Full integration pending real animated prefabs (Phase 02 blocker) |
 | 05 | Chess Rules & Game State | 🟡 Code complete | 2026-12-21 | 42 tests defined — run all 95 in Unity Test Runner |
-| 06 | Offline AI & Local Play | ⬜ Not started | — | |
+| 06 | Offline AI & Local Play | 🟡 Code complete | 2026-12-21 | BLOCKER: Stockfish binary requires owner action (GPL-3.0) |
 | 07 | Authentication & Player Profile | ⬜ Not started | — | |
 | 08 | Online Matchmaking | ⬜ Not started | — | |
 | 09 | Private Rooms | ⬜ Not started | — | |

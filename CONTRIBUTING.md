@@ -65,4 +65,5 @@ BLOCKER: note any unresolved blockers
 | `phase/03-boards` | ✅ Merged to develop | `origin/phase/03-boards` |
 | `phase/04-animation` | ✅ Merged to develop | `origin/phase/04-animation` |
 | `phase/05-chess-rules` | ✅ Merged to develop | `origin/phase/05-chess-rules` |
-| *(phases 06–20)* | ⬜ Not started | — |
+| `phase/06-offline-ai` | ✅ Merged to develop | `origin/phase/06-offline-ai` |
+| *(phases 07–20)* | ⬜ Not started | — |
