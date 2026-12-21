@@ -3,30 +3,29 @@ using UnityEngine;
 using ChessRealms.Chess;
 using ChessRealms.Core;
 using ChessRealms.Board;
+using ChessRealms.Animation;
 
 namespace ChessRealms.Characters
 {
     /// <summary>
     /// Instantiates and tracks all piece GameObjects on the board.
-    /// Listens to chess events to spawn, move (position only — animation is
-    /// handled by the Animation system in Phase 04), and despawn pieces.
     ///
-    /// Phase 02: positions pieces at square centres; no move animation yet.
-    /// Phase 04: AnimationSystem hooks in and drives the actual movement arcs.
+    /// Phase 02: instant-teleport moves.
+    /// Phase 04: delegates all transform movement to AnimationSystem;
+    ///           this class only tracks logical square ownership.
     /// </summary>
     public class PieceSpawner : MonoBehaviour
     {
         // ------------------------------------------------------------------ //
         //  Dependencies (assign in Inspector)
         // ------------------------------------------------------------------ //
-        [SerializeField] private PieceRegistry _registry;
+        [SerializeField] private PieceRegistry   _registry;
         [SerializeField] private BoardController _board;
+        [SerializeField] private AnimationSystem _animationSystem;
 
         // ------------------------------------------------------------------ //
         //  State
         // ------------------------------------------------------------------ //
-
-        // Maps each board square to the piece GameObject sitting on it.
         private readonly Dictionary<BoardSquare, GameObject> _pieceObjects = new();
 
         // ------------------------------------------------------------------ //
@@ -51,10 +50,7 @@ namespace ChessRealms.Characters
         //  Public API
         // ------------------------------------------------------------------ //
 
-        /// <summary>
-        /// Spawn all 32 pieces for the given engine state.
-        /// Call after GameStartedEvent or when loading a saved position.
-        /// </summary>
+        /// <summary>Spawn all 32 pieces for the given engine position.</summary>
         public void SpawnFromEngine(IChessEngine engine)
         {
             ClearAll();
@@ -63,7 +59,7 @@ namespace ChessRealms.Characters
             {
                 for (int rank = 0; rank < BoardController.BoardSize; rank++)
                 {
-                    var sq = new BoardSquare(file, rank);
+                    var sq    = new BoardSquare(file, rank);
                     var piece = engine.GetPiece(sq);
                     if (!piece.IsEmpty)
                         SpawnPiece(piece, sq);
@@ -71,7 +67,6 @@ namespace ChessRealms.Characters
             }
         }
 
-        /// <summary>Returns the piece GameObject on the given square, or null.</summary>
         public GameObject GetPieceObject(BoardSquare sq)
         {
             _pieceObjects.TryGetValue(sq, out var go);
@@ -85,18 +80,10 @@ namespace ChessRealms.Characters
         private void SpawnPiece(ChessPiece piece, BoardSquare sq)
         {
             var data = _registry?.Get(piece);
-            if (data == null)
-            {
-                Debug.LogWarning($"[PieceSpawner] No data registered for {piece}");
-                return;
-            }
+            if (data == null) { Debug.LogWarning($"[PieceSpawner] No data for {piece}"); return; }
 
             var prefab = data.GetActivePrefab();
-            if (prefab == null)
-            {
-                Debug.LogWarning($"[PieceSpawner] No prefab (real or proxy) for {piece}");
-                return;
-            }
+            if (prefab == null) { Debug.LogWarning($"[PieceSpawner] No prefab for {piece}"); return; }
 
             var worldPos = _board != null
                 ? _board.SquareToWorld(sq)
@@ -106,13 +93,18 @@ namespace ChessRealms.Characters
             go.name = $"{piece.Color}_{piece.Type}_{sq.Algebraic}";
             go.transform.localScale = Vector3.one * data.UniformScale;
 
+            var pvc = go.GetComponent<PieceViewController>();
+            pvc?.Initialize(data, sq);
+
             _pieceObjects[sq] = go;
+            _animationSystem?.RegisterPiece(sq, go);
         }
 
         private void DespawnPiece(BoardSquare sq)
         {
             if (_pieceObjects.TryGetValue(sq, out var go))
             {
+                _animationSystem?.UnregisterPiece(sq);
                 Destroy(go);
                 _pieceObjects.Remove(sq);
             }
@@ -120,6 +112,7 @@ namespace ChessRealms.Characters
 
         private void ClearAll()
         {
+            _animationSystem?.ClearAll();
             foreach (var go in _pieceObjects.Values)
                 if (go != null) Destroy(go);
             _pieceObjects.Clear();
@@ -129,58 +122,47 @@ namespace ChessRealms.Characters
         //  Event handlers
         // ------------------------------------------------------------------ //
 
-        private void OnGameStarted(GameStartedEvent _)
-        {
-            // SpawnFromEngine is called explicitly by the game mode controller
-            // after GameStartedEvent, so the engine is populated at that point.
-        }
+        private void OnGameStarted(GameStartedEvent _) { }
 
         private void OnPieceMove(PieceMoveEvent evt)
         {
             var move = evt.Move;
 
-            // Handle capture (en passant target square differs from destination)
+            // Despawn captured piece before the attacker's arc arrives.
             var captureSquare = move.IsEnPassant
                 ? new BoardSquare(move.To.File, move.From.Rank)
                 : move.To;
 
-            DespawnPiece(captureSquare);
+            if (_pieceObjects.ContainsKey(captureSquare))
+                DespawnPiece(captureSquare);
 
-            // Move the piece object
+            // Update logical tracking: From → To.
             if (_pieceObjects.TryGetValue(move.From, out var go))
             {
                 _pieceObjects.Remove(move.From);
-
-                // Phase 02: instant teleport. Phase 04 replaces this with animation.
-                if (_board != null)
-                    go.transform.position = _board.SquareToWorld(move.To);
-
                 _pieceObjects[move.To] = go;
                 go.name = go.name.Replace(move.From.Algebraic, move.To.Algebraic);
+                go.GetComponent<PieceViewController>()?.SetSquare(move.To);
             }
 
-            // Castling: also move the rook
+            // Castling: re-track rook logically (AnimationSystem moves it).
             if (move.IsCastle)
             {
                 bool kingside = move.Special == SpecialMoveType.CastleKingside;
-                int rank = move.From.Rank;
-                var rookFrom = new BoardSquare(kingside ? 7 : 0, rank);
-                var rookTo   = new BoardSquare(kingside ? 5 : 3, rank);
+                int  rank     = move.From.Rank;
+                var  rookFrom = new BoardSquare(kingside ? 7 : 0, rank);
+                var  rookTo   = new BoardSquare(kingside ? 5 : 3, rank);
 
                 if (_pieceObjects.TryGetValue(rookFrom, out var rook))
                 {
                     _pieceObjects.Remove(rookFrom);
-                    if (_board != null)
-                        rook.transform.position = _board.SquareToWorld(rookTo);
                     _pieceObjects[rookTo] = rook;
+                    rook.GetComponent<PieceViewController>()?.SetSquare(rookTo);
                 }
             }
+            // AnimationSystem handles all transform movement.
         }
 
-        private void OnPieceCaptured(PieceCapturedEvent evt)
-        {
-            // Capture is already handled in OnPieceMove via DespawnPiece.
-            // This event is for HUD / captured-pieces tray in Phase 03+.
-        }
+        private void OnPieceCaptured(PieceCapturedEvent _) { }
     }
 }
