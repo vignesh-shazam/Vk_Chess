@@ -23,7 +23,7 @@ namespace ChessRealms.Core
         }
     }
 
-    public readonly struct GamePausedEvent { }
+    public readonly struct GamePausedEvent  { }
     public readonly struct GameResumedEvent { }
 
     // ------------------------------------------------------------------ //
@@ -98,4 +98,18 @@ namespace ChessRealms.Core
         public readonly ChessRealms.Data.BoardThemeData Theme;
         public BoardThemeChangedEvent(ChessRealms.Data.BoardThemeData theme) => Theme = theme;
     }
+
+    // ------------------------------------------------------------------ //
+    //  Offline / AI events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct AIThinkingStartedEvent { }
+    public readonly struct AIThinkingEndedEvent
+    {
+        public readonly ChessMove Move;
+        public AIThinkingEndedEvent(ChessMove move) => Move = move;
+    }
+
+    public readonly struct GameSavedEvent   { }
+    public readonly struct GameRestoredEvent { }
 }
