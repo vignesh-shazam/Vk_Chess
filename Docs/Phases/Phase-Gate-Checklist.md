@@ -31,7 +31,7 @@ Record actual test results and build evidence — never mark a phase done based 
 | 05 | Chess Rules & Game State | 🟡 Code complete | 2026-12-21 | 42 tests defined — run all 95 in Unity Test Runner |
 | 06 | Offline AI & Local Play | 🟡 Code complete | 2026-12-21 | BLOCKER: Stockfish binary requires owner action (GPL-3.0) |
 | 07 | Authentication & Player Profile | 🟡 Code complete | 2026-12-21 | Supabase project + Google Sign-In SDK require owner setup |
-| 08 | Online Matchmaking | ⬜ Not started | — | |
+| 08 | Online Matchmaking | 🟡 Code complete | 2026-12-21 | chess.js install + backend deploy required |
 | 09 | Private Rooms | ⬜ Not started | — | |
 | 10 | Scheduled Matches | ⬜ Not started | — | |
 | 11 | Board Marketplace & Inventory | ⬜ Not started | — | |

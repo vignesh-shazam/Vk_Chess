@@ -154,4 +154,79 @@ namespace ChessRealms.Core
         public readonly ChessRealms.Data.Profile.PlayerProfile Profile;
         public ProfileUpdatedEvent(ChessRealms.Data.Profile.PlayerProfile p) => Profile = p;
     }
+
+    // ------------------------------------------------------------------ //
+    //  Online matchmaking / network events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct MatchServiceConnectedEvent    { }
+    public readonly struct MatchServiceDisconnectedEvent
+    {
+        public readonly bool WasClean;
+        public MatchServiceDisconnectedEvent(bool clean) => WasClean = clean;
+    }
+    public readonly struct MatchServiceErrorEvent
+    {
+        public readonly string Code;
+        public readonly string Message;
+        public MatchServiceErrorEvent(string code, string msg) { Code = code; Message = msg; }
+    }
+
+    public readonly struct MatchmakingQueuedEvent
+    {
+        public readonly ChessRealms.Data.Match.TimeControl TimeControl;
+        public MatchmakingQueuedEvent(ChessRealms.Data.Match.TimeControl tc) => TimeControl = tc;
+    }
+    public readonly struct MatchmakingCancelledEvent { }
+    public readonly struct MatchReconnectingEvent
+    {
+        public readonly int Attempt;
+        public MatchReconnectingEvent(int attempt) => Attempt = attempt;
+    }
+
+    public readonly struct MatchFoundEvent
+    {
+        public readonly ChessRealms.Networking.MatchFoundMsg Message;
+        public MatchFoundEvent(ChessRealms.Networking.MatchFoundMsg m) => Message = m;
+    }
+    public readonly struct MatchStartedEvent
+    {
+        public readonly ChessRealms.Networking.MatchStartMsg Message;
+        public MatchStartedEvent(ChessRealms.Networking.MatchStartMsg m) => Message = m;
+    }
+    public readonly struct ServerMoveConfirmedEvent
+    {
+        public readonly ChessRealms.Networking.MoveConfirmedMsg Message;
+        public ServerMoveConfirmedEvent(ChessRealms.Networking.MoveConfirmedMsg m) => Message = m;
+    }
+    public readonly struct ServerMoveRejectedEvent
+    {
+        public readonly ChessRealms.Networking.MoveRejectedMsg Message;
+        public ServerMoveRejectedEvent(ChessRealms.Networking.MoveRejectedMsg m) => Message = m;
+    }
+    public readonly struct OpponentMoveReceivedEvent
+    {
+        public readonly ChessRealms.Networking.OpponentMoveMsg Message;
+        public OpponentMoveReceivedEvent(ChessRealms.Networking.OpponentMoveMsg m) => Message = m;
+    }
+    public readonly struct ClockUpdateEvent
+    {
+        public readonly ChessRealms.Networking.ClockUpdateMsg Message;
+        public ClockUpdateEvent(ChessRealms.Networking.ClockUpdateMsg m) => Message = m;
+    }
+    public readonly struct OnlineGameOverEvent
+    {
+        public readonly ChessRealms.Networking.GameOverMsg Message;
+        public OnlineGameOverEvent(ChessRealms.Networking.GameOverMsg m) => Message = m;
+    }
+    public readonly struct StateSyncEvent
+    {
+        public readonly ChessRealms.Networking.StateSyncMsg Message;
+        public StateSyncEvent(ChessRealms.Networking.StateSyncMsg m) => Message = m;
+    }
+    public readonly struct DrawOfferedEvent    { }
+    public readonly struct DrawAcceptedEvent   { }
+    public readonly struct DrawDeclinedEvent   { }
+    public readonly struct OpponentDisconnectedEvent { }
+    public readonly struct OpponentReconnectedEvent  { }
 }
