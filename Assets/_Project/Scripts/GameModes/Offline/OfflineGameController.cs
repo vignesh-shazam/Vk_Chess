@@ -34,8 +34,10 @@ namespace ChessRealms.GameModes.Offline
         [SerializeField] private AITurnController  _aiTurnController;
 
         [Header("New game defaults")]
+#pragma warning disable 0414  // SerializeField assigned in Inspector, read by Unity
         [SerializeField] private AIDifficulty      _defaultDifficulty = AIDifficulty.Medium;
         [SerializeField] private ChessColor        _playerColor       = ChessColor.White;
+#pragma warning restore 0414
 
         // ------------------------------------------------------------------ //
         //  State
