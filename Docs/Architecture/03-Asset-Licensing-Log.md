@@ -29,7 +29,8 @@
 
 | Asset | Source | License | Commercial Use | Rights Verified By | Notes |
 |---|---|---|---|---|---|
-| Chess piece characters | **PLACEHOLDER — not yet sourced** | — | — | — | Phase 02: source licensed PBR rigged pieces |
+| Chess piece characters (King, Queen, Rook, Bishop, Knight, Pawn × White/Black) | **REQUIRED — not yet sourced** | — | — | — | See `Docs/Architecture/04-Character-Asset-Spec.md` for full requirements. Must be verified before Phase 02 is marked complete. |
+| Proxy piece meshes | Unity primitives (built-in) | Unity EULA | Yes | Phase 02 scaffold | Cylinder, Capsule, Cube primitives — dev stand-ins only |
 
 ---
 

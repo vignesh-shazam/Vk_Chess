@@ -25,7 +25,7 @@ Record actual test results and build evidence — never mark a phase done based 
 | Phase | Title | Status | Completion Date | Notes |
 |---|---|---|---|---|
 | 01 | Project Foundation & Architecture | 🟡 Scaffold ready | 2026-12-21 | Requires Unity Editor import and test run |
-| 02 | 3D Chess Character Asset Pipeline | ⬜ Not started | — | |
+| 02 | 3D Chess Character Asset Pipeline | 🟡 Pipeline complete | 2026-12-21 | BLOCKER: real 3D assets must be sourced by owner |
 | 03 | Board & Environment Pipeline | ⬜ Not started | — | |
 | 04 | Animation System | ⬜ Not started | — | |
 | 05 | Chess Rules & Game State | ⬜ Not started | — | |
