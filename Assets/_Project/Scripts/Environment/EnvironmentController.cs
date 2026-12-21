@@ -26,7 +26,7 @@ namespace ChessRealms.Environment
 
         [Header("Post Processing")]
         [Tooltip("URP Global Volume — assign in scene. Profile swapped per theme in Phase 16.")]
-        [SerializeField] private UnityEngine.Rendering.Volume _globalVolume;
+        [SerializeField] private UnityEngine.Object _globalVolume; // typed as Volume in Phase 16
 
         // ------------------------------------------------------------------ //
         //  Unity lifecycle
