@@ -205,7 +205,7 @@ namespace ChessRealms.Tests
         public void PlayerProfile_WinRate_CalculatesCorrectly()
         {
             var p = new PlayerProfile { GamesPlayed = 10, GamesWon = 7 };
-            Assert.AreApproximatelyEqual(0.7f, p.WinRate, 0.001f);
+            Assert.That(p.WinRate, Is.EqualTo(0.7f).Within(0.001f));
             Assert.AreEqual("70.0%", p.WinRateDisplay);
         }
 

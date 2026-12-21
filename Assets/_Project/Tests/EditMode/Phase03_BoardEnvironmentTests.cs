@@ -84,16 +84,14 @@ namespace ChessRealms.Tests
             {
                 float xA = origin.x + f * size;
                 float xB = origin.x + (f + 1) * size;
-                Assert.AreApproximatelyEqual(size, xB - xA,
-                    $"File spacing mismatch at file {f}");
+                Assert.That(xB - xA, Is.EqualTo(size).Within(0.001f));
             }
 
             for (int r = 0; r < BoardController.BoardSize - 1; r++)
             {
                 float zA = origin.z + r * size;
                 float zB = origin.z + (r + 1) * size;
-                Assert.AreApproximatelyEqual(size, zB - zA,
-                    $"Rank spacing mismatch at rank {r}");
+                Assert.That(zB - zA, Is.EqualTo(size).Within(0.001f));
             }
         }
 

@@ -50,8 +50,8 @@ namespace ChessRealms.Tests
             float at1x = s.ScaledMoveDuration(1f);
             float at2x = s.ScaledMoveDuration(2f);
 
-            Assert.AreApproximatelyEqual(0.4f, at1x, 0.001f);
-            Assert.AreApproximatelyEqual(0.2f, at2x, 0.001f);
+            Assert.That(at1x, Is.EqualTo(0.4f).Within(0.001f));
+            Assert.That(at2x, Is.EqualTo(0.2f).Within(0.001f));
             Object.DestroyImmediate(s);
         }
 
@@ -76,8 +76,8 @@ namespace ChessRealms.Tests
             float at1x = s.ScaledCaptureDuration(1f);
             float at3x = s.ScaledCaptureDuration(3f);
 
-            Assert.AreApproximatelyEqual(0.6f,  at1x, 0.001f);
-            Assert.AreApproximatelyEqual(0.2f,  at3x, 0.001f);
+            Assert.That(at1x, Is.EqualTo(0.6f).Within(0.001f));
+            Assert.That(at3x, Is.EqualTo(0.2f).Within(0.001f));
             Object.DestroyImmediate(s);
         }
 
@@ -218,7 +218,7 @@ namespace ChessRealms.Tests
         public void AppSettings_AnimationSpeed_DefaultIsOne()
         {
             PlayerPrefs.DeleteKey("settings_anim_speed");
-            Assert.AreApproximatelyEqual(1f, ChessRealms.Data.AppSettings.AnimationSpeed, 0.001f);
+            Assert.That(ChessRealms.Data.AppSettings.AnimationSpeed, Is.EqualTo(1f).Within(0.001f));
         }
     }
 }
