@@ -229,4 +229,57 @@ namespace ChessRealms.Core
     public readonly struct DrawDeclinedEvent   { }
     public readonly struct OpponentDisconnectedEvent { }
     public readonly struct OpponentReconnectedEvent  { }
+
+    // ------------------------------------------------------------------ //
+    //  Private room events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct RoomCreatedEvent
+    {
+        public readonly ChessRealms.Networking.RoomCreatedMsg Message;
+        public RoomCreatedEvent(ChessRealms.Networking.RoomCreatedMsg m) => Message = m;
+    }
+    public readonly struct RoomJoinedEvent
+    {
+        public readonly ChessRealms.Networking.RoomJoinedMsg Message;
+        public RoomJoinedEvent(ChessRealms.Networking.RoomJoinedMsg m) => Message = m;
+    }
+    public readonly struct RoomGuestJoinedEvent
+    {
+        public readonly ChessRealms.Networking.GuestJoinedMsg Message;
+        public RoomGuestJoinedEvent(ChessRealms.Networking.GuestJoinedMsg m) => Message = m;
+    }
+    public readonly struct RoomGuestLeftEvent    { }
+    public readonly struct RoomPlayerReadyEvent
+    {
+        public readonly ChessRealms.Networking.PlayerReadyMsg Message;
+        public RoomPlayerReadyEvent(ChessRealms.Networking.PlayerReadyMsg m) => Message = m;
+    }
+    public readonly struct RoomColorChosenEvent
+    {
+        public readonly ChessRealms.Networking.ColorChosenMsg Message;
+        public RoomColorChosenEvent(ChessRealms.Networking.ColorChosenMsg m) => Message = m;
+    }
+    public readonly struct RoomMatchStartedEvent
+    {
+        public readonly ChessRealms.Networking.RoomMatchStartMsg Message;
+        public RoomMatchStartedEvent(ChessRealms.Networking.RoomMatchStartMsg m) => Message = m;
+    }
+    public readonly struct RematchRequestedEvent { }
+    public readonly struct RematchAcceptedEvent  { }
+    public readonly struct RematchDeclinedEvent  { }
+    public readonly struct RoomHostDisconnectedEvent { }
+    public readonly struct RoomExpiredEvent      { }
+    public readonly struct RoomErrorEvent
+    {
+        public readonly string Code;
+        public readonly string Message;
+        public RoomErrorEvent(string code, string msg) { Code = code; Message = msg; }
+    }
+    public readonly struct RoomMoveRequestedEvent
+    {
+        public readonly ChessRealms.Chess.ChessMove Move;
+        public readonly string RequestId;
+        public RoomMoveRequestedEvent(ChessRealms.Chess.ChessMove m, string r) { Move = m; RequestId = r; }
+    }
 }
