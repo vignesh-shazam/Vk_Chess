@@ -34,6 +34,8 @@ namespace ChessRealms.Auth
         // ------------------------------------------------------------------ //
         public AuthState   CurrentState   { get; private set; } = AuthState.Unknown;
         public AuthSession CurrentSession { get; private set; }
+        public bool        IsSignedIn     => CurrentState == AuthState.SignedIn;
+        public bool        IsGuest        => CurrentState == AuthState.Guest;
 
         // PlayerPrefs keys — values stored as opaque strings on device
         private const string KEY_GUEST_ID      = "auth_guest_id";
@@ -237,7 +239,7 @@ namespace ChessRealms.Auth
 
         public async Task<AuthSession> LinkGuestToGoogleAsync(CancellationToken ct = default)
         {
-            if (!IsGuest)
+            if (CurrentState != AuthState.Guest)
             {
                 Debug.LogWarning("[AuthService] Can only link when in Guest state.");
                 return null;

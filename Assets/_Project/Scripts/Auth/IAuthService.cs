@@ -15,8 +15,8 @@ namespace ChessRealms.Auth
     {
         AuthState   CurrentState   { get; }
         AuthSession CurrentSession { get; }
-        bool        IsSignedIn     => CurrentState == AuthState.SignedIn;
-        bool        IsGuest        => CurrentState == AuthState.Guest;
+        bool        IsSignedIn     { get; }
+        bool        IsGuest        { get; }
 
         // ------------------------------------------------------------------ //
         //  Initialise — call once at app start

@@ -12,6 +12,8 @@ namespace ChessRealms.Auth
     {
         public AuthState   CurrentState   { get; private set; } = AuthState.SignedOut;
         public AuthSession CurrentSession { get; private set; }
+        public bool        IsSignedIn     => CurrentState == AuthState.SignedIn;
+        public bool        IsGuest        => CurrentState == AuthState.Guest;
 
         // Configurable test outcomes
         public bool  ShouldGoogleSignInSucceed { get; set; } = true;
