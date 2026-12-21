@@ -69,4 +69,5 @@ BLOCKER: note any unresolved blockers
 | `phase/07-auth` | ✅ Merged to develop | `origin/phase/07-auth` |
 | `phase/08-online-matchmaking` | ✅ Merged to develop | `origin/phase/08-online-matchmaking` |
 | `phase/09-private-rooms` | ✅ Merged to develop | `origin/phase/09-private-rooms` |
-| *(phases 10–20)* | ⬜ Not started | — |
+| `phase/10-scheduled-matches` | ✅ Merged to develop | `origin/phase/10-scheduled-matches` |
+| *(phases 11–20)* | ⬜ Not started | — |

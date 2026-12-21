@@ -796,11 +796,11 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: -1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 
+  cloudProjectId: 629b08c9-2e19-425c-9ee2-6ba9facab38f
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: 
-  organizationId: 
+  projectName: Vk_Chess
+  organizationId: 7a4b144f-0299-4f5d-0000-0c40380be37c
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 1
   hmiLoadingImage: {fileID: 0}

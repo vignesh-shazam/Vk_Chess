@@ -33,7 +33,7 @@ Record actual test results and build evidence — never mark a phase done based 
 | 07 | Authentication & Player Profile | 🟡 Code complete | 2026-12-21 | Supabase project + Google Sign-In SDK require owner setup |
 | 08 | Online Matchmaking | 🟡 Code complete | 2026-12-21 | chess.js install + backend deploy required |
 | 09 | Private Rooms | 🟡 Code complete | 2026-12-21 | Backend integration with RoomManager pending |
-| 10 | Scheduled Matches | ⬜ Not started | — | |
+| 10 | Scheduled Matches | 🟡 Code complete | 2026-12-21 | Supabase table + FCM push notifications required |
 | 11 | Board Marketplace & Inventory | ⬜ Not started | — | |
 | 12 | Rewarded Ads & Reward Economy | ⬜ Not started | — | |
 | 13 | In-App Purchases | ⬜ Not started | — | |
