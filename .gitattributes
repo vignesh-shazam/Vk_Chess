@@ -1,0 +1,32 @@
+# Normalize line endings to LF in the repository
+* text=auto eol=lf
+
+# Unity YAML assets — treat as binary to avoid merge conflicts in Unity files
+*.unity        merge=unityyamlmerge
+*.prefab       merge=unityyamlmerge
+*.asset        merge=unityyamlmerge
+*.anim         merge=unityyamlmerge
+*.controller   merge=unityyamlmerge
+*.mat          merge=unityyamlmerge
+*.physicsMaterial merge=unityyamlmerge
+
+# Binary assets — do not diff/merge
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.psd   binary
+*.ai    binary
+*.fbx   binary
+*.obj   binary
+*.blend binary
+*.wav   binary
+*.mp3   binary
+*.ogg   binary
+*.aac   binary
+*.mp4   binary
+*.mov   binary
+*.aab   binary
+*.apk   binary
+*.zip   binary
+*.unitypackage binary
