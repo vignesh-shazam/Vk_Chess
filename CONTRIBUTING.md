@@ -67,4 +67,5 @@ BLOCKER: note any unresolved blockers
 | `phase/05-chess-rules` | ✅ Merged to develop | `origin/phase/05-chess-rules` |
 | `phase/06-offline-ai` | ✅ Merged to develop | `origin/phase/06-offline-ai` |
 | `phase/07-auth` | ✅ Merged to develop | `origin/phase/07-auth` |
-| *(phases 08–20)* | ⬜ Not started | — |
+| `phase/08-online-matchmaking` | ✅ Merged to develop | `origin/phase/08-online-matchmaking` |
+| *(phases 09–20)* | ⬜ Not started | — |
