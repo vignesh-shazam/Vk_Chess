@@ -64,4 +64,5 @@ BLOCKER: note any unresolved blockers
 | `phase/02-characters` | ✅ Merged to develop | `origin/phase/02-characters` |
 | `phase/03-boards` | ✅ Merged to develop | `origin/phase/03-boards` |
 | `phase/04-animation` | ✅ Merged to develop | `origin/phase/04-animation` |
-| *(phases 05–20)* | ⬜ Not started | — |
+| `phase/05-chess-rules` | ✅ Merged to develop | `origin/phase/05-chess-rules` |
+| *(phases 06–20)* | ⬜ Not started | — |
