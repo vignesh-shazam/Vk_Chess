@@ -26,7 +26,7 @@ Record actual test results and build evidence — never mark a phase done based 
 |---|---|---|---|---|
 | 01 | Project Foundation & Architecture | 🟡 Scaffold ready | 2026-12-21 | Requires Unity Editor import and test run |
 | 02 | 3D Chess Character Asset Pipeline | 🟡 Pipeline complete | 2026-12-21 | BLOCKER: real 3D assets must be sourced by owner |
-| 03 | Board & Environment Pipeline | ⬜ Not started | — | |
+| 03 | Board & Environment Pipeline | 🟡 Code complete | 2026-12-21 | Pending material creation and scene wiring in Unity Editor |
 | 04 | Animation System | ⬜ Not started | — | |
 | 05 | Chess Rules & Game State | ⬜ Not started | — | |
 | 06 | Offline AI & Local Play | ⬜ Not started | — | |
