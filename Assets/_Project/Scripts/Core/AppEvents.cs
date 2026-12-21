@@ -112,4 +112,46 @@ namespace ChessRealms.Core
 
     public readonly struct GameSavedEvent   { }
     public readonly struct GameRestoredEvent { }
+
+    // ------------------------------------------------------------------ //
+    //  Auth / profile events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct AuthStateChangedEvent
+    {
+        public readonly ChessRealms.Auth.AuthState State;
+        public AuthStateChangedEvent(ChessRealms.Auth.AuthState s) => State = s;
+    }
+
+    public readonly struct AuthReadyEvent
+    {
+        public readonly ChessRealms.Auth.AuthSession Session;
+        public AuthReadyEvent(ChessRealms.Auth.AuthSession s) => Session = s;
+    }
+
+    public readonly struct AuthSignedInEvent
+    {
+        public readonly ChessRealms.Auth.AuthSession Session;
+        public AuthSignedInEvent(ChessRealms.Auth.AuthSession s) => Session = s;
+    }
+
+    public readonly struct AuthGuestStartedEvent
+    {
+        public readonly ChessRealms.Auth.AuthSession Session;
+        public AuthGuestStartedEvent(ChessRealms.Auth.AuthSession s) => Session = s;
+    }
+
+    public readonly struct AuthSignedOutEvent { }
+
+    public readonly struct ProfileLoadedEvent
+    {
+        public readonly ChessRealms.Data.Profile.PlayerProfile Profile;
+        public ProfileLoadedEvent(ChessRealms.Data.Profile.PlayerProfile p) => Profile = p;
+    }
+
+    public readonly struct ProfileUpdatedEvent
+    {
+        public readonly ChessRealms.Data.Profile.PlayerProfile Profile;
+        public ProfileUpdatedEvent(ChessRealms.Data.Profile.PlayerProfile p) => Profile = p;
+    }
 }
