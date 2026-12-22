@@ -598,4 +598,20 @@ namespace ChessRealms.Core
         public PostMatchAdBonusGrantedEvent(int c) => CoinsGranted = c;
     }
     public readonly struct PostMatchAdDeclinedEvent { }
+
+    // ------------------------------------------------------------------ //
+    //  Performance / graphics events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct QualityPresetChangedEvent
+    {
+        public readonly ChessRealms.Data.Performance.GraphicsPreset Preset;
+        public QualityPresetChangedEvent(ChessRealms.Data.Performance.GraphicsPreset p) => Preset = p;
+    }
+    public readonly struct PerformanceWarningEvent
+    {
+        public readonly string Reason;   // e.g. "Low FPS", "High Memory"
+        public readonly int    SuggestedQualityLevel;
+        public PerformanceWarningEvent(string r, int q) { Reason = r; SuggestedQualityLevel = q; }
+    }
 }

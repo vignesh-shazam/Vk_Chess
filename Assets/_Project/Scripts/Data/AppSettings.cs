@@ -18,6 +18,9 @@ namespace ChessRealms.Data
         private const string KEY_SHOW_HINTS   = "settings_show_hints";
         private const string KEY_REDUCE_ANIM  = "settings_reduce_anim";
         private const string KEY_BOARD_FLIP   = "settings_board_flip";
+        // Phase 16
+        private const string KEY_ADAPTIVE_GFX = "settings_adaptive_gfx";
+        private const string KEY_TARGET_60FPS  = "settings_target_60fps";
 
         // ------------------------------------------------------------------ //
         //  Properties
@@ -71,6 +74,29 @@ namespace ChessRealms.Data
         }
 
         // ------------------------------------------------------------------ //
+        //  Phase 16 — Graphics
+        // ------------------------------------------------------------------ //
+
+        /// <summary>Allow the system to automatically lower quality when FPS drops.</summary>
+        public static bool AdaptiveGraphics
+        {
+            get => PlayerPrefs.GetInt(KEY_ADAPTIVE_GFX, 1) == 1;
+            set { PlayerPrefs.SetInt(KEY_ADAPTIVE_GFX, value ? 1 : 0); Save(); }
+        }
+
+        /// <summary>Target 60 FPS when true; 30 FPS when false (extends battery life).</summary>
+        public static bool Target60FPS
+        {
+            get => PlayerPrefs.GetInt(KEY_TARGET_60FPS, 1) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(KEY_TARGET_60FPS, value ? 1 : 0);
+                Application.targetFrameRate = value ? 60 : 30;
+                Save();
+            }
+        }
+
+        // ------------------------------------------------------------------ //
         //  IO
         // ------------------------------------------------------------------ //
 
@@ -85,6 +111,8 @@ namespace ChessRealms.Data
             PlayerPrefs.DeleteKey(KEY_SHOW_HINTS);
             PlayerPrefs.DeleteKey(KEY_REDUCE_ANIM);
             PlayerPrefs.DeleteKey(KEY_BOARD_FLIP);
+            PlayerPrefs.DeleteKey(KEY_ADAPTIVE_GFX);
+            PlayerPrefs.DeleteKey(KEY_TARGET_60FPS);
             PlayerPrefs.Save();
         }
     }
