@@ -6,7 +6,8 @@
     "Unity.InputSystem",
     "Unity.Addressables",
     "Unity.ResourceManager",
-    "Unity.Cinemachine"
+    "Unity.Cinemachine",
+    "Unity.RenderPipelines.Universal.Runtime"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

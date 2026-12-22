@@ -1,11 +1,11 @@
-﻿# VigMate â€” Branch & Contribution Strategy
+# VigMate — Branch & Contribution Strategy
 
 ## Branch Model
 
 ```
-main          â† Production only. Never commit directly. Merged from develop at release milestones only.
-develop       â† Integration branch. All completed phase branches merge here.
-phase/NN-name â† One branch per development phase. Created at phase start, merged at phase end.
+main          ← Production only. Never commit directly. Merged from develop at release milestones only.
+develop       ← Integration branch. All completed phase branches merge here.
+phase/NN-name ← One branch per development phase. Created at phase start, merged at phase end.
 ```
 
 ### Rules
@@ -18,7 +18,7 @@ phase/NN-name â† One branch per development phase. Created at phase start, 
 
 ### Phase workflow (followed automatically by the coding agent)
 
-1. **Phase start** â€” create `phase/NN-name` from `develop`:
+1. **Phase start** — create `phase/NN-name` from `develop`:
    ```
    git checkout develop
    git pull origin develop
@@ -26,9 +26,9 @@ phase/NN-name â† One branch per development phase. Created at phase start, 
    git push -u origin phase/NN-name
    ```
 
-2. **During phase** â€” commit to the phase branch with `[PhaseNN]` prefix messages.
+2. **During phase** — commit to the phase branch with `[PhaseNN]` prefix messages.
 
-3. **Phase end** â€” merge phase branch into `develop`, push, tag:
+3. **Phase end** — merge phase branch into `develop`, push, tag:
    ```
    git checkout develop
    git merge --no-ff phase/NN-name -m "Merge phase/NN-name into develop\n\n..."
@@ -60,17 +60,17 @@ BLOCKER: note any unresolved blockers
 
 | Branch | Status | Remote |
 |---|---|---|
-| `phase/01-foundation` | âœ… Merged to develop | `origin/phase/01-foundation` |
-| `phase/02-characters` | âœ… Merged to develop | `origin/phase/02-characters` |
-| `phase/03-boards` | âœ… Merged to develop | `origin/phase/03-boards` |
-| `phase/04-animation` | âœ… Merged to develop | `origin/phase/04-animation` |
-| `phase/05-chess-rules` | âœ… Merged to develop | `origin/phase/05-chess-rules` |
-| `phase/06-offline-ai` | âœ… Merged to develop | `origin/phase/06-offline-ai` |
-| `phase/07-auth` | âœ… Merged to develop | `origin/phase/07-auth` |
-| `phase/08-online-matchmaking` | âœ… Merged to develop | `origin/phase/08-online-matchmaking` |
-| `phase/09-private-rooms` | âœ… Merged to develop | `origin/phase/09-private-rooms` |
-| `phase/10-scheduled-matches` | âœ… Merged to develop | `origin/phase/10-scheduled-matches` |
-| `phase/11-marketplace` | âœ… Merged to develop | `origin/phase/11-marketplace` |
-| `phase/12-rewarded-ads` | âœ… Merged to develop | `origin/phase/12-rewarded-ads` |
-| *(phases 13â€“20)* | â¬œ Not started | â€” |
+| `phase/01-foundation` | ✅ Merged to develop | `origin/phase/01-foundation` |
+| `phase/02-characters` | ✅ Merged to develop | `origin/phase/02-characters` |
+| `phase/03-boards` | ✅ Merged to develop | `origin/phase/03-boards` |
+| `phase/04-animation` | ✅ Merged to develop | `origin/phase/04-animation` |
+| `phase/05-chess-rules` | ✅ Merged to develop | `origin/phase/05-chess-rules` |
+| `phase/06-offline-ai` | ✅ Merged to develop | `origin/phase/06-offline-ai` |
+| `phase/07-auth` | ✅ Merged to develop | `origin/phase/07-auth` |
+| `phase/08-online-matchmaking` | ✅ Merged to develop | `origin/phase/08-online-matchmaking` |
+| `phase/09-private-rooms` | ✅ Merged to develop | `origin/phase/09-private-rooms` |
+| `phase/10-scheduled-matches` | ✅ Merged to develop | `origin/phase/10-scheduled-matches` |
+| `phase/11-marketplace` | ✅ Merged to develop | `origin/phase/11-marketplace` |
+| `phase/12-rewarded-ads` | ✅ Merged to develop | `origin/phase/12-rewarded-ads` |
+| *(phases 13–20)* | ⬜ Not started | — |
 
