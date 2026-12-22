@@ -384,4 +384,45 @@ namespace ChessRealms.Core
         public AdSkippedOrFailedEvent(ChessRealms.Data.Ads.RewardType t, ChessRealms.Ads.AdResult r)
         { RewardType = t; Result = r; }
     }
+
+    // ------------------------------------------------------------------ //
+    //  Purchase events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct PurchaseStartedEvent
+    {
+        public readonly string ProductId;
+        public PurchaseStartedEvent(string id) => ProductId = id;
+    }
+    public readonly struct PurchaseCompletedEvent
+    {
+        public readonly ChessRealms.Data.Purchases.PurchaseRecord Record;
+        public PurchaseCompletedEvent(ChessRealms.Data.Purchases.PurchaseRecord r) => Record = r;
+    }
+    public readonly struct PurchaseCancelledEvent
+    {
+        public readonly string ProductId;
+        public PurchaseCancelledEvent(string id) => ProductId = id;
+    }
+    public readonly struct PurchaseFailedEvent
+    {
+        public readonly string ProductId;
+        public readonly string Reason;
+        public PurchaseFailedEvent(string id, string r) { ProductId = id; Reason = r; }
+    }
+    public readonly struct PurchasePendingEvent
+    {
+        public readonly string ProductId;
+        public PurchasePendingEvent(string id) => ProductId = id;
+    }
+    public readonly struct PurchaseRevokedEvent
+    {
+        public readonly string ProductId;
+        public PurchaseRevokedEvent(string id) => ProductId = id;
+    }
+    public readonly struct PurchaseRestoreCompletedEvent
+    {
+        public readonly int RestoredCount;
+        public PurchaseRestoreCompletedEvent(int n) => RestoredCount = n;
+    }
 }
