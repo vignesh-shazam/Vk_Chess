@@ -1,16 +1,22 @@
-﻿import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 
-const url  = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const url     = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
-/** Browser-safe client (anon key). */
-export const supabase = createClient(url, anon);
+/** Browser-safe Supabase client (anon/publishable key). */
+export const supabase = createClient(url, anonKey, {
+  auth: {
+    persistSession:    true,
+    autoRefreshToken:  true,
+    detectSessionInUrl: false
+  }
+});
 
-/** Server-only client (service role key). Never import in browser code. */
+/** Server-only service client. Never import in client components. */
 export function getServiceClient() {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY not set");
-  return createClient(url, key, {
+  const svcKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!svcKey) throw new Error("SUPABASE_SERVICE_ROLE_KEY not set in environment");
+  return createClient(url, svcKey, {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 }
