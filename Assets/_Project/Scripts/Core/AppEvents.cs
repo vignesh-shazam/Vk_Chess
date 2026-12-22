@@ -362,4 +362,26 @@ namespace ChessRealms.Core
         public readonly ChessRealms.Marketplace.CatalogEntry Entry;
         public MarketplacePreviewChangedEvent(ChessRealms.Marketplace.CatalogEntry e) => Entry = e;
     }
+
+    // ------------------------------------------------------------------ //
+    //  Rewarded ads events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct AdStartedEvent
+    {
+        public readonly ChessRealms.Data.Ads.RewardType RewardType;
+        public AdStartedEvent(ChessRealms.Data.Ads.RewardType t) => RewardType = t;
+    }
+    public readonly struct AdRewardGrantedEvent
+    {
+        public readonly ChessRealms.Data.Ads.AdReward Reward;
+        public AdRewardGrantedEvent(ChessRealms.Data.Ads.AdReward r) => Reward = r;
+    }
+    public readonly struct AdSkippedOrFailedEvent
+    {
+        public readonly ChessRealms.Data.Ads.RewardType RewardType;
+        public readonly ChessRealms.Ads.AdResult        Result;
+        public AdSkippedOrFailedEvent(ChessRealms.Data.Ads.RewardType t, ChessRealms.Ads.AdResult r)
+        { RewardType = t; Result = r; }
+    }
 }
