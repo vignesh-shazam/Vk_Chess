@@ -6,19 +6,19 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// Chess Realms 3D — Android build automation.
+/// VigMate -- Android build automation.
 ///
 /// Usage inside Unity:
-///   Build Chess Realms  →  Android Debug APK      (development build, USB sideload)
-///   Build Chess Realms  →  Android Release APK    (signed release, sideload)
-///   Build Chess Realms  →  Android AAB (Play Store)
+///   Build VigMate  ->  Android Debug APK      (development build, USB sideload)
+///   Build VigMate  ->  Android Release APK    (signed release, sideload)
+///   Build VigMate  ->  Android AAB (Play Store)
 ///
 /// Output folder: Builds/Android/  (gitignored)
 /// </summary>
 public static class BuildScript
 {
-    private const string AppId     = "com.chessrealms.game";
-    private const string AppName   = "ChessRealms3D";
+    private const string AppId     = "com.vigmate.chess";
+    private const string AppName   = "VigMate";
     private const string OutputDir = "Builds/Android";
 
     private static readonly string[] Scenes =
@@ -31,16 +31,16 @@ public static class BuildScript
     };
 
     // ------------------------------------------------------------------ //
-    //  Menu items  (appear under  Build Chess Realms  in the menu bar)
+    //  Menu items  (appear under  Build VigMate  in the menu bar)
     // ------------------------------------------------------------------ //
 
-    [MenuItem("Build Chess Realms/\u25b6  Android Debug APK  (sideload + USB debug)")]
+    [MenuItem("Build VigMate/\u25b6  Android Debug APK  (sideload + USB debug)")]
     public static void BuildDebugAPK() => Build(debug: true, aab: false);
 
-    [MenuItem("Build Chess Realms/\u25b6  Android Release APK  (sideload, signed)")]
+    [MenuItem("Build VigMate/\u25b6  Android Release APK  (sideload, signed)")]
     public static void BuildReleaseAPK() => Build(debug: false, aab: false);
 
-    [MenuItem("Build Chess Realms/\u25b6  Android AAB  (Play Store upload)")]
+    [MenuItem("Build VigMate/\u25b6  Android AAB  (Play Store upload)")]
     public static void BuildReleaseAAB() => Build(debug: false, aab: true);
 
     // ------------------------------------------------------------------ //
@@ -61,10 +61,9 @@ public static class BuildScript
         string outPath  = Path.Combine(outDir, fileName);
 
         // ---- Player settings ----
-        PlayerSettings.SetApplicationIdentifier(
-            BuildTargetGroup.Android, AppId);
-        PlayerSettings.productName      = "Chess Realms 3D";
-        PlayerSettings.bundleVersion    = version;
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AppId);
+        PlayerSettings.productName   = "VigMate";
+        PlayerSettings.bundleVersion = version;
         PlayerSettings.Android.bundleVersionCode =
             PlayerSettings.Android.bundleVersionCode + 1;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -80,9 +79,9 @@ public static class BuildScript
         if (!Directory.Exists(jdkPath))
             jdkPath = Path.Combine(editorContents, "Tools", "OpenJDK");
 
-        if (Directory.Exists(ndkPath)) EditorPrefs.SetString("AndroidNdkRootR23b",    ndkPath);
-        if (Directory.Exists(sdkPath)) EditorPrefs.SetString("AndroidSdkRoot",         sdkPath);
-        if (Directory.Exists(jdkPath)) EditorPrefs.SetString("JdkPath",                jdkPath);
+        if (Directory.Exists(ndkPath)) EditorPrefs.SetString("AndroidNdkRootR23b", ndkPath);
+        if (Directory.Exists(sdkPath)) EditorPrefs.SetString("AndroidSdkRoot",      sdkPath);
+        if (Directory.Exists(jdkPath)) EditorPrefs.SetString("JdkPath",             jdkPath);
 
         // ---- Build options ----
         EditorUserBuildSettings.buildAppBundle = aab;
@@ -102,7 +101,7 @@ public static class BuildScript
         };
 
         // ---- Build ----
-        Debug.Log($"[Build] Starting → {outPath}");
+        Debug.Log($"[Build] Starting VigMate -> {outPath}");
         var report  = BuildPipeline.BuildPlayer(buildOptions);
         var summary = report.summary;
 
@@ -110,25 +109,21 @@ public static class BuildScript
         {
             long   mb   = (long)summary.totalSize / 1024 / 1024;
             double secs = summary.totalTime.TotalSeconds;
-            Debug.Log($"[Build] ✅ SUCCESS  {fileName}  ({mb} MB, {secs:F0}s)");
-
-            // Open the output folder in Explorer
+            Debug.Log($"[Build] SUCCESS  {fileName}  ({mb} MB, {secs:F0}s)");
             EditorUtility.RevealInFinder(outPath);
-
             EditorUtility.DisplayDialog(
-                "Build Succeeded",
+                "VigMate Build Succeeded",
                 $"APK ready:\n{outPath}\n\n" +
-                "To install on your phone:\n" +
+                "Install on device:\n" +
                 "  adb install -r \"" + outPath + "\"",
                 "OK");
         }
         else
         {
-            Debug.LogError($"[Build] ❌ FAILED — {summary.totalErrors} error(s). Check Console.");
+            Debug.LogError($"[Build] FAILED -- {summary.totalErrors} error(s). Check Console.");
             EditorUtility.DisplayDialog(
-                "Build Failed",
-                $"Build failed with {summary.totalErrors} error(s).\n" +
-                "Check the Unity Console for details.",
+                "VigMate Build Failed",
+                $"Build failed with {summary.totalErrors} error(s).\nCheck the Unity Console.",
                 "OK");
         }
     }
