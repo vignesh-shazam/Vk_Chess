@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;  // Add for URP Volume/VolumeProfile
 using ChessRealms.Core;
 using ChessRealms.Data;
 
