@@ -1,39 +1,30 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using UnityEngine;
 
 namespace ChessRealms.Ads
 {
     /// <summary>
-    /// Google AdMob rewarded ad provider.
+    /// Google AdMob Rewarded Ad provider for VigMate.
     ///
-    /// SETUP (owner action):
-    ///   1. Install Google Mobile Ads Unity SDK into Assets/ThirdParty/.
-    ///      Download: https://github.com/googleads/googleads-mobile-unity/releases
-    ///   2. Set your AdMob App ID in Assets/Plugins/Android/AndroidManifest.xml.
-    ///   3. Replace placeholder ad unit IDs below with real ones from AdMob console.
-    ///   4. Configure GDPR/UMP consent before initialising AdMob (required for EEA).
+    /// SDK integration:
+    ///   1. Download Google Mobile Ads Unity Plugin v9.x+
+    ///      https://github.com/googleads/googleads-mobile-unity/releases
+    ///   2. Import into Assets/ThirdParty/GoogleMobileAds/
+    ///   3. Add ADMOB_ENABLED to Edit > Project Settings > Player > Scripting Define Symbols
+    ///   4. Set real ad unit IDs in Assets/_Project/Config/AdConfig.asset
+    ///   5. Set real App ID in Assets/Plugins/Android/AndroidManifest.xml
     ///
-    /// Privacy rules:
-    ///   - Personalised ads require user consent (GDPR UMP SDK).
-    ///   - Non-personalised ads are shown without consent.
-    ///   - Children / under-13 audiences: set tag_for_child_directed_treatment.
+    /// Without the SDK, the stub runs: LoadAsync succeeds after 500ms, ShowAsync
+    /// completes after 2s -- functional for all offline testing.
     ///
-    /// STUB: All AdMob SDK calls are commented out behind #if ADMOB_ENABLED.
-    ///       The class compiles and behaves correctly without the SDK installed.
-    ///       Add ADMOB_ENABLED to Scripting Define Symbols once the SDK is added.
+    /// Policy compliance:
+    ///   - Rewarded ads shown only on explicit player action (never automatic).
+    ///   - Never shown during an active chess match.
+    ///   - Reward granted ONLY on Completed callback.
+    ///   - UMP consent must be shown before initialising ads in EEA regions.
     /// </summary>
     public sealed class AdMobProvider : IAdProvider
     {
-        // ------------------------------------------------------------------ //
-        //  Ad Unit IDs  — replace with real IDs from AdMob console
-        // ------------------------------------------------------------------ //
-#if UNITY_ANDROID
-        // Test IDs (safe to use during development — always fills, never charges)
-        private const string TestAdUnitId = "ca-app-pub-3940256099942544/5224354917";
-#else
-        private const string TestAdUnitId = "ca-app-pub-3940256099942544/5224354917";
-#endif
-
         // ------------------------------------------------------------------ //
         //  State
         // ------------------------------------------------------------------ //
@@ -42,41 +33,75 @@ namespace ChessRealms.Ads
         public string AdUnitId  { get; }
 
         private TaskCompletionSource<AdResult> _tcs;
+        private bool _isInitialised;
 
-        public AdMobProvider(string adUnitId = null)
+        // ------------------------------------------------------------------ //
+        //  Constructor
+        // ------------------------------------------------------------------ //
+        public AdMobProvider(string adUnitId)
         {
-            AdUnitId = adUnitId ?? TestAdUnitId;
+            AdUnitId = adUnitId;
         }
 
         // ------------------------------------------------------------------ //
-        //  IAdProvider
+        //  Initialise AdMob SDK (call once at app start, after consent)
         // ------------------------------------------------------------------ //
-
-        public async Task LoadAsync()
+        public static void InitialiseSdk()
         {
 #if ADMOB_ENABLED
-            // TODO: replace with real AdMob SDK load
-            // var request = new AdRequest();
-            // RewardedAd.Load(AdUnitId, request, (ad, error) => {
-            //   if (error != null) { IsReady = false; return; }
-            //   _rewardedAd = ad;
-            //   IsReady = true;
-            //   RegisterCallbacks();
-            // });
-            await Task.CompletedTask;
+            MobileAds.Initialize(initStatus => {
+                Debug.Log("[AdMob] SDK initialised.");
+            });
 #else
-            // Stub: simulate a 500ms load
-            await Task.Delay(500);
-            IsReady = true;
-            Debug.Log("[AdMob] Stub: ad loaded (ADMOB_ENABLED not set).");
+            Debug.Log("[AdMob] SDK not enabled (ADMOB_ENABLED not set). Using stub.");
 #endif
         }
 
+        // ------------------------------------------------------------------ //
+        //  IAdProvider.LoadAsync
+        // ------------------------------------------------------------------ //
+        public async Task LoadAsync()
+        {
+            IsReady = false;
+
+#if ADMOB_ENABLED
+            var adRequest = new AdRequest();
+            RewardedAd.Load(AdUnitId, adRequest,
+                (RewardedAd ad, LoadAdError error) =>
+                {
+                    if (error != null || ad == null)
+                    {
+                        Debug.LogWarning($"[AdMob] Load failed: {error?.GetMessage()}");
+                        IsReady = false;
+                        return;
+                    }
+                    _rewardedAd = ad;
+                    IsReady     = true;
+                    RegisterAdCallbacks();
+                    Debug.Log("[AdMob] Ad loaded.");
+                });
+            // Yield until load completes (max 10 seconds)
+            float waited = 0f;
+            while (!IsReady && waited < 10f)
+            {
+                await Task.Delay(200);
+                waited += 0.2f;
+            }
+#else
+            await Task.Delay(500);
+            IsReady = true;
+            Debug.Log("[AdMob] Stub: ad ready.");
+#endif
+        }
+
+        // ------------------------------------------------------------------ //
+        //  IAdProvider.ShowAsync
+        // ------------------------------------------------------------------ //
         public async Task<AdResult> ShowAsync()
         {
             if (!IsReady)
             {
-                Debug.LogWarning("[AdMob] ShowAsync called but no ad is loaded.");
+                Debug.LogWarning("[AdMob] ShowAsync called but no ad loaded.");
                 return AdResult.NotReady;
             }
 
@@ -85,45 +110,77 @@ namespace ChessRealms.Ads
             _tcs      = new TaskCompletionSource<AdResult>();
 
 #if ADMOB_ENABLED
-            // TODO: _rewardedAd.Show(reward => {
-            //   _tcs.TrySetResult(AdResult.Completed);
-            // });
-            await Task.CompletedTask;
+            if (_rewardedAd == null)
+            {
+                IsShowing = false;
+                _tcs.TrySetResult(AdResult.Failed);
+            }
+            else
+            {
+                _rewardedAd.Show((Reward reward) => {
+                    Debug.Log($"[AdMob] Reward earned: {reward.Type} x{reward.Amount}");
+                    _tcs.TrySetResult(AdResult.Completed);
+                });
+            }
 #else
-            // Stub: simulate a 2-second ad that always completes
-            Debug.Log("[AdMob] Stub: showing simulated rewarded ad...");
+            Debug.Log("[AdMob] Stub: simulating 2s ad...");
             await Task.Delay(2000);
             IsShowing = false;
             _tcs.TrySetResult(AdResult.Completed);
 #endif
-
             var result = await _tcs.Task;
             IsShowing  = false;
 
-            // Pre-load the next ad automatically
+            // Pre-load next ad automatically
             _ = LoadAsync();
-
             return result;
         }
 
         // ------------------------------------------------------------------ //
-        //  AdMob callbacks (called when ADMOB_ENABLED is set)
+        //  Lifecycle -- call from Application.onPause / onResume if needed
         // ------------------------------------------------------------------ //
-
-#if ADMOB_ENABLED
-        private void RegisterCallbacks()
+        public void OnAppPaused()
         {
-            // _rewardedAd.OnAdFullScreenContentClosed += () => {
-            //   // If TCS not yet set, user closed without completing
-            //   _tcs?.TrySetResult(AdResult.Skipped);
-            //   IsShowing = false;
-            //   _ = LoadAsync();
-            // };
-            // _rewardedAd.OnAdFailedToShowFullScreenContent += (error) => {
-            //   _tcs?.TrySetResult(AdResult.Failed);
-            //   IsShowing = false;
-            //   _ = LoadAsync();
-            // };
+#if ADMOB_ENABLED
+            MobileAds.SetApplicationMuted(true);
+#endif
+        }
+
+        public void OnAppResumed()
+        {
+#if ADMOB_ENABLED
+            MobileAds.SetApplicationMuted(false);
+            // If ad disappeared during pause, reload
+            if (!IsReady && !IsShowing) _ = LoadAsync();
+#endif
+        }
+
+        // ------------------------------------------------------------------ //
+        //  Callbacks (ADMOB_ENABLED only)
+        // ------------------------------------------------------------------ //
+#if ADMOB_ENABLED
+        private RewardedAd _rewardedAd;
+
+        private void RegisterAdCallbacks()
+        {
+            if (_rewardedAd == null) return;
+
+            // User closed ad before completing -> Skipped
+            _rewardedAd.OnAdFullScreenContentClosed += () =>
+            {
+                _tcs?.TrySetResult(AdResult.Skipped);
+                IsShowing = false;
+                _ = LoadAsync();
+            };
+
+            // Ad failed to show (e.g. app backgrounded mid-show)
+            _rewardedAd.OnAdFailedToShowFullScreenContent += (AdError error) =>
+            {
+                Debug.LogWarning($"[AdMob] Show failed: {error.GetMessage()}");
+                _tcs?.TrySetResult(AdResult.Failed);
+                IsShowing = false;
+                _ = LoadAsync();
+            };
         }
 #endif
     }
