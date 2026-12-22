@@ -1,4 +1,4 @@
-using ChessRealms.Chess;
+﻿using ChessRealms.Chess;
 
 namespace ChessRealms.Core
 {
@@ -472,5 +472,72 @@ namespace ChessRealms.Core
     {
         public readonly string TournamentId;
         public TournamentUnregisteredEvent(string id) => TournamentId = id;
+    }
+
+    // ------------------------------------------------------------------ //
+    //  Social events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct FriendsLoadedEvent
+    {
+        public readonly System.Collections.Generic.List<ChessRealms.Data.Social.FriendProfile> Friends;
+        public FriendsLoadedEvent(System.Collections.Generic.List<ChessRealms.Data.Social.FriendProfile> f) => Friends = f;
+    }
+    public readonly struct FriendRequestSentEvent
+    {
+        public readonly ChessRealms.Data.Social.FriendRequest Request;
+        public FriendRequestSentEvent(ChessRealms.Data.Social.FriendRequest r) => Request = r;
+    }
+    public readonly struct FriendRequestReceivedEvent
+    {
+        public readonly ChessRealms.Data.Social.FriendRequest Request;
+        public FriendRequestReceivedEvent(ChessRealms.Data.Social.FriendRequest r) => Request = r;
+    }
+    public readonly struct FriendRequestAcceptedEvent
+    {
+        public readonly ChessRealms.Data.Social.FriendRequest Request;
+        public FriendRequestAcceptedEvent(ChessRealms.Data.Social.FriendRequest r) => Request = r;
+    }
+    public readonly struct FriendRequestDeclinedEvent
+    {
+        public readonly ChessRealms.Data.Social.FriendRequest Request;
+        public FriendRequestDeclinedEvent(ChessRealms.Data.Social.FriendRequest r) => Request = r;
+    }
+    public readonly struct FriendRemovedEvent
+    {
+        public readonly string PlayerId;
+        public FriendRemovedEvent(string id) => PlayerId = id;
+    }
+    public readonly struct FriendPresenceChangedEvent
+    {
+        public readonly string                             PlayerId;
+        public readonly ChessRealms.Data.Social.PresenceStatus Presence;
+        public FriendPresenceChangedEvent(string id, ChessRealms.Data.Social.PresenceStatus p)
+        { PlayerId = id; Presence = p; }
+    }
+    public readonly struct PlayerBlockedEvent
+    {
+        public readonly string PlayerId;
+        public PlayerBlockedEvent(string id) => PlayerId = id;
+    }
+    public readonly struct PlayerUnblockedEvent
+    {
+        public readonly string PlayerId;
+        public PlayerUnblockedEvent(string id) => PlayerId = id;
+    }
+    public readonly struct PlayerReportedEvent
+    {
+        public readonly ChessRealms.Data.Social.PlayerReport Report;
+        public PlayerReportedEvent(ChessRealms.Data.Social.PlayerReport r) => Report = r;
+    }
+    public readonly struct ChatMessageSentEvent
+    {
+        public readonly ChessRealms.Data.Social.ChatMessage Message;
+        public ChatMessageSentEvent(ChessRealms.Data.Social.ChatMessage m) => Message = m;
+    }
+    public readonly struct ChatMessageReceivedEvent
+    {
+        public readonly ChessRealms.Data.Social.ChatMessage Message;
+        public ChatMessageReceivedEvent(ChessRealms.Data.Social.ChatMessage m) => Message = m;
     }
 }
