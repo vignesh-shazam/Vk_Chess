@@ -1,4 +1,4 @@
-﻿// Shared TypedDict contracts for the VigMate admin dashboard
+// Shared TypedDict contracts for the VigMate admin dashboard
 
 export interface AdminProfile {
   id: string;

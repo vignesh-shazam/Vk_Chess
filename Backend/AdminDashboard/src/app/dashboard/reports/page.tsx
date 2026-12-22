@@ -1,4 +1,4 @@
-﻿import { getServiceClient } from "@/lib/supabase";
+import { getServiceClient } from "@/lib/supabase";
 import type { AdminReport } from "@/types/admin";
 
 async function getReports(status = "Pending"): Promise<AdminReport[]> {

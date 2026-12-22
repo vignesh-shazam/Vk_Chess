@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Players management page.
  * List, search, view profile, ban / unban players.
  * All mutations go through API routes (never direct from browser to service role).

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Admin authentication helpers.
  *
  * Admin access is restricted to Supabase users whose profile row has

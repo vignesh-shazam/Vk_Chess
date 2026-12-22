@@ -1,4 +1,4 @@
-﻿export default function RoomsPage() {
+export default function RoomsPage() {
   return (
     <div>
       <h1 className="text-2xl font-bold text-white mb-6">Active Rooms</h1>

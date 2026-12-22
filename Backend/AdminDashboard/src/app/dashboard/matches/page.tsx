@@ -1,4 +1,4 @@
-﻿import { getServiceClient } from "@/lib/supabase";
+import { getServiceClient } from "@/lib/supabase";
 import type { AdminMatchRecord } from "@/types/admin";
 
 async function getMatches(): Promise<AdminMatchRecord[]> {
