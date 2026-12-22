@@ -425,4 +425,52 @@ namespace ChessRealms.Core
         public readonly int RestoredCount;
         public PurchaseRestoreCompletedEvent(int n) => RestoredCount = n;
     }
+
+    // ------------------------------------------------------------------ //
+    //  Competitive / rating events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct RatingLoadedEvent
+    {
+        public readonly ChessRealms.Data.Competitive.RatingSnapshot Snapshot;
+        public RatingLoadedEvent(ChessRealms.Data.Competitive.RatingSnapshot s) => Snapshot = s;
+    }
+    public readonly struct RatingChangedEvent
+    {
+        public readonly ChessRealms.Data.Competitive.RatingChange Change;
+        public RatingChangedEvent(ChessRealms.Data.Competitive.RatingChange c) => Change = c;
+    }
+    public readonly struct LeaderboardFetchedEvent
+    {
+        public readonly ChessRealms.Data.Competitive.LeaderboardPage Page;
+        public LeaderboardFetchedEvent(ChessRealms.Data.Competitive.LeaderboardPage p) => Page = p;
+    }
+    public readonly struct AchievementsLoadedEvent
+    {
+        public readonly System.Collections.Generic.List<ChessRealms.Data.Competitive.PlayerAchievement> Achievements;
+        public AchievementsLoadedEvent(System.Collections.Generic.List<ChessRealms.Data.Competitive.PlayerAchievement> a) => Achievements = a;
+    }
+    public readonly struct AchievementUnlockedEvent
+    {
+        public readonly string AchievementId;
+        public readonly string DisplayName;
+        public readonly int    CoinsGranted;
+        public AchievementUnlockedEvent(string id, string name, int coins)
+        { AchievementId = id; DisplayName = name; CoinsGranted = coins; }
+    }
+    public readonly struct TournamentsLoadedEvent
+    {
+        public readonly System.Collections.Generic.List<ChessRealms.Data.Competitive.TournamentDefinition> Tournaments;
+        public TournamentsLoadedEvent(System.Collections.Generic.List<ChessRealms.Data.Competitive.TournamentDefinition> t) => Tournaments = t;
+    }
+    public readonly struct TournamentRegisteredEvent
+    {
+        public readonly string TournamentId;
+        public TournamentRegisteredEvent(string id) => TournamentId = id;
+    }
+    public readonly struct TournamentUnregisteredEvent
+    {
+        public readonly string TournamentId;
+        public TournamentUnregisteredEvent(string id) => TournamentId = id;
+    }
 }
