@@ -71,4 +71,5 @@ BLOCKER: note any unresolved blockers
 | `phase/09-private-rooms` | ✅ Merged to develop | `origin/phase/09-private-rooms` |
 | `phase/10-scheduled-matches` | ✅ Merged to develop | `origin/phase/10-scheduled-matches` |
 | `phase/11-marketplace` | ✅ Merged to develop | `origin/phase/11-marketplace` |
-| *(phases 12–20)* | ⬜ Not started | — |
+| `phase/12-rewarded-ads` | ✅ Merged to develop | `origin/phase/12-rewarded-ads` |
+| *(phases 13–20)* | ⬜ Not started | — |

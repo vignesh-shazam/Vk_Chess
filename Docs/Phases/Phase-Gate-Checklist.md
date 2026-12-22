@@ -35,7 +35,7 @@ Record actual test results and build evidence — never mark a phase done based 
 | 09 | Private Rooms | 🟡 Code complete | 2026-12-21 | Backend integration with RoomManager pending |
 | 10 | Scheduled Matches | 🟡 Code complete | 2026-12-21 | Supabase table + FCM push notifications required |
 | 11 | Board Marketplace & Inventory | 🟡 Code complete | 2026-12-21 | Supabase table + BoardCatalog asset required |
-| 12 | Rewarded Ads & Reward Economy | ⬜ Not started | — | |
+| 12 | Rewarded Ads & Reward Economy | 🟡 Code complete | 2026-12-21 | AdMob SDK + ad unit IDs + UMP consent required |
 | 13 | In-App Purchases | ⬜ Not started | — | |
 | 14 | Competitive & Tournament Features | ⬜ Not started | — | |
 | 15 | Friends & Social Features | ⬜ Not started | — | |
