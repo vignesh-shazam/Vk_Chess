@@ -326,4 +326,40 @@ namespace ChessRealms.Core
     public readonly struct ScheduledLobbyOpponentReadyEvent { }
     public readonly struct ScheduledLobbyExpiredEvent   { }
     public readonly struct ScheduledLobbyLeftEvent      { }
+
+    // ------------------------------------------------------------------ //
+    //  Marketplace / inventory events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct InventoryLoadedEvent
+    {
+        public readonly ChessRealms.Data.Inventory.PlayerInventory Inventory;
+        public InventoryLoadedEvent(ChessRealms.Data.Inventory.PlayerInventory i) => Inventory = i;
+    }
+    public readonly struct BoardEquippedEvent
+    {
+        public readonly string ThemeId;
+        public BoardEquippedEvent(string id) => ThemeId = id;
+    }
+    public readonly struct ItemPurchasedEvent
+    {
+        public readonly string ItemId;
+        public ItemPurchasedEvent(string id) => ItemId = id;
+    }
+    public readonly struct ItemTrialGrantedEvent
+    {
+        public readonly string   ItemId;
+        public readonly System.DateTime ExpiresAt;
+        public ItemTrialGrantedEvent(string id, System.DateTime exp) { ItemId = id; ExpiresAt = exp; }
+    }
+    public readonly struct ItemRevokedEvent
+    {
+        public readonly string ItemId;
+        public ItemRevokedEvent(string id) => ItemId = id;
+    }
+    public readonly struct MarketplacePreviewChangedEvent
+    {
+        public readonly ChessRealms.Marketplace.CatalogEntry Entry;
+        public MarketplacePreviewChangedEvent(ChessRealms.Marketplace.CatalogEntry e) => Entry = e;
+    }
 }

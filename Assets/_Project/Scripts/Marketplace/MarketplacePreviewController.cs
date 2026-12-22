@@ -1,0 +1,137 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using ChessRealms.Board;
+using ChessRealms.Core;
+using ChessRealms.Data;
+using ChessRealms.Data.Inventory;
+
+namespace ChessRealms.Marketplace
+{
+    /// <summary>
+    /// Drives the board preview in the Marketplace/BoardPreview scene.
+    ///
+    /// Features:
+    ///   - Shows each catalog item with ownership badge (Free / Owned / Locked / Trial)
+    ///   - Applies the theme live for orbit/zoom preview before purchase
+    ///   - Equip button active only for owned items
+    ///   - Purchase button routes to the Purchases system (Phase 13)
+    ///   - Ad trial button routes to Rewarded Ads (Phase 12)
+    ///
+    /// Board cosmetics cannot affect gameplay — no chess state is accessible here.
+    /// </summary>
+    public class MarketplacePreviewController : MonoBehaviour
+    {
+        // ------------------------------------------------------------------ //
+        //  Dependencies
+        // ------------------------------------------------------------------ //
+        [SerializeField] private BoardThemeController  _themeController;
+        [SerializeField] private BoardPreviewController _boardPreview;
+
+        // ------------------------------------------------------------------ //
+        //  State
+        // ------------------------------------------------------------------ //
+        private List<CatalogEntry> _catalog = new();
+        private int                _currentIndex;
+        private CatalogEntry       Current => _catalog.Count > 0 ? _catalog[_currentIndex] : null;
+
+        public CatalogEntry CurrentEntry => Current;
+        public string PreviewLabel =>
+            Current != null
+                ? $"{Current.Theme.DisplayName}  [{OwnershipLabel(Current.Ownership)}]"
+                : "—";
+
+        // ------------------------------------------------------------------ //
+        //  Unity lifecycle
+        // ------------------------------------------------------------------ //
+
+        private void OnEnable()  => EventBus.Subscribe<InventoryLoadedEvent>(OnInventoryLoaded);
+        private void OnDisable() => EventBus.Unsubscribe<InventoryLoadedEvent>(OnInventoryLoaded);
+
+        private void Start()
+        {
+            if (MarketplaceManager.Instance?.IsLoaded == true)
+                RefreshCatalog();
+        }
+
+        // ------------------------------------------------------------------ //
+        //  Navigation
+        // ------------------------------------------------------------------ //
+
+        public void ShowNext()
+        {
+            if (_catalog.Count == 0) return;
+            _currentIndex = (_currentIndex + 1) % _catalog.Count;
+            ShowCurrent();
+        }
+
+        public void ShowPrevious()
+        {
+            if (_catalog.Count == 0) return;
+            _currentIndex = (_currentIndex - 1 + _catalog.Count) % _catalog.Count;
+            ShowCurrent();
+        }
+
+        public void ShowByThemeId(string themeId)
+        {
+            int idx = _catalog.FindIndex(e => e.Theme.ThemeId == themeId);
+            if (idx >= 0) { _currentIndex = idx; ShowCurrent(); }
+        }
+
+        // ------------------------------------------------------------------ //
+        //  Actions (wired from UI buttons)
+        // ------------------------------------------------------------------ //
+
+        public async void OnEquipPressed()
+        {
+            if (Current == null || !Current.CanUse) return;
+            await MarketplaceManager.Instance.EquipBoardAsync(Current.Theme.ThemeId);
+            RefreshCatalog(); // update equipped badge
+        }
+
+        /// <summary>Called by Rewarded Ads system (Phase 12) with a confirmed trial grant.</summary>
+        public void OnAdTrialGranted(string themeId, System.TimeSpan duration)
+        {
+            MarketplaceManager.Instance?.GrantAdTrial(themeId, duration);
+            RefreshCatalog();
+            ShowByThemeId(themeId);
+        }
+
+        /// <summary>Called by Purchase system (Phase 13) after verified purchase.</summary>
+        public async void OnPurchaseCompleted(string themeId, string purchaseToken)
+        {
+            await MarketplaceManager.Instance.Inventory.GrantPurchaseAsync(themeId, purchaseToken);
+            RefreshCatalog();
+            ShowByThemeId(themeId);
+        }
+
+        // ------------------------------------------------------------------ //
+        //  Internals
+        // ------------------------------------------------------------------ //
+
+        private void RefreshCatalog()
+        {
+            _catalog = MarketplaceManager.Instance?.GetCatalog() ?? new List<CatalogEntry>();
+            _currentIndex = Mathf.Clamp(_currentIndex, 0, _catalog.Count - 1);
+            ShowCurrent();
+        }
+
+        private void ShowCurrent()
+        {
+            if (Current == null) return;
+            _themeController?.ApplyTheme(Current.Theme);
+            EventBus.Publish(new MarketplacePreviewChangedEvent(Current));
+        }
+
+        private void OnInventoryLoaded(InventoryLoadedEvent _) => RefreshCatalog();
+
+        private static string OwnershipLabel(OwnershipState s) => s switch
+        {
+            OwnershipState.Free        => "Free",
+            OwnershipState.Owned       => "Owned",
+            OwnershipState.Equipped    => "Equipped",
+            OwnershipState.TrialActive => "Trial",
+            _                          => "Locked"
+        };
+    }
+}
