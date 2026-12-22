@@ -136,3 +136,41 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# ============================================================
+# Node.js / Admin Dashboard
+# ============================================================
+Backend/AdminDashboard/node_modules/
+Backend/AdminDashboard/.next/
+Backend/AdminDashboard/out/
+Backend/AdminDashboard/.env.local
+Backend/AdminDashboard/build_out.txt
+Backend/AdminDashboard/build_err.txt
+Backend/AdminDashboard/install_log.txt
+
+# Match Service
+Backend/MatchService/node_modules/
+Backend/MatchService/.env
+
+# npm / yarn / pnpm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+*.tsbuildinfo
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Android build output (already in Builds/ which is gitignored)
+*.apk
+*.aab
+*.obb
