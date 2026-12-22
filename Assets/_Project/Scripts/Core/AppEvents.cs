@@ -540,4 +540,62 @@ namespace ChessRealms.Core
         public readonly ChessRealms.Data.Social.ChatMessage Message;
         public ChatMessageReceivedEvent(ChessRealms.Data.Social.ChatMessage m) => Message = m;
     }
+
+    // ------------------------------------------------------------------ //
+    //  Economy / Coin Wallet events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct CoinsEarnedEvent
+    {
+        public readonly int    Amount;
+        public readonly string Reason;
+        public readonly int    NewBalance;
+        public CoinsEarnedEvent(int amount, string reason, int balance)
+        { Amount = amount; Reason = reason; NewBalance = balance; }
+    }
+    public readonly struct CoinsSpentEvent
+    {
+        public readonly int    Amount;
+        public readonly string Reason;
+        public readonly int    NewBalance;
+        public CoinsSpentEvent(int amount, string reason, int balance)
+        { Amount = amount; Reason = reason; NewBalance = balance; }
+    }
+    public readonly struct CoinsInsufficientEvent
+    {
+        public readonly int Required;
+        public readonly int Available;
+        public CoinsInsufficientEvent(int req, int avail) { Required = req; Available = avail; }
+    }
+    public readonly struct WalletSyncedEvent
+    {
+        public readonly int Balance;
+        public WalletSyncedEvent(int b) => Balance = b;
+    }
+
+    // ------------------------------------------------------------------ //
+    //  Daily reward events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct DailyRewardClaimedEvent
+    {
+        public readonly ChessRealms.Economy.DailyRewardResult Result;
+        public DailyRewardClaimedEvent(ChessRealms.Economy.DailyRewardResult r) => Result = r;
+    }
+
+    // ------------------------------------------------------------------ //
+    //  Post-match reward events
+    // ------------------------------------------------------------------ //
+
+    public readonly struct PostMatchRewardReadyEvent
+    {
+        public readonly ChessRealms.Economy.PostMatchRewardState State;
+        public PostMatchRewardReadyEvent(ChessRealms.Economy.PostMatchRewardState s) => State = s;
+    }
+    public readonly struct PostMatchAdBonusGrantedEvent
+    {
+        public readonly int CoinsGranted;
+        public PostMatchAdBonusGrantedEvent(int c) => CoinsGranted = c;
+    }
+    public readonly struct PostMatchAdDeclinedEvent { }
 }
