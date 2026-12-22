@@ -1,4 +1,4 @@
-import { PageHeader, GoldButton, Card } from "@/components/ui/PageHeader";
+import { PageHeader, Card } from "@/components/ui/PageHeader";
 
 export default function RevenuePage() {
   return (
@@ -59,7 +59,11 @@ export default function RevenuePage() {
               <input defaultValue="vignesh@upi" className="w-full px-4 py-2.5 rounded-xl text-sm outline-none"
                 style={{ background: "#1A1A24", border: "1px solid rgba(245,166,35,0.2)", color: "rgba(255,255,255,0.7)" }}/>
             </div>
-            <GoldButton variant="outline">📋 Payout History</GoldButton>
+            <a href="/dashboard/analytics"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors hover:opacity-80"
+              style={{ color: "#F5A623", border: "1px solid rgba(245,166,35,0.3)", background: "rgba(245,166,35,0.1)" }}>
+              📋 Payout History
+            </a>
           </div>
         </Card>
 
