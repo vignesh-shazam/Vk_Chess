@@ -1,1 +1,1 @@
-﻿module.exports={content:["./src/**/*.{js,ts,jsx,tsx}"],theme:{extend:{}},plugins:[]}
+module.exports={content:["./src/**/*.{js,ts,jsx,tsx}"],theme:{extend:{colors:{gold:{"DEFAULT":"#F5A623","light":"#FFD166","dark":"#C07D0D"},bg:{"900":"#0D0D0F","800":"#13131A","700":"#1A1A24","600":"#22222F"}},fontFamily:{sans:["Inter","sans-serif"]}}},plugins:[]}
