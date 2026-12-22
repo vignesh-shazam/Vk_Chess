@@ -1,22 +1,15 @@
-/**
- * Players management page.
- * List, search, view profile, ban / unban players.
- * All mutations go through API routes (never direct from browser to service role).
- */
 import { getServiceClient } from "@/lib/supabase";
-import type { AdminProfile } from "@/types/admin";
+import { PageHeader, GoldButton, Badge, Card } from "@/components/ui/PageHeader";
 
-async function getPlayers(search = ""): Promise<AdminProfile[]> {
+async function getPlayers(search = "") {
   try {
     const sb = getServiceClient();
-    let q = sb
-      .from("profiles")
+    let q = sb.from("profiles")
       .select("id,username,display_name,rating,games_played,games_won,created_at,is_admin,is_banned")
-      .order("created_at", { ascending: false })
-      .limit(50);
+      .order("created_at", { ascending: false }).limit(50);
     if (search) q = q.ilike("username", `%${search}%`);
     const { data } = await q;
-    return (data ?? []) as AdminProfile[];
+    return data ?? [];
   } catch { return []; }
 }
 
@@ -24,64 +17,97 @@ export default async function PlayersPage({ searchParams }: { searchParams: { q?
   const players = await getPlayers(searchParams.q);
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-white">Players</h1>
-        <form method="GET">
-          <input
-            name="q"
-            defaultValue={searchParams.q}
-            placeholder="Search username..."
-            className="bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm w-56"
-          />
+    <div className="fade-up space-y-5">
+      <PageHeader title="Users" subtitle="Manage registered players" icon="👥">
+        <GoldButton variant="primary">➕ Add Coins</GoldButton>
+        <GoldButton variant="outline">📤 Export</GoldButton>
+      </PageHeader>
+
+      {/* Search + stats row */}
+      <div className="flex flex-wrap gap-3 items-center">
+        <form method="GET" className="flex-1 min-w-56 max-w-sm">
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">🔍</span>
+            <input name="q" defaultValue={searchParams.q}
+              placeholder="Search by ID, name or email..."
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none transition-colors"
+              style={{ background: "#1A1A24", border: "1px solid rgba(245,166,35,0.2)", color: "white" }}/>
+          </div>
         </form>
+        <div className="flex items-center gap-2 text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
+          <span>{players.length} players</span>
+        </div>
       </div>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-gray-400 border-b border-gray-800">
-              <th className="pb-3 pr-4">Username</th>
-              <th className="pb-3 pr-4">Rating</th>
-              <th className="pb-3 pr-4">Games</th>
-              <th className="pb-3 pr-4">Won</th>
-              <th className="pb-3 pr-4">Joined</th>
-              <th className="pb-3 pr-4">Status</th>
-              <th className="pb-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {players.map((p) => (
-              <tr key={p.id} className="border-b border-gray-800 hover:bg-gray-800/50">
-                <td className="py-3 pr-4 font-medium">
-                  {p.username}
-                  {p.is_admin && <span className="ml-2 text-xs text-yellow-400">[admin]</span>}
-                </td>
-                <td className="py-3 pr-4">{p.rating}</td>
-                <td className="py-3 pr-4">{p.games_played}</td>
-                <td className="py-3 pr-4">{p.games_won}</td>
-                <td className="py-3 pr-4 text-gray-400">{p.created_at?.slice(0, 10)}</td>
-                <td className="py-3 pr-4">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${p.is_banned ? "bg-red-900 text-red-300" : "bg-green-900 text-green-300"}`}>
-                    {p.is_banned ? "Banned" : "Active"}
-                  </span>
-                </td>
-                <td className="py-3">
-                  <a href={`/api/admin/players/${p.id}/ban`} className="text-xs text-red-400 hover:text-red-300 mr-3">
-                    {p.is_banned ? "Unban" : "Ban"}
-                  </a>
-                  <a href={`/dashboard/players/${p.id}`} className="text-xs text-blue-400 hover:text-blue-300">
-                    View
-                  </a>
-                </td>
+      {/* Table */}
+      <Card>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr style={{ borderBottom: "1px solid rgba(245,166,35,0.1)" }}>
+                {["#","Player","User ID","Coins","Joined On","Status","Action"].map(h => (
+                  <th key={h} className="text-left pb-3 pr-4 text-xs font-semibold uppercase tracking-wider"
+                    style={{ color: "rgba(255,255,255,0.4)" }}>{h}</th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {players.length === 0 && (
-          <p className="text-center text-gray-500 py-8">No players found.</p>
-        )}
-      </div>
+            </thead>
+            <tbody>
+              {players.map((p: any, i: number) => (
+                <tr key={p.id} className="transition-colors hover:bg-white/[0.02]"
+                  style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                  <td className="py-3 pr-4 text-sm text-gray-500">{i + 1}</td>
+                  <td className="py-3 pr-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold"
+                        style={{ background: "linear-gradient(135deg,#F5A623,#C07D0D)", color: "#0D0D0F" }}>
+                        {(p.username || "?")[0].toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white">{p.display_name || p.username}</p>
+                        {p.is_admin && <span className="text-xs" style={{ color: "#F5A623" }}>Admin</span>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-3 pr-4 text-xs font-mono" style={{ color: "rgba(255,255,255,0.4)" }}>
+                    VM{p.id.slice(-6).toUpperCase()}
+                  </td>
+                  <td className="py-3 pr-4">
+                    <span className="flex items-center gap-1 text-sm font-semibold" style={{ color: "#F5A623" }}>
+                      🪙 {(p.rating || 0).toLocaleString()}
+                    </span>
+                  </td>
+                  <td className="py-3 pr-4 text-sm" style={{ color: "rgba(255,255,255,0.4)" }}>
+                    {p.created_at?.slice(0, 10) ?? "—"}
+                  </td>
+                  <td className="py-3 pr-4">
+                    <Badge color={p.is_banned ? "red" : "green"}>
+                      {p.is_banned ? "Banned" : "Active"}
+                    </Badge>
+                  </td>
+                  <td className="py-3">
+                    <div className="flex items-center gap-2">
+                      <a href={`/api/admin/players/${p.id}/ban`}
+                        className="p-1.5 rounded-lg transition-colors hover:bg-red-500/20"
+                        title={p.is_banned ? "Unban" : "Ban"}>
+                        <span className="text-sm">{p.is_banned ? "🔓" : "🚫"}</span>
+                      </a>
+                      <button className="p-1.5 rounded-lg transition-colors hover:bg-yellow-500/20" title="Edit">
+                        <span className="text-sm">✏️</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {players.length === 0 && (
+            <div className="text-center py-16">
+              <div className="text-4xl mb-3">👥</div>
+              <p className="text-gray-500">No players found.</p>
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

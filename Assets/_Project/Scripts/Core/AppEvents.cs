@@ -1,4 +1,4 @@
-﻿using ChessRealms.Chess;
+using ChessRealms.Chess;
 
 namespace ChessRealms.Core
 {
@@ -613,5 +613,21 @@ namespace ChessRealms.Core
         public readonly string Reason;   // e.g. "Low FPS", "High Memory"
         public readonly int    SuggestedQualityLevel;
         public PerformanceWarningEvent(string r, int q) { Reason = r; SuggestedQualityLevel = q; }
+    }
+
+    // ------------------------------------------------------------------ //
+    //  Remote config events (Phase 17 / real-time APK sync)
+    // ------------------------------------------------------------------ //
+
+    public readonly struct RemoteConfigUpdatedEvent
+    {
+        public readonly ChessRealms.Services.RemoteConfigService Config;
+        public RemoteConfigUpdatedEvent(ChessRealms.Services.RemoteConfigService c) => Config = c;
+    }
+    public readonly struct MaintenanceModeChangedEvent
+    {
+        public readonly bool   IsEnabled;
+        public readonly string Message;
+        public MaintenanceModeChangedEvent(bool e, string m) { IsEnabled = e; Message = m; }
     }
 }
