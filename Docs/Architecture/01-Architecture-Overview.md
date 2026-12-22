@@ -1,4 +1,4 @@
-# Chess Realms 3D — Architecture Overview
+﻿# VigMate â€” Architecture Overview
 
 **Version:** 0.1.0 | **Phase:** 01 Foundation | **Date:** 2026-12-21
 
@@ -31,61 +31,61 @@
 
 ```
 Vk_Chess/
-├── Assets/
-│   ├── _Project/               ← All project-specific content
-│   │   ├── Art/
-│   │   │   ├── Characters/     ← Piece models, rigs, materials, animations
-│   │   │   ├── Boards/         ← Board theme assets per theme
-│   │   │   ├── Environments/   ← Skyboxes, environment prefabs
-│   │   │   ├── UI/             ← UI sprites, fonts
-│   │   │   ├── VFX/            ← Particle systems, shaders
-│   │   │   ├── Audio/          ← Music, SFX
-│   │   │   └── Shaders/        ← Custom shader graph assets
-│   │   ├── Scripts/
-│   │   │   ├── Core/           ← GameManager, ServiceLocator, SceneController, EventBus
-│   │   │   ├── Chess/          ← ChessTypes, IChessEngine, GameStateManager
-│   │   │   ├── AI/             ← Stockfish bridge (Phase 06)
-│   │   │   ├── Animation/      ← Animation controller system (Phase 04)
-│   │   │   ├── Board/          ← BoardController, BoardSquareView
-│   │   │   ├── Camera/         ← Camera rig (Phase 03)
-│   │   │   ├── GameModes/      ← Offline, Online, PrivateRoom, Scheduled controllers
-│   │   │   ├── UI/             ← Screens, components, HUD
-│   │   │   ├── Networking/     ← WebSocket client (Phase 08)
-│   │   │   ├── Auth/           ← Guest + Google sign-in (Phase 07)
-│   │   │   ├── Profile/        ← Player profile, stats (Phase 07)
-│   │   │   ├── Marketplace/    ← Board catalog, inventory (Phase 11)
-│   │   │   ├── Ads/            ← AdMob integration (Phase 12)
-│   │   │   ├── Purchases/      ← Google Play Billing (Phase 13)
-│   │   │   ├── Notifications/  ← FCM client (Phase 10)
-│   │   │   ├── Social/         ← Friends, chat, block/report (Phase 15)
-│   │   │   ├── Data/           ← ScriptableObjects, AppSettings, models
-│   │   │   ├── Services/       ← HTTP/REST clients, Supabase wrapper
-│   │   │   ├── Utils/          ← Singleton, CoroutineRunner, CR logger
-│   │   │   └── Debug/          ← In-game debug overlay (dev builds only)
-│   │   ├── Scenes/             ← Bootstrap, MainMenu, GameplayOffline, GameplayOnline…
-│   │   ├── Config/             ← GameConfig.asset, BoardTheme assets
-│   │   ├── Resources/          ← Assets loaded at runtime via Resources.Load
-│   │   ├── AddressableAssets/  ← Addressable asset group definitions
-│   │   └── Tests/
-│   │       ├── EditMode/       ← Chess rules unit tests, type tests
-│   │       └── PlayMode/       ← Integration/play-mode tests
-│   ├── Plugins/
-│   │   ├── Android/            ← .aar / .jar files, Gradle config
-│   │   ├── iOS/                ← (future)
-│   │   └── WebGL/              ← JS interop templates
-│   └── ThirdParty/             ← Imported SDK packages (AdMob, Play Billing, etc.)
-├── Packages/                   ← Unity Package Manager manifest
-├── ProjectSettings/            ← Unity project settings (versioned)
-├── Backend/
-│   ├── MatchService/           ← Authoritative WebSocket match server (Node.js)
-│   ├── SupabaseSchema/         ← SQL migrations
-│   ├── AdminDashboard/         ← Next.js admin panel
-│   └── Scripts/                ← Deployment, CI scripts
-├── Docs/
-│   ├── Architecture/           ← This file and related architecture docs
-│   ├── Phases/                 ← Per-phase completion reports
-│   └── QA/                     ← Test plans, bug reports
-└── Builds/                     ← Build output (gitignored)
+â”œâ”€â”€ Assets/
+â”‚   â”œâ”€â”€ _Project/               â† All project-specific content
+â”‚   â”‚   â”œâ”€â”€ Art/
+â”‚   â”‚   â”‚   â”œâ”€â”€ Characters/     â† Piece models, rigs, materials, animations
+â”‚   â”‚   â”‚   â”œâ”€â”€ Boards/         â† Board theme assets per theme
+â”‚   â”‚   â”‚   â”œâ”€â”€ Environments/   â† Skyboxes, environment prefabs
+â”‚   â”‚   â”‚   â”œâ”€â”€ UI/             â† UI sprites, fonts
+â”‚   â”‚   â”‚   â”œâ”€â”€ VFX/            â† Particle systems, shaders
+â”‚   â”‚   â”‚   â”œâ”€â”€ Audio/          â† Music, SFX
+â”‚   â”‚   â”‚   â””â”€â”€ Shaders/        â† Custom shader graph assets
+â”‚   â”‚   â”œâ”€â”€ Scripts/
+â”‚   â”‚   â”‚   â”œâ”€â”€ Core/           â† GameManager, ServiceLocator, SceneController, EventBus
+â”‚   â”‚   â”‚   â”œâ”€â”€ Chess/          â† ChessTypes, IChessEngine, GameStateManager
+â”‚   â”‚   â”‚   â”œâ”€â”€ AI/             â† Stockfish bridge (Phase 06)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Animation/      â† Animation controller system (Phase 04)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Board/          â† BoardController, BoardSquareView
+â”‚   â”‚   â”‚   â”œâ”€â”€ Camera/         â† Camera rig (Phase 03)
+â”‚   â”‚   â”‚   â”œâ”€â”€ GameModes/      â† Offline, Online, PrivateRoom, Scheduled controllers
+â”‚   â”‚   â”‚   â”œâ”€â”€ UI/             â† Screens, components, HUD
+â”‚   â”‚   â”‚   â”œâ”€â”€ Networking/     â† WebSocket client (Phase 08)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Auth/           â† Guest + Google sign-in (Phase 07)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Profile/        â† Player profile, stats (Phase 07)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Marketplace/    â† Board catalog, inventory (Phase 11)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Ads/            â† AdMob integration (Phase 12)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Purchases/      â† Google Play Billing (Phase 13)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Notifications/  â† FCM client (Phase 10)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Social/         â† Friends, chat, block/report (Phase 15)
+â”‚   â”‚   â”‚   â”œâ”€â”€ Data/           â† ScriptableObjects, AppSettings, models
+â”‚   â”‚   â”‚   â”œâ”€â”€ Services/       â† HTTP/REST clients, Supabase wrapper
+â”‚   â”‚   â”‚   â”œâ”€â”€ Utils/          â† Singleton, CoroutineRunner, CR logger
+â”‚   â”‚   â”‚   â””â”€â”€ Debug/          â† In-game debug overlay (dev builds only)
+â”‚   â”‚   â”œâ”€â”€ Scenes/             â† Bootstrap, MainMenu, GameplayOffline, GameplayOnlineâ€¦
+â”‚   â”‚   â”œâ”€â”€ Config/             â† GameConfig.asset, BoardTheme assets
+â”‚   â”‚   â”œâ”€â”€ Resources/          â† Assets loaded at runtime via Resources.Load
+â”‚   â”‚   â”œâ”€â”€ AddressableAssets/  â† Addressable asset group definitions
+â”‚   â”‚   â””â”€â”€ Tests/
+â”‚   â”‚       â”œâ”€â”€ EditMode/       â† Chess rules unit tests, type tests
+â”‚   â”‚       â””â”€â”€ PlayMode/       â† Integration/play-mode tests
+â”‚   â”œâ”€â”€ Plugins/
+â”‚   â”‚   â”œâ”€â”€ Android/            â† .aar / .jar files, Gradle config
+â”‚   â”‚   â”œâ”€â”€ iOS/                â† (future)
+â”‚   â”‚   â””â”€â”€ WebGL/              â† JS interop templates
+â”‚   â””â”€â”€ ThirdParty/             â† Imported SDK packages (AdMob, Play Billing, etc.)
+â”œâ”€â”€ Packages/                   â† Unity Package Manager manifest
+â”œâ”€â”€ ProjectSettings/            â† Unity project settings (versioned)
+â”œâ”€â”€ Backend/
+â”‚   â”œâ”€â”€ MatchService/           â† Authoritative WebSocket match server (Node.js)
+â”‚   â”œâ”€â”€ SupabaseSchema/         â† SQL migrations
+â”‚   â”œâ”€â”€ AdminDashboard/         â† Next.js admin panel
+â”‚   â””â”€â”€ Scripts/                â† Deployment, CI scripts
+â”œâ”€â”€ Docs/
+â”‚   â”œâ”€â”€ Architecture/           â† This file and related architecture docs
+â”‚   â”œâ”€â”€ Phases/                 â† Per-phase completion reports
+â”‚   â””â”€â”€ QA/                     â† Test plans, bug reports
+â””â”€â”€ Builds/                     â† Build output (gitignored)
 ```
 
 ---
@@ -108,25 +108,25 @@ Vk_Chess/
 
 ```
 Player Input (touch/mouse)
-        │
-        ▼
+        â”‚
+        â–¼
   BoardSquareView.OnMouseDown()
-        │  EventBus.Publish(SquareSelectedEvent)
-        ▼
+        â”‚  EventBus.Publish(SquareSelectedEvent)
+        â–¼
   GameStateManager.OnSquareSelected()
-        │  Calls IChessEngine.IsLegalMove()
-        │  Calls IChessEngine.TryMakeMove()
-        │  EventBus.Publish(PieceMoveEvent)
-        ▼
-  AnimationSystem (Phase 04) ─── plays move animation
-  BoardController            ─── updates highlights
-  HUDController              ─── updates clocks, captured pieces
-        │
-        ▼
+        â”‚  Calls IChessEngine.IsLegalMove()
+        â”‚  Calls IChessEngine.TryMakeMove()
+        â”‚  EventBus.Publish(PieceMoveEvent)
+        â–¼
+  AnimationSystem (Phase 04) â”€â”€â”€ plays move animation
+  BoardController            â”€â”€â”€ updates highlights
+  HUDController              â”€â”€â”€ updates clocks, captured pieces
+        â”‚
+        â–¼
   Post-move: check/checkmate/draw detection
-        │  EventBus.Publish(CheckEvent / CheckmateEvent / …)
-        ▼
-  GameStateManager.EndGame() → GameEndedEvent
+        â”‚  EventBus.Publish(CheckEvent / CheckmateEvent / â€¦)
+        â–¼
+  GameStateManager.EndGame() â†’ GameEndedEvent
 ```
 
 **Key rule:** `IChessEngine` is the single source of truth for legality. No other system accepts or rejects moves.
@@ -191,3 +191,4 @@ Player Input (touch/mouse)
 ---
 
 *Last updated: Phase 01 scaffold generation*
+

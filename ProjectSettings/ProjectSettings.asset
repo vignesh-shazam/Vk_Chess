@@ -12,8 +12,8 @@ PlayerSettings:
   targetDevice: 2
   useOnDemandResources: 0
   accelerometerFrequency: 60
-  companyName: ChessRealmsStudio
-  productName: ChessRealms3D
+  companyName: VigMate
+  productName: VigMate
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.05, g: 0.05, b: 0.1, a: 1}
@@ -170,9 +170,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.1
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.chessrealms.game
-    Standalone: com.chessrealms.game
-    WebGL: com.chessrealms.game
+    Android: com.vigmate.chess
+    Standalone: com.vigmate.chess
+    WebGL: com.vigmate.chess
   buildNumber:
     Standalone: 0
     VisionOS: 0
