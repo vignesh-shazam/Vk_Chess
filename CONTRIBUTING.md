@@ -1,4 +1,4 @@
-# Chess Realms 3D — Branch & Contribution Strategy
+# VigMate — Branch & Contribution Strategy
 
 ## Branch Model
 
@@ -62,6 +62,15 @@ BLOCKER: note any unresolved blockers
 |---|---|---|
 | `phase/01-foundation` | ✅ Merged to develop | `origin/phase/01-foundation` |
 | `phase/02-characters` | ✅ Merged to develop | `origin/phase/02-characters` |
-| `phase/03-boards` | ⬜ Not started | — |
-| `phase/04-animation` | ⬜ Not started | — |
-| *(phases 05–20)* | ⬜ Not started | — |
+| `phase/03-boards` | ✅ Merged to develop | `origin/phase/03-boards` |
+| `phase/04-animation` | ✅ Merged to develop | `origin/phase/04-animation` |
+| `phase/05-chess-rules` | ✅ Merged to develop | `origin/phase/05-chess-rules` |
+| `phase/06-offline-ai` | ✅ Merged to develop | `origin/phase/06-offline-ai` |
+| `phase/07-auth` | ✅ Merged to develop | `origin/phase/07-auth` |
+| `phase/08-online-matchmaking` | ✅ Merged to develop | `origin/phase/08-online-matchmaking` |
+| `phase/09-private-rooms` | ✅ Merged to develop | `origin/phase/09-private-rooms` |
+| `phase/10-scheduled-matches` | ✅ Merged to develop | `origin/phase/10-scheduled-matches` |
+| `phase/11-marketplace` | ✅ Merged to develop | `origin/phase/11-marketplace` |
+| `phase/12-rewarded-ads` | ✅ Merged to develop | `origin/phase/12-rewarded-ads` |
+| *(phases 13–20)* | ⬜ Not started | — |
+
