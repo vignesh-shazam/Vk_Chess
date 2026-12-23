@@ -1,28 +1,32 @@
 ﻿#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.Android;
+using UnityEditor.Build;
 using UnityEngine;
-using System.IO;
 
 /// <summary>
 /// VigMate Icon Configurator
 ///
 /// Run once via:  VigMate  ->  Apply Branding Icons
 ///
-/// This script reads VigMate_APK_Icon.png from the Branding folder and
-/// assigns it to all Android icon slots in Unity Player Settings.
+/// Reads VigMate_APK_Icon.png from the Branding folder and assigns it to
+/// all Android icon slots in Unity Player Settings.
 ///
-/// Unity handles the actual per-density resizing during the Android build.
+/// All APIs use the NamedBuildTarget overloads introduced in Unity 2021.2+
+/// and carried forward through Unity 6.x, eliminating BuildTargetGroup
+/// deprecation warnings.
 /// </summary>
 public static class VigMateBrandingSetup
 {
     private const string IconSourcePath = "Assets/_Project/Art/Branding/VigMate_APK_Icon.png";
     private const string LogoSourcePath = "Assets/_Project/Art/Branding/VigMate_Logo.png";
 
+    // NamedBuildTarget replaces the deprecated BuildTargetGroup overloads.
+    private static readonly NamedBuildTarget Android = NamedBuildTarget.Android;
+
     [MenuItem("VigMate/Apply Branding Icons")]
     public static void ApplyIcons()
     {
-        // Load the icon texture
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconSourcePath);
         if (icon == null)
         {
@@ -32,44 +36,50 @@ public static class VigMateBrandingSetup
             return;
         }
 
-        // Set application name
+        // ── Application metadata ────────────────────────────────────────────
         PlayerSettings.productName = "VigMate";
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.vigmate.chess");
         PlayerSettings.companyName = "VigMate";
 
-        // Assign icon to all Android icon kinds.
-        // Unity 6 uses AndroidPlatformIconKind (UnityEditor.Android):
-        //   Legacy   — single-layer, Android 7 and below
-        //   Adaptive — two-layer foreground/background, Android 8+
+        // SetApplicationIdentifier(NamedBuildTarget, string) — non-deprecated overload.
+        PlayerSettings.SetApplicationIdentifier(Android, "com.vigmate.chess");
+
+        // ── Platform icon slots (PlatformIcon API) ──────────────────────────
+        // AndroidPlatformIconKind.Legacy  — single-layer, Android 7 and below.
+        // AndroidPlatformIconKind.Adaptive — foreground + background, Android 8+.
+        // GetPlatformIcons / SetPlatformIcons with NamedBuildTarget — non-deprecated.
         var iconKinds = new PlatformIconKind[]
         {
             AndroidPlatformIconKind.Legacy,
-            AndroidPlatformIconKind.Adaptive
+            AndroidPlatformIconKind.Adaptive,
         };
 
         foreach (var kind in iconKinds)
         {
-            var icons = PlayerSettings.GetPlatformIcons(BuildTargetGroup.Android, kind);
-            for (int i = 0; i < icons.Length; i++)
-            {
-                icons[i].SetTextures(icon);
-            }
-            PlayerSettings.SetPlatformIcons(BuildTargetGroup.Android, kind, icons);
+            var slots = PlayerSettings.GetPlatformIcons(Android, kind);
+            for (int i = 0; i < slots.Length; i++)
+                slots[i].SetTextures(icon);   // fills all required layers with the same texture
+            PlayerSettings.SetPlatformIcons(Android, kind, slots);
         }
 
-        // Also set legacy icon (Unity 6 compatibility)
-        var legacyIcons = new Texture2D[] { icon };
-        PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Android, legacyIcons);
+        // ── Fallback legacy icon list (PlayerSettings.SetIcons) ─────────────
+        // SetIcons(NamedBuildTarget, Texture2D[], IconKind) replaces the
+        // deprecated SetIconsForTargetGroup(BuildTargetGroup, Texture2D[]).
+        // IconKind.Application targets the main application icon slot.
+        int[] sizes = PlayerSettings.GetIconSizes(Android, IconKind.Application);
+        var textures = new Texture2D[sizes.Length];
+        for (int i = 0; i < textures.Length; i++)
+            textures[i] = icon;
+        PlayerSettings.SetIcons(Android, textures, IconKind.Application);
 
+        // ── Persist ─────────────────────────────────────────────────────────
         AssetDatabase.SaveAssets();
-        EditorUtility.SetDirty(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
 
         Debug.Log("[VigMate] Icons applied successfully. Package: com.vigmate.chess");
         EditorUtility.DisplayDialog(
             "VigMate Branding Applied",
             "VigMate icons configured in PlayerSettings.\n\n" +
             "Package ID: com.vigmate.chess\n" +
-            "App Name: VigMate\n\n" +
+            "App Name:   VigMate\n\n" +
             "Build your APK via:\n  Build VigMate -> Android Debug APK",
             "OK");
     }
@@ -77,10 +87,11 @@ public static class VigMateBrandingSetup
     [MenuItem("VigMate/Show Branding Info")]
     public static void ShowBrandingInfo()
     {
+        // GetApplicationIdentifier(NamedBuildTarget) — non-deprecated overload.
         string info =
             "=== VigMate Branding ===\n\n" +
             $"App Name:    {PlayerSettings.productName}\n" +
-            $"Package ID:  {PlayerSettings.GetApplicationIdentifier(BuildTargetGroup.Android)}\n" +
+            $"Package ID:  {PlayerSettings.GetApplicationIdentifier(Android)}\n" +
             $"Version:     {PlayerSettings.bundleVersion}\n" +
             $"Build Num:   {PlayerSettings.Android.bundleVersionCode}\n\n" +
             $"Icon source: {IconSourcePath}\n" +
