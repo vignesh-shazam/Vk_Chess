@@ -1,3 +1,4 @@
+
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,65 +20,101 @@ namespace ChessRealms.Performance
     {
         public static LoadingOptimizer Instance { get; private set; }
 
+        [Header("Shader Warm-up")]
+        [Tooltip("Optional shader variant collection to warm up at startup.")]
+        [SerializeField]
+        private ShaderVariantCollection shaderVariantCollection;
+
         private void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
 
-        private void OnDestroy() => SceneManager.sceneLoaded -= OnSceneLoaded;
+        private void OnDestroy()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+
+            if (Instance == this)
+                Instance = null;
+        }
 
         // ------------------------------------------------------------------ //
-        //  Shader warm-up (call once from Bootstrap after quality is set)
+        // Shader warm-up
         // ------------------------------------------------------------------ //
 
+        /// <summary>
+        /// Call once from Bootstrap after quality is set.
+        /// Warms up the assigned shader variant collection.
+        /// </summary>
         public void WarmUpShaders()
         {
             StartCoroutine(WarmUpShadersCoroutine());
         }
 
-        private static IEnumerator WarmUpShadersCoroutine()
+        private IEnumerator WarmUpShadersCoroutine()
         {
-            // Allow one frame for the scene to settle
+            // Allow one frame for the scene to settle.
             yield return null;
 
-#if UNITY_6000_0_OR_NEWER
-            // Unity 6: ShaderWarmup API
-            ShaderWarmup.WarmupAllShaders();
-            Debug.Log("[LoadingOptimizer] Shader warm-up complete.");
-#else
-            Debug.Log("[LoadingOptimizer] Shader warm-up: ShaderWarmup API unavailable on this Unity version.");
-#endif
+            if (shaderVariantCollection != null)
+            {
+                shaderVariantCollection.WarmUp();
+
+                Debug.Log(
+                    "[LoadingOptimizer] Shader variant collection warm-up complete."
+                );
+            }
+            else
+            {
+                Debug.LogWarning(
+                    "[LoadingOptimizer] No ShaderVariantCollection assigned. " +
+                    "Shader warm-up skipped."
+                );
+            }
         }
 
         // ------------------------------------------------------------------ //
-        //  Memory cleanup on scene transition
+        // Memory cleanup on scene transition
         // ------------------------------------------------------------------ //
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (mode == LoadSceneMode.Single)
+            {
                 StartCoroutine(CleanupAfterLoad());
+            }
         }
 
         private static IEnumerator CleanupAfterLoad()
         {
-            // Wait two frames for the new scene to initialise
+            // Wait two frames for the new scene to initialise.
             yield return null;
             yield return null;
 
-            Resources.UnloadUnusedAssets();
+            yield return Resources.UnloadUnusedAssets();
 
-            // Force a GC collection now rather than later in a gameplay frame
-            System.GC.Collect(0, System.GCCollectionMode.Optimized);
+            // Force GC collection after scene transition.
+            System.GC.Collect(
+                0,
+                System.GCCollectionMode.Optimized
+            );
 
-            Debug.Log("[LoadingOptimizer] Post-load cleanup complete.");
+            Debug.Log(
+                "[LoadingOptimizer] Post-load cleanup complete."
+            );
         }
 
         // ------------------------------------------------------------------ //
-        //  Texture streaming budget (call after quality preset is applied)
+        // Texture streaming budget
         // ------------------------------------------------------------------ //
 
         public static void ApplyTextureStreamingBudget(int qualityLevel)
@@ -90,21 +127,29 @@ namespace ChessRealms.Performance
             };
 
             QualitySettings.streamingMipmapsMemoryBudget = budgetMB;
-            Debug.Log($"[LoadingOptimizer] Texture streaming budget: {budgetMB} MB");
+
+            Debug.Log(
+                $"[LoadingOptimizer] Texture streaming budget: {budgetMB} MB"
+            );
         }
 
         // ------------------------------------------------------------------ //
-        //  Addressables pre-warming (stub — extend in Phase 19)
+        // Addressables pre-warming
         // ------------------------------------------------------------------ //
 
         /// <summary>
         /// Pre-warm Addressable asset bundles before entering gameplay.
-        /// Currently a stub — implement after Addressable groups are configured.
+        /// Currently a stub — extend after Addressable groups are configured.
         /// </summary>
         public static void PrewarmAddressables()
         {
-            // TODO Phase 19: Addressables.LoadAssetAsync<GameObject>("Piece_WhiteKing");
-            Debug.Log("[LoadingOptimizer] Addressables pre-warm: stub (configure groups in Phase 19).");
+            // TODO Phase 19:
+            // Addressables.LoadAssetAsync<GameObject>("Piece_WhiteKing");
+
+            Debug.Log(
+                "[LoadingOptimizer] Addressables pre-warm: stub " +
+                "(configure groups in Phase 19)."
+            );
         }
     }
 }

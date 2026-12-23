@@ -1,3 +1,4 @@
+
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -23,115 +24,209 @@ namespace ChessRealms.Marketplace
     public class MarketplacePreviewController : MonoBehaviour
     {
         // ------------------------------------------------------------------ //
-        //  Dependencies
+        // Dependencies
         // ------------------------------------------------------------------ //
-        [SerializeField] private BoardThemeController  _themeController;
+
+        [SerializeField] private BoardThemeController _themeController;
         [SerializeField] private BoardPreviewController _boardPreview;
 
         // ------------------------------------------------------------------ //
-        //  State
+        // State
         // ------------------------------------------------------------------ //
+
         private List<CatalogEntry> _catalog = new();
-        private int                _currentIndex;
-        private CatalogEntry       Current => _catalog.Count > 0 ? _catalog[_currentIndex] : null;
+
+        private int _currentIndex;
+
+        private CatalogEntry Current =>
+            _catalog.Count > 0 ? _catalog[_currentIndex] : null;
 
         public CatalogEntry CurrentEntry => Current;
+
         public string PreviewLabel =>
             Current != null
-                ? $"{Current.Theme.DisplayName}  [{OwnershipLabel(Current.Ownership)}]"
+                ? $"{Current.Theme.DisplayName} [{OwnershipLabel(Current.Ownership)}]"
                 : "—";
 
         // ------------------------------------------------------------------ //
-        //  Unity lifecycle
+        // Unity lifecycle
         // ------------------------------------------------------------------ //
 
-        private void OnEnable()  => EventBus.Subscribe<InventoryLoadedEvent>(OnInventoryLoaded);
-        private void OnDisable() => EventBus.Unsubscribe<InventoryLoadedEvent>(OnInventoryLoaded);
+        private void OnEnable()
+        {
+            EventBus.Subscribe<InventoryLoadedEvent>(OnInventoryLoaded);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<InventoryLoadedEvent>(OnInventoryLoaded);
+        }
 
         private void Start()
         {
             if (MarketplaceManager.Instance?.IsLoaded == true)
+            {
                 RefreshCatalog();
+            }
         }
 
         // ------------------------------------------------------------------ //
-        //  Navigation
+        // Navigation
         // ------------------------------------------------------------------ //
 
         public void ShowNext()
         {
-            if (_catalog.Count == 0) return;
+            if (_catalog.Count == 0)
+                return;
+
             _currentIndex = (_currentIndex + 1) % _catalog.Count;
+
             ShowCurrent();
         }
 
         public void ShowPrevious()
         {
-            if (_catalog.Count == 0) return;
+            if (_catalog.Count == 0)
+                return;
+
             _currentIndex = (_currentIndex - 1 + _catalog.Count) % _catalog.Count;
+
             ShowCurrent();
         }
 
         public void ShowByThemeId(string themeId)
         {
-            int idx = _catalog.FindIndex(e => e.Theme.ThemeId == themeId);
-            if (idx >= 0) { _currentIndex = idx; ShowCurrent(); }
+            if (string.IsNullOrEmpty(themeId))
+                return;
+
+            int index = _catalog.FindIndex(
+                entry => entry.Theme.ThemeId == themeId
+            );
+
+            if (index >= 0)
+            {
+                _currentIndex = index;
+                ShowCurrent();
+            }
         }
 
         // ------------------------------------------------------------------ //
-        //  Actions (wired from UI buttons)
+        // Actions (wired from UI buttons)
         // ------------------------------------------------------------------ //
 
         public async void OnEquipPressed()
         {
-            if (Current == null || !Current.CanUse) return;
-            await MarketplaceManager.Instance.EquipBoardAsync(Current.Theme.ThemeId);
-            RefreshCatalog(); // update equipped badge
+            if (Current == null || !Current.CanUse)
+                return;
+
+            if (MarketplaceManager.Instance == null)
+                return;
+
+            await MarketplaceManager.Instance.EquipBoardAsync(
+                Current.Theme.ThemeId
+            );
+
+            RefreshCatalog();
         }
 
-        /// <summary>Called by Rewarded Ads system (Phase 12) with a confirmed trial grant.</summary>
-        public void OnAdTrialGranted(string themeId, System.TimeSpan duration)
+        /// <summary>
+        /// Called by Rewarded Ads system (Phase 12)
+        /// with a confirmed trial grant.
+        /// </summary>
+        public void OnAdTrialGranted(
+            string themeId,
+            System.TimeSpan duration
+        )
         {
-            MarketplaceManager.Instance?.GrantAdTrial(themeId, duration);
+            MarketplaceManager.Instance?.GrantAdTrial(
+                themeId,
+                duration
+            );
+
             RefreshCatalog();
+
             ShowByThemeId(themeId);
         }
 
-        /// <summary>Called by Purchase system (Phase 13) after verified purchase.</summary>
-        public async void OnPurchaseCompleted(string themeId, string purchaseToken)
+        /// <summary>
+        /// Called by Purchase system (Phase 13)
+        /// after verified purchase.
+        /// </summary>
+        public async void OnPurchaseCompleted(
+            string themeId,
+            string purchaseToken
+        )
         {
-            await MarketplaceManager.Instance.Inventory.GrantPurchaseAsync(themeId, purchaseToken);
+            if (MarketplaceManager.Instance == null)
+                return;
+
+            await MarketplaceManager.Instance.Inventory.GrantPurchaseAsync(
+                themeId,
+                purchaseToken
+            );
+
             RefreshCatalog();
+
             ShowByThemeId(themeId);
         }
 
         // ------------------------------------------------------------------ //
-        //  Internals
+        // Internals
         // ------------------------------------------------------------------ //
 
         private void RefreshCatalog()
         {
-            _catalog = MarketplaceManager.Instance?.GetCatalog() ?? new List<CatalogEntry>();
-            _currentIndex = Mathf.Clamp(_currentIndex, 0, _catalog.Count - 1);
+            _catalog = MarketplaceManager.Instance?.GetCatalog()
+                ?? new List<CatalogEntry>();
+
+            if (_catalog.Count == 0)
+            {
+                _currentIndex = 0;
+                return;
+            }
+
+            _currentIndex = Mathf.Clamp(
+                _currentIndex,
+                0,
+                _catalog.Count - 1
+            );
+
             ShowCurrent();
         }
 
         private void ShowCurrent()
         {
-            if (Current == null) return;
+            if (Current == null)
+                return;
+
             _themeController?.ApplyTheme(Current.Theme);
-            EventBus.Publish(new MarketplacePreviewChangedEvent(Current));
+
+            EventBus.Publish(
+                new MarketplacePreviewChangedEvent(Current)
+            );
         }
 
-        private void OnInventoryLoaded(InventoryLoadedEvent _) => RefreshCatalog();
-
-        private static string OwnershipLabel(OwnershipState s) => s switch
+        private void OnInventoryLoaded(InventoryLoadedEvent _)
         {
-            OwnershipState.Free        => "Free",
-            OwnershipState.Owned       => "Owned",
-            OwnershipState.Equipped    => "Equipped",
-            OwnershipState.TrialActive => "Trial",
-            _                          => "Locked"
-        };
+            RefreshCatalog();
+        }
+
+        // ------------------------------------------------------------------ //
+        // Ownership display
+        // ------------------------------------------------------------------ //
+
+        private static string OwnershipLabel(OwnershipState state)
+        {
+            return state switch
+            {
+                OwnershipState.Owned => "Owned",
+                OwnershipState.Equipped => "Equipped",
+                OwnershipState.TrialActive => "Trial",
+
+                // Handles Free or other states not explicitly defined
+                // in the current OwnershipState enum.
+                _ => "Locked"
+            };
+        }
     }
 }
