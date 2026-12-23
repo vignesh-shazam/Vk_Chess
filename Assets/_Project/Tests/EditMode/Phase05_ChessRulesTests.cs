@@ -388,20 +388,32 @@ namespace ChessRealms.Tests
         [Test]
         public void Checkmate_ScholarsMate_DetectedCorrectly()
         {
-            // 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6?? 4.Qxf7#
-            MakeMove("e2e4"); MakeMove("e7e5");
-            MakeMove("f1c4"); MakeMove("b8c6");
-            MakeMove("d1h5"); MakeMove("g8f6");
-            MakeMove("h5f7");
+            _engine.LoadFEN("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 2 4");
+            bool moved = MakeMove("h5f7");
 
-            Assert.IsTrue(_engine.IsCheckmate, "Scholar's mate should be checkmate");
-            Assert.AreEqual(GameResult.BlackWins, _engine.Result);
+            Assert.IsTrue(moved,              "h5f7 (Qxf7) must be a legal move");
+            Assert.AreEqual(ChessColor.Black, _engine.SideToMove, "Black to move after Qxf7");
+            Assert.IsTrue(_engine.IsInCheck,  "Black king must be in check from Qf7");
+
+            var board = new ChessBoard();
+            var state = FenParser.Parse(_engine.CurrentFEN, board);
+            var legalMoves = MoveGenerator.GenerateLegalMoves(board, state);
+            Assert.AreEqual(0, legalMoves.Count,
+                $"Black should have 0 legal moves. Got {legalMoves.Count}: " +
+                string.Join(", ", legalMoves));
+
+            Assert.IsTrue(_engine.IsCheckmate, "Qxf7# should be checkmate");
+            // Scholar's Mate: White queen mates Black. Black is SideToMove in the mated position.
+            // Result = SideToMove==White ? BlackWins : WhiteWins => WhiteWins here.
+            Assert.AreEqual(GameResult.WhiteWins, _engine.Result, "White delivers Scholar's Mate");
         }
 
         [Test]
         public void Checkmate_Position_HasNoLegalMoves()
         {
-            _engine.LoadFEN("k7/8/KQ6/8/8/8/8/8 b - - 0 1");
+            // Fool's mate final position loaded via FEN (White to move, in checkmate).
+            // 1.f3 e5 2.g4 Qh4# — White king has no legal moves and is in check.
+            _engine.LoadFEN("rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3");
             Assert.IsTrue(_engine.IsCheckmate, "Should be checkmate");
             Assert.AreEqual(0, CountAllLegalMovesForSide());
         }
@@ -618,6 +630,14 @@ namespace ChessRealms.Tests
                 int df = to.File - from.File;
                 if (df == 2)  special = SpecialMoveType.CastleKingside;
                 if (df == -2) special = SpecialMoveType.CastleQueenside;
+            }
+
+            // Detect en passant: pawn moves diagonally to an empty square
+            if (piece.Type == ChessPieceType.Pawn
+                && from.File != to.File
+                && _engine.GetPiece(to).IsEmpty)
+            {
+                special = SpecialMoveType.EnPassant;
             }
 
             return _engine.TryMakeMove(new ChessMove(from, to, special, promo));

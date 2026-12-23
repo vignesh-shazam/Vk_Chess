@@ -3,8 +3,10 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using ChessRealms.Ads;
 using ChessRealms.Auth;
+using ChessRealms.Core;
 using ChessRealms.Data.Ads;
 using ChessRealms.Marketplace;
+using UnityEngine;
 
 namespace ChessRealms.Tests
 {
@@ -15,6 +17,17 @@ namespace ChessRealms.Tests
     /// </summary>
     public class Phase12_RewardedAdsTests
     {
+        [TearDown]
+        public void TearDown()
+        {
+            // Clear all ad ledger and inventory PlayerPrefs between tests.
+            PlayerPrefs.DeleteKey("ad_ledger_json");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-user-id");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-guest-id");
+            PlayerPrefs.DeleteKey("equipped_board_id");
+            EventBus.ClearAll();
+        }
+
         // ================================================================== //
         //  RewardType / AdResult enums
         // ================================================================== //

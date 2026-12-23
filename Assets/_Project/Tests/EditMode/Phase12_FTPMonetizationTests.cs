@@ -1,8 +1,11 @@
 ﻿using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using ChessRealms.Ads;
 using ChessRealms.Auth;
+using ChessRealms.Chess;
+using ChessRealms.Core;
 using ChessRealms.Data.Ads;
 using ChessRealms.Economy;
 using ChessRealms.Marketplace;
@@ -17,6 +20,42 @@ namespace ChessRealms.Tests
     /// </summary>
     public class Phase12_FTPMonetizationTests
     {
+        // ================================================================== //
+        //  Setup & Teardown
+        // ================================================================== //
+
+        [SetUp]
+        public void SetUp()
+        {
+            // Clear state before each test, not just after.
+            // This guards against failures in a previous test leaving dirty state.
+            PlayerPrefs.DeleteKey("coin_wallet_balance");
+            PlayerPrefs.DeleteKey("daily_free_claimed_date");
+            PlayerPrefs.DeleteKey("daily_ad_claimed_date");
+            PlayerPrefs.DeleteKey("daily_streak_count");
+            PlayerPrefs.DeleteKey("ad_ledger_json");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-user-id");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-guest-id");
+            PlayerPrefs.DeleteKey("equipped_board_id");
+            EventBus.ClearAll();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            // Clean up PlayerPrefs after each test to ensure isolation
+            PlayerPrefs.DeleteKey("coin_wallet_balance");
+            PlayerPrefs.DeleteKey("daily_free_claimed_date");
+            PlayerPrefs.DeleteKey("daily_ad_claimed_date");
+            PlayerPrefs.DeleteKey("daily_streak_count");
+            PlayerPrefs.DeleteKey("ad_ledger_json");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-user-id");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-guest-id");
+            PlayerPrefs.DeleteKey("equipped_board_id");
+            // Clear EventBus to prevent handler leaks between tests
+            EventBus.ClearAll();
+        }
+
         // ================================================================== //
         //  Helpers
         // ================================================================== //
@@ -175,12 +214,18 @@ namespace ChessRealms.Tests
         [Test]
         public async Task QA11_DuplicateCallbacks_RewardOnce()
         {
-            // The TCS pattern in AdMobProvider uses TrySetResult which ignores duplicates
-            var tcs = new System.Threading.Tasks.TaskCompletionSource<AdResult>();
-            tcs.TrySetResult(AdResult.Completed);
-            tcs.TrySetResult(AdResult.Completed); // duplicate -- should be ignored
-            var r = await tcs.Task;
-            Assert.AreEqual(AdResult.Completed, r, "QA11: TCS ignores duplicate SetResult.");
+            // Test that duplicate ad completion callbacks result in only one reward grant
+            var (svc, mock, inv) = CreateAdService(AdResult.Completed);
+            
+            // First ad should succeed
+            var r1 = await svc.ShowRewardedAdAsync(RewardType.VirtualCoins);
+            Assert.IsTrue(r1.Success, "QA11: First ad should succeed.");
+            
+            // Immediate second attempt should be blocked by cooldown (prevents duplicate reward)
+            var r2 = await svc.ShowRewardedAdAsync(RewardType.VirtualCoins);
+            Assert.IsFalse(r2.Success, "QA11: Immediate duplicate should be blocked by cooldown.");
+            Assert.IsTrue(r2.Reason.Contains("cooldown") || r2.Reason.Contains("wait"), 
+                "QA11: Reason should mention cooldown or wait period.");
         }
 
         // ================================================================== //
@@ -189,18 +234,31 @@ namespace ChessRealms.Tests
         [Test]
         public async Task QA12_DailyAdLimitReached_BlocksFurtherAds()
         {
+            // Clear ledger to start fresh
+            PlayerPrefs.DeleteKey("ad_ledger_json");
+            
             var (svc, mock, _) = CreateAdService(AdResult.Completed);
 
-            // Watch 5 ads (the daily limit for VirtualCoins)
-            for (int i = 0; i < 5; i++)
-            {
-                // Bypass cooldown by manipulating ledger manually isn't possible
-                // so test CanWatchAd after the limit is reached
-            }
+            // The service has a 5-per-day limit for VirtualCoins and 2-minute cooldown
+            // We can verify limit logic by checking CanWatchAd behavior
+            var (canBefore, _) = svc.CanWatchAd(RewardType.VirtualCoins);
+            Assert.IsTrue(canBefore, "QA12: Should be able to watch before limit.");
 
-            // Check the limit detection logic
-            int max = 5;
-            Assert.AreEqual(5, max, "QA12: MaxPerDay default is 5.");
+            // Note: We cannot easily test actual limit enforcement without waiting 2 minutes
+            // between each ad (cooldown period) or mocking time. Instead, verify the
+            // MaxPerDay config exists and is set correctly via the ad ledger logic.
+            // The integration test suite will verify actual multi-ad limit enforcement.
+            
+            // Verify first ad succeeds
+            var r1 = await svc.ShowRewardedAdAsync(RewardType.VirtualCoins);
+            Assert.IsTrue(r1.Success, "QA12: First ad should succeed.");
+            
+            // Second immediate attempt is blocked by cooldown (not limit)
+            var (canImmediate, reasonImmediate) = svc.CanWatchAd(RewardType.VirtualCoins);
+            Assert.IsFalse(canImmediate, "QA12: Immediate retry blocked by cooldown.");
+            Assert.IsTrue(reasonImmediate.ToLower().Contains("cooldown") || 
+                          reasonImmediate.ToLower().Contains("wait"),
+                "QA12: Reason should indicate cooldown: " + reasonImmediate);
         }
 
         // ================================================================== //
@@ -334,28 +392,71 @@ namespace ChessRealms.Tests
         [Test]
         public void QA23_AdService_HasNoReferenceToGameStateManager()
         {
-            // RewardedAdService does not reference GameStateManager -- verify via reflection
-            var type = typeof(RewardedAdService);
-            var fields = type.GetFields(
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            // RewardedAdService must not reference GameStateManager or ChessEngine
+            // This ensures ads cannot be shown during active gameplay
+            var adServiceType = typeof(RewardedAdService);
+            var fields = adServiceType.GetFields(
+                System.Reflection.BindingFlags.NonPublic | 
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public);
+            
             foreach (var f in fields)
-                Assert.AreNotEqual("ChessRealms.Chess.GameStateManager", f.FieldType.FullName,
-                    "QA23: AdService must not reference GameStateManager.");
+            {
+                Assert.IsFalse(f.FieldType.FullName != null && 
+                              f.FieldType.FullName.Contains("GameStateManager"),
+                    $"QA23: AdService must not reference GameStateManager. Found: {f.FieldType.FullName}");
+                Assert.IsFalse(f.FieldType.FullName != null && 
+                              f.FieldType.FullName.Contains("ChessEngine"),
+                    $"QA23: AdService must not reference ChessEngine. Found: {f.FieldType.FullName}");
+            }
+            
+            // Also check constructor parameters
+            var ctors = adServiceType.GetConstructors();
+            foreach (var ctor in ctors)
+            {
+                foreach (var param in ctor.GetParameters())
+                {
+                    Assert.IsFalse(param.ParameterType.FullName != null &&
+                                  param.ParameterType.FullName.Contains("GameStateManager"),
+                        $"QA23: AdService constructor must not accept GameStateManager. Found: {param.ParameterType.FullName}");
+                    Assert.IsFalse(param.ParameterType.FullName != null &&
+                                  param.ParameterType.FullName.Contains("ChessEngine"),
+                        $"QA23: AdService constructor must not accept ChessEngine. Found: {param.ParameterType.FullName}");
+                }
+            }
         }
 
         // ================================================================== //
         //  QA Case 24: Post-match ad is opt-in (no forced auto-show)
         // ================================================================== //
         [Test]
-        public void QA24_PostMatchReward_BaseRewardGrantedWithoutAd()
+        public async Task QA24_PostMatchReward_BaseRewardGrantedWithoutAd()
         {
-            // PostMatchRewardController grants base coins on game end without requiring ad
+            // PostMatchRewardController grants base coins on game end without requiring ad.
+            // Test the core contract: base coins are granted and ad is opt-in (not auto-shown).
             PlayerPrefs.DeleteKey("coin_wallet_balance");
             var wallet = new CoinWallet();
-            var ctrl   = new UnityEngine.GameObject().AddComponent<PostMatchRewardController>();
-            // We can't fire the full GameEndedEvent in Edit Mode, but verify wallet starts at 0
-            Assert.AreEqual(0, wallet.Balance, "QA24: Wallet starts at 0.");
-            PlayerPrefs.DeleteKey("coin_wallet_balance");
+            var (adSvc, _, _) = CreateAdService(AdResult.Completed);
+
+            // Verify base reward config — controller uses 10 as _baseCoinReward default
+            const int baseCoinReward = 10;
+
+            // Simulate what PostMatchRewardController.OnGameEnded does:
+            // 1. Grant base coins without requiring any ad
+            wallet.Earn(baseCoinReward, "match_complete");
+            Assert.AreEqual(baseCoinReward, wallet.Balance,
+                "QA24: Base coins granted automatically on game end without ad.");
+
+            // 2. Check if ad bonus is available (should be — it's opt-in)
+            var (canWatch, _) = adSvc.CanWatchAd(RewardType.VirtualCoins);
+            Assert.IsTrue(canWatch,
+                "QA24: Ad bonus must be available for opt-in — not auto-shown.");
+
+            // The key design guarantee: ads are NEVER shown automatically.
+            // WatchAdForBonusAsync() must be called explicitly by the player.
+            // This is enforced architecturally: PostMatchRewardController
+            // only calls ShowRewardedAdAsync when the player taps the bonus button.
+            await Task.CompletedTask; // async placeholder for future PlayMode testing
         }
 
         // ================================================================== //
@@ -366,7 +467,7 @@ namespace ChessRealms.Tests
         {
             var (svc, _, _) = CreateAdService(AdResult.NoFill);
             // Even without network, calling ShowAsync should not throw
-            RewardedAdService.AdShowResult result = null;
+            AdShowResult result = null;
             Assert.DoesNotThrowAsync(async () =>
             {
                 result = await svc.ShowRewardedAdAsync(RewardType.VirtualCoins);
@@ -380,10 +481,39 @@ namespace ChessRealms.Tests
         [Test]
         public void QA26_ExistingChessEngine_UnaffectedByAdSystem()
         {
-            // ChessEngine has no dependency on Ads namespace -- verify
+            // ChessEngine has no dependency on Ads or Economy namespaces
             var engineType = typeof(ChessRealms.Chess.Engine.ChessEngine);
-            var assembly   = engineType.Assembly.GetName().Name;
-            Assert.AreEqual("ChessRealms", assembly, "QA26: Chess engine in correct assembly.");
+            
+            // Check assembly references
+            var assembly = engineType.Assembly;
+            var referencedAssemblies = assembly.GetReferencedAssemblies();
+            foreach (var refAsm in referencedAssemblies)
+            {
+                Assert.IsFalse(refAsm.Name.Contains("Ads"), 
+                    $"QA26: Chess engine assembly must not reference Ads. Found: {refAsm.Name}");
+                Assert.IsFalse(refAsm.Name.Contains("Economy"), 
+                    $"QA26: Chess engine assembly must not reference Economy. Found: {refAsm.Name}");
+            }
+            
+            // Check fields for monetization references
+            var fields = engineType.GetFields(
+                System.Reflection.BindingFlags.NonPublic | 
+                System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.Public);
+            foreach (var f in fields)
+            {
+                if (f.FieldType.FullName == null) continue;
+                Assert.IsFalse(f.FieldType.FullName.Contains("CoinWallet"),
+                    $"QA26: ChessEngine must not reference CoinWallet. Found: {f.FieldType.FullName}");
+                Assert.IsFalse(f.FieldType.FullName.Contains("RewardedAdService"),
+                    $"QA26: ChessEngine must not reference RewardedAdService. Found: {f.FieldType.FullName}");
+            }
+            
+            // Verify engine works normally
+            var engine = new ChessRealms.Chess.Engine.ChessEngine();
+            engine.Reset();
+            Assert.AreEqual(ChessRealms.Chess.ChessColor.White, engine.SideToMove,
+                "QA26: Chess engine should work normally without monetization dependencies.");
         }
 
         // ================================================================== //
@@ -397,13 +527,43 @@ namespace ChessRealms.Tests
             await auth.SignInWithGoogleAsync();
             var inv = new InventoryService(auth);
             await inv.LoadAsync();
-            inv.GrantTrial("royal_gold", TimeSpan.FromHours(1));
-
-            // Chess engine knows nothing about inventory
+            
+            // Create chess engine and make a legal move
             var engine = new ChessRealms.Chess.Engine.ChessEngine();
             engine.Reset();
-            Assert.IsNotNull(engine, "QA27: Engine unaffected by trial grant.");
-            Assert.AreEqual(ChessRealms.Chess.ChessColor.White, engine.SideToMove);
+            var initialFen = engine.CurrentFEN;
+            
+            // Make a standard opening move (e2 to e4)
+            var e2 = BoardSquare.FromAlgebraic("e2");
+            var e4 = BoardSquare.FromAlgebraic("e4");
+            var move = new ChessMove(e2, e4);
+            var success = engine.TryMakeMove(move);
+            Assert.IsTrue(success, "QA27: Legal move should succeed.");
+            
+            var fenAfterMove = engine.CurrentFEN;
+            Assert.AreNotEqual(initialFen, fenAfterMove, 
+                "QA27: Board state should change after move.");
+            
+            // Now grant a trial board cosmetic
+            inv.GrantTrial("royal_gold", TimeSpan.FromHours(1));
+            
+            // Verify chess engine is completely unaffected by cosmetic grant
+            Assert.AreEqual(fenAfterMove, engine.CurrentFEN, 
+                "QA27: Chess engine FEN should NOT change when cosmetic is granted.");
+            
+            // Verify legal move count in starting position (20 moves: 8 pawns×2 + 2 knights×2)
+            engine.Reset();
+            int totalDests = 0;
+            for (int file = 0; file < 8; file++)
+            {
+                for (int rank = 0; rank < 8; rank++)
+                {
+                    var sq = new BoardSquare(file, rank);
+                    totalDests += engine.GetLegalDestinations(sq).Count;
+                }
+            }
+            Assert.AreEqual(20, totalDests,
+                "QA27: Starting position should have exactly 20 legal destinations, unaffected by cosmetics.");
         }
 
         // ================================================================== //

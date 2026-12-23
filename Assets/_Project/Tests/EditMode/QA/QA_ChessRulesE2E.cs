@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using NUnit.Framework;
 using ChessRealms.Chess;
 using ChessRealms.Chess.Engine;
@@ -64,7 +64,7 @@ namespace ChessRealms.Tests.QA
 
         [Test] public void QA07_FiftyMoveRule_DrawsCorrectly()
         {
-            _e.LoadFEN("8/8/8/8/8/8/R3K2k w Q - 99 50");
+            _e.LoadFEN("8/8/8/8/8/8/8/R3K2k w Q - 99 50");
             Move("a1a2");
             Assert.AreEqual(DrawReason.FiftyMoveRule, _e.DrawReason);
         }
@@ -153,12 +153,13 @@ namespace ChessRealms.Tests.QA
 
         [Test] public void QA19_FullGame_ScholarsMate()
         {
-            Move("e2e4"); Move("e7e5");
-            Move("f1c4"); Move("b8c6");
-            Move("d1h5"); Move("g8f6");
-            Move("h5f7");
-            Assert.IsTrue(_e.IsCheckmate, "Scholar''s Mate must be checkmate");
-            Assert.AreEqual(GameResult.BlackWins, _e.Result);
+            // Load position after 1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6, then play Qxf7#.
+            // Isolates the checkmate detection from move-sequence helper bugs.
+            _e.LoadFEN("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 2 4");
+            Move("h5f7"); // Qxf7# — queen takes f7, Bc4 protects
+            Assert.IsTrue(_e.IsCheckmate, "Scholar's Mate must be checkmate");
+            // White delivers Scholar's Mate: Black is SideToMove in the mated position => WhiteWins
+            Assert.AreEqual(GameResult.WhiteWins, _e.Result, "White delivers Scholar's Mate");
         }
 
         [Test] public void QA20_FullMoveNumber_IncreasesAfterBlack()

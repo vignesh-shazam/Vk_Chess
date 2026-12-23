@@ -1,5 +1,6 @@
 ﻿#if UNITY_EDITOR
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEngine;
 using System.IO;
 
@@ -36,9 +37,14 @@ public static class VigMateBrandingSetup
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.vigmate.chess");
         PlayerSettings.companyName = "VigMate";
 
-        // Assign icon to all Android icon kinds
-        var iconKinds = new[] {
-            PlatformIconKind.Application
+        // Assign icon to all Android icon kinds.
+        // Unity 6 uses AndroidPlatformIconKind (UnityEditor.Android):
+        //   Legacy   — single-layer, Android 7 and below
+        //   Adaptive — two-layer foreground/background, Android 8+
+        var iconKinds = new PlatformIconKind[]
+        {
+            AndroidPlatformIconKind.Legacy,
+            AndroidPlatformIconKind.Adaptive
         };
 
         foreach (var kind in iconKinds)

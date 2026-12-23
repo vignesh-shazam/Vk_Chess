@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
 using ChessRealms.Auth;
+using ChessRealms.Core;
 using ChessRealms.Data.Inventory;
 using ChessRealms.Marketplace;
 
@@ -14,6 +15,18 @@ namespace ChessRealms.Tests
     /// </summary>
     public class Phase11_MarketplaceTests
     {
+        [TearDown]
+        public void TearDown()
+        {
+            // Clear InventoryService PlayerPrefs cache keys to prevent test pollution.
+            // MockAuthService signs in as "test-user-id" / guest as "test-guest-id".
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-user-id");
+            PlayerPrefs.DeleteKey("inventory_cache_json_test-guest-id");
+            PlayerPrefs.DeleteKey("inventory_cache_json_guest");
+            PlayerPrefs.DeleteKey("equipped_board_id");
+            EventBus.ClearAll();
+        }
+
         // ================================================================== //
         //  OwnershipState / UnlockType enums
         // ================================================================== //

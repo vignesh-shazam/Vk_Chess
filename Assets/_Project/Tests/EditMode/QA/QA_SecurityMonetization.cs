@@ -19,6 +19,21 @@ namespace ChessRealms.Tests.QA
     /// </summary>
     public class QA_SecurityMonetization
     {
+        [TearDown]
+        public void TearDown()
+        {
+            // Clear all persistent state between tests to prevent pollution.
+            UnityEngine.PlayerPrefs.DeleteKey("ad_ledger_json");
+            UnityEngine.PlayerPrefs.DeleteKey("coin_wallet_balance");
+            UnityEngine.PlayerPrefs.DeleteKey("daily_free_claimed_date");
+            UnityEngine.PlayerPrefs.DeleteKey("daily_ad_claimed_date");
+            UnityEngine.PlayerPrefs.DeleteKey("daily_streak_count");
+            UnityEngine.PlayerPrefs.DeleteKey("inventory_cache_json_test-user-id");
+            UnityEngine.PlayerPrefs.DeleteKey("inventory_cache_json_test-guest-id");
+            UnityEngine.PlayerPrefs.DeleteKey("equipped_board_id");
+            ChessRealms.Core.EventBus.ClearAll();
+        }
+
         // ═══ SECURITY ════════════════════════════════════════════════════════
 
         [Test] public void QA21_InputSanitizer_XSS_Blocked()
@@ -130,7 +145,7 @@ namespace ChessRealms.Tests.QA
             var auth = new MockAuthService(); await auth.SignInWithGoogleAsync();
             var inv  = new InventoryService(auth); await inv.LoadAsync();
             var svc  = new RewardedAdService(mock, auth, inv);
-            AdService.AdShowResult r = null;
+            AdShowResult r = null;
             Assert.DoesNotThrowAsync(async () => r = await svc.ShowRewardedAdAsync(RewardType.VirtualCoins));
             Assert.IsFalse(r?.Success ?? true);
         }
@@ -327,15 +342,24 @@ namespace ChessRealms.Tests.QA
 
         [Test] public void QA50_ChessEngine_HasNoAdOrPurchaseDependency()
         {
-            // ChessEngine must not reference any monetization namespace
+            // ChessEngine must not hold references to monetization types in its fields.
+            // (All types share one assembly — namespace check on assembly is not meaningful.)
             var engineType = typeof(Chess.Engine.ChessEngine);
-            var assembly   = engineType.Assembly;
-            foreach (var t in assembly.GetTypes())
+            var flags = System.Reflection.BindingFlags.NonPublic |
+                        System.Reflection.BindingFlags.Instance  |
+                        System.Reflection.BindingFlags.Public;
+
+            foreach (var f in engineType.GetFields(flags))
             {
-                Assert.AreNotEqual("ChessRealms.Ads", t.Namespace,
-                    "ChessEngine assembly must not contain Ads namespace");
-                Assert.AreNotEqual("ChessRealms.Purchases", t.Namespace,
-                    "ChessEngine assembly must not contain Purchases namespace");
+                Assert.IsFalse(f.FieldType.FullName != null &&
+                               f.FieldType.FullName.Contains("ChessRealms.Ads"),
+                    $"ChessEngine must not reference Ads namespace. Field: {f.Name} ({f.FieldType.FullName})");
+                Assert.IsFalse(f.FieldType.FullName != null &&
+                               f.FieldType.FullName.Contains("ChessRealms.Purchases"),
+                    $"ChessEngine must not reference Purchases namespace. Field: {f.Name} ({f.FieldType.FullName})");
+                Assert.IsFalse(f.FieldType.FullName != null &&
+                               f.FieldType.FullName.Contains("ChessRealms.Economy"),
+                    $"ChessEngine must not reference Economy namespace. Field: {f.Name} ({f.FieldType.FullName})");
             }
         }
     }

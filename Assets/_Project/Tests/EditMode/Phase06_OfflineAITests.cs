@@ -240,8 +240,8 @@ namespace ChessRealms.Tests
             engine.TryMakeMove(MakeUciMove("e2e4", engine));
             engine.TryMakeMove(MakeUciMove("e7e5", engine));
 
-            Assert.AreEqual(2, engine.FullMoveNumber - 1 + (engine.SideToMove == ChessColor.White ? 0 : 0));
-            // After 2 half-moves (1.e4 e5), full move number is 2 and side is White
+            // After 1.e4 e5 (2 half-moves), FullMoveNumber advances to 2 and side is White.
+            Assert.AreEqual(2, engine.FullMoveNumber);
             Assert.AreEqual(ChessColor.White, engine.SideToMove);
         }
 

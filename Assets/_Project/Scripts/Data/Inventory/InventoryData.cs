@@ -44,7 +44,10 @@ namespace ChessRealms.Data.Inventory
         public bool IsEquipped   => State == OwnershipState.Equipped;
         public bool IsTrialActive => State == OwnershipState.TrialActive
                                   && !string.IsNullOrEmpty(TrialExpiresAt)
-                                  && DateTime.TryParse(TrialExpiresAt, out var exp)
+                                  && DateTime.TryParse(TrialExpiresAt,
+                                         null,
+                                         System.Globalization.DateTimeStyles.RoundtripKind,
+                                         out var exp)
                                   && exp > DateTime.UtcNow;
     }
 
