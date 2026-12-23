@@ -2,25 +2,53 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.vigmate.chess">
 
-    <!-- Internet permission required for AdMob ads -->
+    <!-- Network permissions required for online play and AdMob -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <application>
+    <application
+        android:label="VigMate"
+        android:icon="@mipmap/app_icon"
+        android:banner="@drawable/app_banner"
+        android:isGame="true"
+        android:allowBackup="false">
 
         <!--
-            ADMOB APP ID
-            Replace the value below with your real AdMob App ID from https://admob.google.com
+            Unity 6 main activity (UnityPlayerGameActivity).
+            Required: without this declaration the app installs but cannot launch.
+            android:exported="true" is mandatory on Android 12+ (API 31+) for
+            any activity with an intent-filter.
+        -->
+        <activity
+            android:name="com.unity3d.player.UnityPlayerGameActivity"
+            android:theme="@style/UnityThemeSelector"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:screenOrientation="fullSensor"
+            android:launchMode="singleTask"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="unityplayer.UnityActivity"
+                android:value="true" />
+        </activity>
+
+        <!--
+            AdMob App ID.
+            Replace with your real App ID from https://admob.google.com before release.
             Format: ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX
-            The value below is the official AdMob test App ID (safe for development only).
+            Value below is the official Google test App ID (development only).
         -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3940256099942544~3347511713" />
 
         <!--
-            Delay app measurement to let users give consent (GDPR UMP).
-            Set to "true" if using UMP consent SDK.
+            Delay AdMob app measurement to allow user consent (GDPR/UMP).
+            Set to "true" if integrating the UMP consent SDK.
         -->
         <meta-data
             android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT"
