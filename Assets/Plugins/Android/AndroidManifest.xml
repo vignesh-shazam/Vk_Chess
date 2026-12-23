@@ -12,7 +12,7 @@
             ADMOB APP ID
             Replace the value below with your real AdMob App ID from https://admob.google.com
             Format: ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX
-            The value below is the official AdMob test App ID -- safe for development.
+            The value below is the official AdMob test App ID (safe for development only).
         -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
