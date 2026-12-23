@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -61,7 +62,7 @@ public static class BuildScript
         string outPath  = Path.Combine(outDir, fileName);
 
         // ---- Player settings ----
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AppId);
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, AppId);
         PlayerSettings.productName   = "VigMate";
         PlayerSettings.bundleVersion = version;
         PlayerSettings.Android.bundleVersionCode =
