@@ -23,7 +23,7 @@
             for any activity that declares an intent-filter.
         -->
         <activity
-            android:name="com.unity3d.player.UnityPlayerGameActivity"
+            android:name="com.unity3d.player.UnityPlayerActivity"
             android:theme="@style/UnityThemeSelector"
             android:exported="true"
             android:screenOrientation="fullSensor"
