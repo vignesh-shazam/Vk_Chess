@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 
 /**
  * Fast middleware — uses Supabase JWT verification locally.
@@ -26,7 +26,7 @@ export async function middleware(req: NextRequest) {
     const supabase = createServerClient(url, anonKey, {
       cookies: {
         getAll:  () => req.cookies.getAll(),
-        setAll: (cookies) => cookies.forEach(({ name, value, options }) =>
+        setAll: (cookies: Parameters<SetAllCookies>[0]) => cookies.forEach(({ name, value, options }) =>
           res.cookies.set(name, value, options))
       }
     });
