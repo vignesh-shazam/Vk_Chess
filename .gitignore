@@ -174,3 +174,6 @@ desktop.ini
 *.apk
 *.aab
 *.obb
+
+Assets/_Project/Scenes/Temp.unity
+Assets/_Project/Scenes/Temp.unity.meta
