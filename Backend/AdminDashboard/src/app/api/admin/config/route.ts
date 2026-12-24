@@ -9,6 +9,7 @@
  *   4. APK polls app_config every 60s and applies new values
  */
 import { NextRequest, NextResponse } from "next/server";
+export const dynamic = "force-dynamic";
 import { getServiceClient } from "@/lib/supabase";
 import { getAdminUser } from "@/lib/auth";
 
