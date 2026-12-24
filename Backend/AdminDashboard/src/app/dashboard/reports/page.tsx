@@ -1,6 +1,8 @@
 import { getServiceClient } from "@/lib/supabase";
 import type { AdminReport } from "@/types/admin";
 
+export const dynamic = "force-dynamic";
+
 async function getReports(status = "Pending"): Promise<AdminReport[]> {
   try {
     const sb = getServiceClient();

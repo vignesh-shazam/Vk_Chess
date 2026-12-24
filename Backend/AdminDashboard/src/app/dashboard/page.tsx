@@ -1,5 +1,10 @@
 import { getServiceClient } from "@/lib/supabase";
 
+// Force dynamic rendering — prevents Next.js from calling Supabase at build time.
+// Without this, the build tries to statically pre-render this page and times out
+// waiting for a DB response (or throws if SUPABASE_SERVICE_ROLE_KEY isn't set).
+export const dynamic = "force-dynamic";
+
 // ── Stat card data fetch ──────────────────────────────────────────────────────
 async function getStats() {
   try {

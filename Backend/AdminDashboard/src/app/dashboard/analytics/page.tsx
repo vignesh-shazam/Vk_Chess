@@ -1,6 +1,8 @@
 import { getServiceClient } from "@/lib/supabase";
 import { PageHeader, Card } from "@/components/ui/PageHeader";
 
+export const dynamic = "force-dynamic";
+
 async function getAdStats() {
   try {
     const sb    = getServiceClient();

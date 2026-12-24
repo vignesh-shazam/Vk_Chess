@@ -1,6 +1,8 @@
 import { getServiceClient } from "@/lib/supabase";
 import { PageHeader, GoldButton, Badge, Card } from "@/components/ui/PageHeader";
 
+export const dynamic = "force-dynamic";
+
 async function getPlayers(search = "") {
   try {
     const sb = getServiceClient();

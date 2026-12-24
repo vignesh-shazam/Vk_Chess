@@ -1,5 +1,7 @@
 import { getServiceClient } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
 async function getInventoryStats() {
   try {
     const sb = getServiceClient();
