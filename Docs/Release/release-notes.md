@@ -1,4 +1,4 @@
-﻿# VigMate — Release Notes
+# VKing — Release Notes
 
 **Version:** 1.0.0 (Build 1)
 **Date:** 2026-12-22
@@ -7,7 +7,7 @@
 
 ---
 
-## Initial Release — VigMate 1.0.0
+## Initial Release — VKing 1.0.0
 
 ### Core Features
 - **3D Chess Gameplay** — realistic chess with cinematic animations
@@ -53,7 +53,7 @@
 
 ```bash
 # Install via ADB (debug build)
-adb install -r "Builds/Android/VigMate_v1.0.0_1_debug.apk"
+adb install -r "Builds/Android/VKing_v1.0.0_1_debug.apk"
 
 # Or transfer to device and install manually (enable Unknown Sources)
 ```

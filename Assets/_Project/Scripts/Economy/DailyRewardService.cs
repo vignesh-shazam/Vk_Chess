@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using ChessRealms.Ads;
 using ChessRealms.Core;
@@ -7,7 +7,7 @@ using ChessRealms.Economy;
 namespace ChessRealms.Economy
 {
     /// <summary>
-    /// Daily reward system for VigMate.
+    /// Daily reward system for VKing.
     ///
     /// Players can claim:
     ///   1. Free daily reward (once per UTC day, no ad required).

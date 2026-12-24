@@ -1,5 +1,5 @@
-﻿# VigMate
-> **Think Smart. Play Legendary.**
+# VKing
+> **Rule Every Move.**
 >
 > Premium 3D chess — cinematic animations, online multiplayer, offline AI, private rooms,
 > scheduled matches, board marketplace and rewarded ads.
@@ -20,19 +20,19 @@
 
 | Asset | Location | Dimensions |
 |---|---|---|
-| APK Icon (source) | `Assets/_Project/Art/Branding/VigMate_APK_Icon.png` | 675 x 685 px |
+| APK Icon (source) | `Assets/_Project/Art/Branding/VKing_APK_Icon.png (file rename pending)` | 675 x 685 px |
 | Logo (source) | `Assets/_Project/Art/Branding/VigMate_Logo.png` | 770 x 650 px |
 
 See `Docs/Architecture/05-Branding-Guide.md` for icon configuration instructions.
 
 ## Build
 
-Inside Unity, use the **Build VigMate** menu:
+Inside Unity, use the **Build VKing** menu:
 
 ```
-Build VigMate  ->  Android Debug APK      (sideload + USB debug)
-Build VigMate  ->  Android Release APK   (signed release)
-Build VigMate  ->  Android AAB            (Play Store upload)
+Build VKing  ->  Android Debug APK      (sideload + USB debug)
+Build VKing  ->  Android Release APK   (signed release)
+Build VKing  ->  Android AAB            (Play Store upload)
 ```
 
 Output: `Builds/Android/VigMate_vX.X.X_debug.apk`
@@ -44,7 +44,7 @@ Assets/_Project/Scripts/      C# source -- namespaced under ChessRealms.*
 Assets/_Project/Scenes/       Scenes (Bootstrap, MainMenu, Gameplay...)
 Assets/_Project/Tests/        Edit Mode and Play Mode test suites
 Assets/_Project/Config/       ScriptableObject config assets
-Assets/_Project/Art/Branding/ VigMate icon and logo source assets
+Assets/_Project/Art/Branding/ VKing icon and logo source assets
 Backend/                      Match server, Supabase schema, Admin dashboard
 Docs/                         Architecture, coding standards, phase reports
 ```
@@ -72,4 +72,4 @@ Phases 01-15 complete. Currently in Phase 16.
 
 ---
 
-*VigMate -- Think Smart. Play Legendary.*
+*VKing -- Rule Every Move.*

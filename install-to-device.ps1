@@ -1,8 +1,8 @@
-﻿# VigMate - Install to Device
+# VKing - Install to Device
 $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-$apk = "e:\User V\Projects\Vk_Chess\Builds\Release\VigMate_v1.0.0_1_debug.apk"
+$apk = "e:\User V\Projects\Vk_Chess\Builds\Release\VKing_v1.0.0_1_debug.apk"
 
-Write-Host "=== Installing VigMate to Device ===" -ForegroundColor Cyan
+Write-Host "=== Installing VKing to Device ===" -ForegroundColor Cyan
 Write-Host ""
 
 # Check device
@@ -26,7 +26,7 @@ Write-Host "Installing... (this may take 1-2 minutes)" -ForegroundColor Yellow
 
 if ($LASTEXITCODE -eq 0) {
     Write-Host ""
-    Write-Host "✅ SUCCESS! VigMate installed on your device!" -ForegroundColor Green
+    Write-Host "✅ SUCCESS! VKing installed on your device!" -ForegroundColor Green
     Write-Host ""
     Write-Host "You can now:" -ForegroundColor Cyan
     Write-Host "  1. Launch the app on your phone" -ForegroundColor White

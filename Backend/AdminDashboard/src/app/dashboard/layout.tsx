@@ -50,8 +50,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </svg>
             <div>
               <div className="text-lg font-black leading-none">
-                <span style={{ color: "#F5A623" }}>Vig</span>
-                <span className="text-white">Mate</span>
+                <span style={{ color: "#F5A623" }}>V</span><span className="text-white">King</span>
               </div>
               <div className="text-xs mt-0.5 px-2 py-0.5 rounded-full text-center font-semibold"
                 style={{ background: "rgba(245,166,35,0.15)", color: "#F5A623", fontSize: "10px" }}>
@@ -130,7 +129,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <h2 className="text-base font-bold text-white leading-none">
                 {NAV.find(n => pathname === n.href || (n.href !== "/dashboard" && pathname.startsWith(n.href)))?.label ?? "Dashboard"}
               </h2>
-              <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>VigMate Admin Panel</p>
+              <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.35)" }}>VKing Admin Panel</p>
             </div>
           </div>
 

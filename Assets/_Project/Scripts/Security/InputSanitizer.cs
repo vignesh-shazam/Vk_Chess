@@ -1,10 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace ChessRealms.Security
 {
     /// <summary>
-    /// Input sanitizer for all user-supplied text in VigMate.
+    /// Input sanitizer for all user-supplied text in VKing.
     ///
     /// Strips or encodes:
     ///   - HTML/script tags (XSS prevention)

@@ -40,7 +40,7 @@ export default function LoginPage() {
 
         {/* Logo */}
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-bold text-yellow-400">VigMate</h1>
+          <h1 className="text-3xl font-bold text-yellow-400">VKing</h1>
           <p className="text-gray-500 text-xs mt-1 tracking-widest uppercase">Admin Dashboard</p>
         </div>
 
@@ -51,7 +51,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              placeholder="admin@vigmate.com"
+              placeholder="admin@vking.com"
               required
               autoComplete="email"
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white text-sm focus:outline-none focus:border-yellow-400 transition-colors"

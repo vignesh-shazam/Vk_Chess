@@ -1,10 +1,10 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace ChessRealms.Ads
 {
     /// <summary>
-    /// Google AdMob Rewarded Ad provider for VigMate.
+    /// Google AdMob Rewarded Ad provider for VKing.
     ///
     /// SDK integration:
     ///   1. Download Google Mobile Ads Unity Plugin v9.x+

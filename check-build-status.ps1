@@ -1,9 +1,9 @@
-﻿# VigMate Build Status Checker
+# VKing Build Status Checker
 # Run this anytime to check if your Unity build is finished
 
 Clear-Host
 Write-Host "════════════════════════════════════════════════" -ForegroundColor Cyan
-Write-Host "    VigMate Build Status Checker" -ForegroundColor Cyan
+Write-Host "    VKing Build Status Checker" -ForegroundColor Cyan
 Write-Host "════════════════════════════════════════════════" -ForegroundColor Cyan
 Write-Host ""
 
@@ -32,8 +32,8 @@ Write-Host "──────────────────────�
 Write-Host ""
 
 $apkLocations = @(
-    "e:\User V\Projects\Vk_Chess\Builds\Release\VigMate_v1.0.0_1_debug.apk",
-    "e:\User V\Projects\Vk_Chess\Builds\Android\VigMate_Debug.apk"
+    "e:\User V\Projects\Vk_Chess\Builds\Release\VKing_v1.0.0_1_debug.apk",
+    "e:\User V\Projects\Vk_Chess\Builds\Android\VKing_Debug.apk"
 )
 
 $foundApk = $null
@@ -74,7 +74,7 @@ if ($foundApk) {
         Write-Host "   🔧 To build:" -ForegroundColor Cyan
         Write-Host "   1. Open Unity Hub" -ForegroundColor White
         Write-Host "   2. Open project: Vk_Chess" -ForegroundColor White
-        Write-Host "   3. In Unity: Build VigMate → 🛠 Debug APK" -ForegroundColor White
+        Write-Host "   3. In Unity: Build VKing → 🛠 Debug APK" -ForegroundColor White
         Write-Host "   4. Wait 10-20 minutes" -ForegroundColor White
         Write-Host "   5. Run this script again to check" -ForegroundColor White
         Write-Host ""

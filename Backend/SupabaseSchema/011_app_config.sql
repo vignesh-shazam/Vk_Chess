@@ -36,7 +36,7 @@ INSERT INTO app_config (key, value, description) VALUES
   ('default_time_control',   'Blitz5',       'Default matchmaking time control'),
   ('reconnect_timeout_secs', '30',           'Seconds to reconnect before forfeit'),
   ('maintenance_mode',       'false',        'Set true to show maintenance screen in APK'),
-  ('maintenance_message',    'VigMate is under maintenance. Back soon!', 'Maintenance message shown in APK'),
+  ('maintenance_message',    'VKing is under maintenance. Back soon!', 'Maintenance message shown in APK'),
   ('room_entry_beginner',    '50',           'Beginner room entry fee in coins'),
   ('room_entry_casual',      '100',          'Casual room entry fee in coins'),
   ('room_entry_advanced',    '500',          'Advanced room entry fee in coins'),

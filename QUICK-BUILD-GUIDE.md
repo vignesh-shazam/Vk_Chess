@@ -1,4 +1,4 @@
-﻿# VigMate — Quick Build Guide
+# VKing — Quick Build Guide
 
 ## ✅ FASTEST METHOD: Build in Unity Editor
 
@@ -11,16 +11,16 @@
 In Unity menu, choose **ONE** of these:
 
 **Option A: Use Build Menu (Easiest)**
-- Go to: **Build VigMate → 🛠 Debug APK (Development + USB)**
+- Go to: **Build VKing → 🛠 Debug APK (Development + USB)**
 - Wait 10-20 minutes
-- APK saved to: `Builds/Release/VigMate_v1.0.0_1_debug.apk`
+- APK saved to: `Builds/Release/VKing_v1.0.0_1_debug.apk`
 
 **Option B: Standard Build Settings**
 - Go to: **File → Build Settings**
 - Platform: **Android** (should be selected)
 - **UNCHECK** "Build App Bundle"
 - Click: **Build**
-- Save as: `Builds/Android/VigMate_Debug.apk`
+- Save as: `Builds/Android/VKing_Debug.apk`
 
 ### Step 3: Install to Phone
 After build completes, run in PowerShell:
@@ -32,7 +32,7 @@ cd "e:\User V\Projects\Vk_Chess"
 Or manually:
 ```powershell
 $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-& $adb install -r "e:\User V\Projects\Vk_Chess\Builds\Release\VigMate_v1.0.0_1_debug.apk"
+& $adb install -r "e:\User V\Projects\Vk_Chess\Builds\Release\VKing_v1.0.0_1_debug.apk"
 ```
 
 ### Step 4: Share via WhatsApp
@@ -89,7 +89,7 @@ Already fixed in code. If you still see this:
 3. Tap 📎 (attach)
 4. Select "Document"
 5. Navigate to Downloads
-6. Select VigMate_Debug.apk
+6. Select VKing_Debug.apk
 7. Send!
 
 ---

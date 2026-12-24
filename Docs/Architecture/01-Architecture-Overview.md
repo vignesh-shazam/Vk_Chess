@@ -1,4 +1,4 @@
-﻿# VigMate â€” Architecture Overview
+# VKing â€” Architecture Overview
 
 **Version:** 0.1.0 | **Phase:** 01 Foundation | **Date:** 2026-12-21
 

@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using UnityEngine;
 using ChessRealms.Ads;
 using ChessRealms.Core;
@@ -8,7 +8,7 @@ using ChessRealms.Economy;
 namespace ChessRealms.Economy
 {
     /// <summary>
-    /// Post-match optional ad reward for VigMate.
+    /// Post-match optional ad reward for VKing.
     ///
     /// After a match ends, the player sees their result and may choose to
     /// watch a rewarded ad for a bonus coin reward.

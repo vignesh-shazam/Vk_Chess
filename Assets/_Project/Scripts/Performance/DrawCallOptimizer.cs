@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ChessRealms.Performance
 {
     /// <summary>
-    /// GPU draw call reduction strategies for VigMate's chess board.
+    /// GPU draw call reduction strategies for VKing's chess board.
     ///
     /// Two approaches for the 32 chess pieces:
     ///

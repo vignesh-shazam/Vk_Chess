@@ -1,8 +1,8 @@
-﻿# VigMate — Privacy Policy
+# VKing — Privacy Policy
 
 **Last updated:** December 22, 2026
 **Package:** com.vigmate.chess
-**Developer:** VigMate
+**Developer:** VKing
 
 ---
 
@@ -23,7 +23,7 @@
 - Anonymous crash reports
 
 ### Advertising
-- VigMate uses Google AdMob for optional rewarded advertisements.
+- VKing uses Google AdMob for optional rewarded advertisements.
 - AdMob may collect device identifiers for ad personalization.
 - You can opt out of personalized ads in your device settings.
 
@@ -70,14 +70,14 @@ You can:
 
 ## 6. Children
 
-VigMate does not knowingly collect data from children under 13.
+VKing does not knowingly collect data from children under 13.
 Rewarded ads are shown only to users who actively opt in.
 
 ---
 
 ## 7. Contact
 
-For privacy questions: **support@vigmate.com**
+For privacy questions: **support@vking.com**
 
 ---
 

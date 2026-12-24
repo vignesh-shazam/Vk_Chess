@@ -1,5 +1,5 @@
 -- =====================================================
--- VigMate Complete Setup SQL
+-- VKing Complete Setup SQL
 -- Run this in: https://supabase.com/dashboard/project/xfdkuxslstcsfpujgjhs/sql/new
 -- =====================================================
 
@@ -98,7 +98,7 @@ CREATE TRIGGER on_auth_user_created
 -- STEP 7: Grant admin access
 -- After creating user via Auth dashboard, replace the UUID below:
 -- INSERT INTO profiles (id, username, display_name)
--- VALUES ('YOUR-UUID-HERE', 'admin', 'VigMate Admin')
+-- VALUES ('YOUR-UUID-HERE', 'admin', 'VKing Admin')
 -- ON CONFLICT (id) DO NOTHING;
 -- UPDATE profiles SET is_admin = true WHERE id = 'YOUR-UUID-HERE';
 -- SELECT id, username, is_admin FROM profiles WHERE is_admin = true;

@@ -6,13 +6,13 @@ namespace ChessRealms.Performance
     /// <summary>
     /// ScriptableObject containing all tunable performance thresholds.
     ///
-    /// Create: Assets > Create > VigMate > Performance Config
+    /// Create: Assets > Create > VKing > Performance Config
     /// Save to: Assets/_Project/Config/Performance/PerformanceConfig.asset
     ///
     /// All fields here drive AdaptiveQualityController and
     /// GraphicsSettingsController at runtime.
     /// </summary>
-    [CreateAssetMenu(menuName = "VigMate/Performance Config", fileName = "PerformanceConfig")]
+    [CreateAssetMenu(menuName = "VKing/Performance Config", fileName = "PerformanceConfig")]
     public class PerformanceConfig : ScriptableObject
     {
         [Header("FPS Targets")]

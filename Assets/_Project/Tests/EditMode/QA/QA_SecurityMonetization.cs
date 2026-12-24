@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using ChessRealms.Ads;
@@ -53,7 +53,7 @@ namespace ChessRealms.Tests.QA
 
         [Test] public void QA23_InputSanitizer_NormalText_PassesThrough()
         {
-            const string normal = "VigMate Player 123";
+            const string normal = "VKing Player 123";
             Assert.AreEqual(normal, InputSanitizer.Sanitize(normal));
         }
 
@@ -269,11 +269,11 @@ namespace ChessRealms.Tests.QA
 
         // ═══ BRANDING ══════════════════════════════════════════════════════════
 
-        [Test] public void QA43_ProjectSettings_PackageId_IsVigMate()
+        [Test] public void QA43_ProjectSettings_PackageId_IsVKing()
         {
             // GameConfig defines the package ID string
             var gc = UnityEngine.ScriptableObject.CreateInstance<Data.GameConfig>();
-            Assert.AreEqual("VigMate", gc.AppName, "App name must be VigMate");
+            Assert.AreEqual("VKing", gc.AppName, "App name must be VKing");
             Assert.AreEqual("com.vigmate.chess", gc.PackageId, "Package ID must be com.vigmate.chess");
             UnityEngine.Object.DestroyImmediate(gc);
         }

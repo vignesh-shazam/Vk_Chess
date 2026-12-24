@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace ChessRealms.Data
 {
@@ -12,8 +12,8 @@ namespace ChessRealms.Data
     {
         [Header("Application")]
         public string AppVersion   = "0.1.0";
-        public string AppName      = "VigMate";
-        public string AppTagline   = "Think Smart. Play Legendary.";
+        public string AppName      = "VKing";
+        public string AppTagline   = "Rule Every Move.";
         public string PackageId    = "com.vigmate.chess";
         public int BuildNumber = 1;
 

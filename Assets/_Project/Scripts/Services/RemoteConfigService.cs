@@ -66,7 +66,7 @@ namespace ChessRealms.Services
 
         // Maintenance
         public bool   MaintenanceMode     { get; private set; } = false;
-        public string MaintenanceMessage  { get; private set; } = "VigMate is under maintenance. Back soon!";
+        public string MaintenanceMessage  { get; private set; } = "VKing is under maintenance. Back soon!";
 
         // Status
         public bool   IsLoaded            { get; private set; }

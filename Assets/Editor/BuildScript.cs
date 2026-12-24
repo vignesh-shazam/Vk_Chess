@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 using System.IO;
 using UnityEditor;
@@ -7,19 +7,19 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// VigMate -- Android build automation.
+/// VKing -- Android build automation.
 ///
 /// Usage inside Unity:
-///   Build VigMate  ->  Android Debug APK      (development build, USB sideload)
-///   Build VigMate  ->  Android Release APK    (signed release, sideload)
-///   Build VigMate  ->  Android AAB (Play Store)
+///   Build VKing  ->  Android Debug APK      (development build, USB sideload)
+///   Build VKing  ->  Android Release APK    (signed release, sideload)
+///   Build VKing  ->  Android AAB (Play Store)
 ///
 /// Output folder: Builds/Android/  (gitignored)
 /// </summary>
 public static class BuildScript
 {
     private const string AppId     = "com.vigmate.chess";
-    private const string AppName   = "VigMate";
+    private const string AppName   = "VKing";
     private const string OutputDir = "Builds/Android";
 
     private static readonly string[] Scenes =
@@ -32,16 +32,16 @@ public static class BuildScript
     };
 
     // ------------------------------------------------------------------ //
-    //  Menu items  (appear under  Build VigMate  in the menu bar)
+    //  Menu items  (appear under  Build VKing  in the menu bar)
     // ------------------------------------------------------------------ //
 
-    [MenuItem("Build VigMate/\u25b6  Android Debug APK  (sideload + USB debug)")]
+    [MenuItem("Build VKing/\u25b6  Android Debug APK  (sideload + USB debug)")]
     public static void BuildDebugAPK() => Build(debug: true, aab: false);
 
-    [MenuItem("Build VigMate/\u25b6  Android Release APK  (sideload, signed)")]
+    [MenuItem("Build VKing/\u25b6  Android Release APK  (sideload, signed)")]
     public static void BuildReleaseAPK() => Build(debug: false, aab: false);
 
-    [MenuItem("Build VigMate/\u25b6  Android AAB  (Play Store upload)")]
+    [MenuItem("Build VKing/\u25b6  Android AAB  (Play Store upload)")]
     public static void BuildReleaseAAB() => Build(debug: false, aab: true);
 
     // ------------------------------------------------------------------ //
@@ -63,7 +63,7 @@ public static class BuildScript
 
         // ---- Player settings ----
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, AppId);
-        PlayerSettings.productName   = "VigMate";
+        PlayerSettings.productName   = "VKing";
         PlayerSettings.bundleVersion = version;
         PlayerSettings.Android.bundleVersionCode =
             PlayerSettings.Android.bundleVersionCode + 1;
@@ -102,7 +102,7 @@ public static class BuildScript
         };
 
         // ---- Build ----
-        Debug.Log($"[Build] Starting VigMate -> {outPath}");
+        Debug.Log($"[Build] Starting VKing -> {outPath}");
         var report  = BuildPipeline.BuildPlayer(buildOptions);
         var summary = report.summary;
 
@@ -113,7 +113,7 @@ public static class BuildScript
             Debug.Log($"[Build] SUCCESS  {fileName}  ({mb} MB, {secs:F0}s)");
             EditorUtility.RevealInFinder(outPath);
             EditorUtility.DisplayDialog(
-                "VigMate Build Succeeded",
+                "VKing Build Succeeded",
                 $"APK ready:\n{outPath}\n\n" +
                 "Install on device:\n" +
                 "  adb install -r \"" + outPath + "\"",
@@ -123,7 +123,7 @@ public static class BuildScript
         {
             Debug.LogError($"[Build] FAILED -- {summary.totalErrors} error(s). Check Console.");
             EditorUtility.DisplayDialog(
-                "VigMate Build Failed",
+                "VKing Build Failed",
                 $"Build failed with {summary.totalErrors} error(s).\nCheck the Unity Console.",
                 "OK");
         }

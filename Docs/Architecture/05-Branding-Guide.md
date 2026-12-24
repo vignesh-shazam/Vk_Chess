@@ -1,7 +1,7 @@
-﻿# VigMate -- Branding Guide
+# VKing -- Branding Guide
 
-**Game Name:** VigMate
-**Tagline:** Think Smart. Play Legendary.
+**Game Name:** VKing
+**Tagline:** Rule Every Move.
 **Package ID:** com.vigmate.chess
 **Version:** 0.1.0
 
@@ -11,7 +11,7 @@
 
 | Asset | File | Dimensions | Use |
 |---|---|---|---|
-| APK Icon (source) | `Assets/_Project/Art/Branding/VigMate_APK_Icon.png` | 675 x 685 px | Android launcher icon |
+| APK Icon (source) | `Assets/_Project/Art/Branding/VKing_APK_Icon.png` | 675 x 685 px | Android launcher icon |
 | APK Icon (JPEG) | `Assets/_Project/Art/Branding/VigMate_APK_Icon.jpg` | 675 x 685 px | Backup / store listing |
 | Logo (source) | `Assets/_Project/Art/Branding/VigMate_Logo.png` | 770 x 650 px | Splash screen, main menu |
 | Logo (JPEG) | `Assets/_Project/Art/Branding/VigMate_Logo.jpg` | 770 x 650 px | Backup |
@@ -31,14 +31,14 @@
 ## 2. Applying Icons in Unity Editor (required once)
 
 1. Open the project in Unity 6 LTS.
-2. Click the **VigMate** menu in the menu bar.
+2. Click the **VKing** menu in the menu bar.
 3. Select **Apply Branding Icons**.
-4. A dialog confirms: "VigMate icons configured."
+4. A dialog confirms: "VKing icons configured."
 
 This runs `Assets/Editor/VigMateBrandingSetup.cs` which:
-- Sets `ProductName = "VigMate"`
+- Sets `ProductName = "VKing"`
 - Sets `PackageId = "com.vigmate.chess"`
-- Assigns `VigMate_APK_Icon.png` to all Android icon slots in PlayerSettings
+- Assigns `VKing_APK_Icon.png` to all Android icon slots in PlayerSettings
 
 Alternatively, configure manually:
   `Edit -> Project Settings -> Player -> Android -> Icon`
@@ -50,9 +50,9 @@ Alternatively, configure manually:
 After applying icons, build via the Unity menu bar:
 
 ```
-Build VigMate  ->  Android Debug APK      (development + USB debug)
-Build VigMate  ->  Android Release APK   (signed sideload)
-Build VigMate  ->  Android AAB            (Play Store .aab)
+Build VKing  ->  Android Debug APK      (development + USB debug)
+Build VKing  ->  Android Release APK   (signed sideload)
+Build VKing  ->  Android AAB            (Play Store .aab)
 ```
 
 Output: `Builds/Android/VigMate_v{version}_{debug|release}.{apk|aab}`
@@ -63,9 +63,9 @@ Output: `Builds/Android/VigMate_v{version}_{debug|release}.{apk|aab}`
 
 | Property | Value |
 |---|---|
-| Display name (Android) | VigMate |
+| Display name (Android) | VKing |
 | Package ID | com.vigmate.chess |
-| Company | VigMate |
+| Company | VKing |
 | Min Android SDK | 23 (Android 6.0) |
 | Target Android SDK | 34 |
 | Architecture | ARM64 |
@@ -81,8 +81,8 @@ Since the app was never published to the Play Store, there is no compatibility r
 Design direction: **Premium black and gold chess theme**
 
 The splash screen (Bootstrap scene) should display:
-- `VigMate_Logo.png` centred on a dark background (#0D0D0D or near-black)
-- Tagline: *Think Smart. Play Legendary.*
+- `VKing_Logo.png` centred on a dark background (#0D0D0D or near-black)
+- Tagline: *Rule Every Move.*
 - Loading indicator beneath
 - Fade transition into the Main Menu
 

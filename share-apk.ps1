@@ -1,9 +1,9 @@
-﻿# VigMate - Prepare APK for WhatsApp Sharing
+# VKing - Prepare APK for WhatsApp Sharing
 $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-$apk = "e:\User V\Projects\Vk_Chess\Builds\Release\VigMate_v1.0.0_1_debug.apk"
-$phonePath = "/sdcard/Download/VigMate_Debug.apk"
+$apk = "e:\User V\Projects\Vk_Chess\Builds\Release\VKing_v1.0.0_1_debug.apk"
+$phonePath = "/sdcard/Download/VKing_Debug.apk"
 
-Write-Host "=== Preparing VigMate APK for WhatsApp Sharing ===" -ForegroundColor Cyan
+Write-Host "=== Preparing VKing APK for WhatsApp Sharing ===" -ForegroundColor Cyan
 Write-Host ""
 
 if (-not (Test-Path $apk)) {
@@ -44,7 +44,7 @@ switch ($choice) {
             Write-Host "  1. Open WhatsApp" -ForegroundColor White
             Write-Host "  2. Select contact or group" -ForegroundColor White
             Write-Host "  3. Tap 📎 (attach) → Document" -ForegroundColor White
-            Write-Host "  4. Navigate to Downloads → VigMate_Debug.apk" -ForegroundColor White
+            Write-Host "  4. Navigate to Downloads → VKing_Debug.apk" -ForegroundColor White
             Write-Host "  5. Send!" -ForegroundColor White
         }
     }

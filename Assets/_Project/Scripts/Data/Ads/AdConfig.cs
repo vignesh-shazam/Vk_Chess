@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace ChessRealms.Ads
 {
@@ -6,7 +6,7 @@ namespace ChessRealms.Ads
     /// AdConfig ScriptableObject.
     /// All AdMob IDs and reward configuration in one place -- no hardcoding.
     ///
-    /// Create: Assets > Create > VigMate > Ad Config
+    /// Create: Assets > Create > VKing > Ad Config
     /// Save to: Assets/_Project/Config/AdConfig.asset
     ///
     /// SETUP:
@@ -14,7 +14,7 @@ namespace ChessRealms.Ads
     ///   - Before release: replace test IDs with your real AdMob IDs.
     ///   - Add ADMOB_ENABLED to Scripting Define Symbols after installing the SDK.
     /// </summary>
-    [CreateAssetMenu(menuName = "VigMate/Ad Config", fileName = "AdConfig")]
+    [CreateAssetMenu(menuName = "VKing/Ad Config", fileName = "AdConfig")]
     public class AdConfig : ScriptableObject
     {
         // ------------------------------------------------------------------ //

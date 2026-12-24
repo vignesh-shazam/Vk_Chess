@@ -79,7 +79,7 @@ Phase 16 delivers the full graphics and performance optimization system:
 
 ## Owner Actions Required (Unity Editor)
 
-1. Create `Assets > Create > VigMate > Performance Config` → save to `Assets/_Project/Config/Performance/PerformanceConfig.asset`
+1. Create `Assets > Create > VKing > Performance Config` → save to `Assets/_Project/Config/Performance/PerformanceConfig.asset`
 2. Add to Bootstrap scene:
    - `[PerformanceMonitor]` — drag `PerformanceMonitor.cs`
    - `[GraphicsController]` — drag `GraphicsSettingsController.cs`

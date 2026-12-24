@@ -1,4 +1,4 @@
-﻿# VigMate — Quick Test & Share Guide
+# VKing — Quick Test & Share Guide
 
 ## Option 1: Build in Unity (Recommended)
 
@@ -22,14 +22,14 @@
 1. Back in Build Settings window
 2. **UNCHECK** "Build App Bundle (Google Play)"
 3. Click **Build**
-4. Save as: `Builds/Android/VigMate_Debug.apk`
+4. Save as: `Builds/Android/VKing_Debug.apk`
 5. Wait for build (10-20 minutes depending on hardware)
 
 ### Step 4: Install to Your Device
 #### Via USB:
 ```powershell
 $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-& $adb install -r "e:\User V\Projects\Vk_Chess\Builds\Android\VigMate_Debug.apk"
+& $adb install -r "e:\User V\Projects\Vk_Chess\Builds\Android\VKing_Debug.apk"
 ```
 
 #### Or manually:
@@ -42,7 +42,7 @@ $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
 
 ## Option 2: Use Unity Build Menu (If ReleasePipeline is set up)
 
-1. In Unity, go to: **Build VigMate → 🛠 Debug APK**
+1. In Unity, go to: **Build VKing → 🛠 Debug APK**
 2. Wait for build to complete
 3. APK will be at: `Builds/Release/VigMate_v1.0.0_1_debug.apk`
 4. Install using ADB or file transfer
@@ -67,8 +67,8 @@ $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
 ### Method 3: ADB Push to Phone
 ```powershell
 $adb = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-$apk = "e:\User V\Projects\Vk_Chess\Builds\Android\VigMate_Debug.apk"
-& $adb push $apk /sdcard/Download/VigMate_Debug.apk
+$apk = "e:\User V\Projects\Vk_Chess\Builds\Android\VKing_Debug.apk"
+& $adb push $apk /sdcard/Download/VKing_Debug.apk
 ```
 Then share from phone's Downloads folder via WhatsApp.
 

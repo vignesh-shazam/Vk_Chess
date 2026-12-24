@@ -1,15 +1,15 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using UnityEditor;
 using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEngine;
 
 /// <summary>
-/// VigMate Icon Configurator
+/// VKing Icon Configurator
 ///
-/// Run once via:  VigMate  ->  Apply Branding Icons
+/// Run once via:  VKing  ->  Apply Branding Icons
 ///
-/// Reads VigMate_APK_Icon.png from the Branding folder and assigns it to
+/// Reads VigMate_APK_Icon.png (filename kept) from the Branding folder and assigns it to
 /// all Android icon slots in Unity Player Settings.
 ///
 /// All APIs use the NamedBuildTarget overloads introduced in Unity 2021.2+

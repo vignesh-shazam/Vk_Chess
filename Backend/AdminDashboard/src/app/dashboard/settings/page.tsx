@@ -27,14 +27,14 @@ const SETTINGS_SECTIONS = [
     fields: [
       { label: "SMTP Host",   type: "text",     value: "smtp.gmail.com" },
       { label: "SMTP Port",   type: "number",   value: "587" },
-      { label: "From Email",  type: "email",    value: "support@vigmate.com" },
+      { label: "From Email",  type: "email",    value: "support@VKing.com" },
     ]
   },
   {
     icon: "⚙️", label: "General Settings",
     desc: "App name, maintenance, and app controls",
     fields: [
-      { label: "App Name",           type: "text",   value: "VigMate" },
+      { label: "App Name",           type: "text",   value: "VKing" },
       { label: "App Version",        type: "text",   value: "0.1.0" },
       { label: "Maintenance Mode",   type: "toggle", value: "off" },
     ]

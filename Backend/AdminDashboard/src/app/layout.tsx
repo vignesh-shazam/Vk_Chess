@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VigMate Admin",
-  description: "VigMate Chess — Admin Panel",
+  title: "VKing Admin",
+  description: "VKing Chess — Admin Panel",
   icons: { icon: "/favicon.ico" }
 };
 

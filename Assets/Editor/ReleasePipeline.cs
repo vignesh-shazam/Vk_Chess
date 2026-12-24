@@ -1,11 +1,11 @@
-﻿using UnityEditor;
+using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using System;
 using System.IO;
 
 /// <summary>
-/// VigMate Release Build Pipeline — Phase 19/20
+/// VKing Release Build Pipeline — Phase 19/20
 /// Automates the full release build sequence:
 ///   1. Increments version code
 ///   2. Sets release player settings
@@ -13,13 +13,13 @@ using System.IO;
 ///   4. Builds signed release AAB
 ///   5. Generates release notes
 ///
-/// Usage: Build VigMate -> Release Candidate AAB (Play Store)
+/// Usage: Build VKing -> Release Candidate AAB (Play Store)
 /// </summary>
 #if UNITY_EDITOR
 public static class ReleasePipeline
 {
     private const string AppId       = "com.vigmate.chess";
-    private const string AppName     = "VigMate";
+    private const string AppName     = "VKing";
     private const string OutputDir   = "Builds/Release";
     private const string ReleaseNotesPath = "Docs/Release/release-notes.md";
 
@@ -33,16 +33,16 @@ public static class ReleasePipeline
 
     // ── Menu items ─────────────────────────────────────────────────────────
 
-    [MenuItem("Build VigMate/🚀  Release Candidate AAB  (Play Store)")]
+    [MenuItem("Build VKing/🚀  Release Candidate AAB  (Play Store)")]
     public static void BuildReleaseAAB()     => RunBuild(aab: true,  debug: false);
 
-    [MenuItem("Build VigMate/🚀  Release APK  (Signed, sideload)")]
+    [MenuItem("Build VKing/🚀  Release APK  (Signed, sideload)")]
     public static void BuildReleaseAPK()     => RunBuild(aab: false, debug: false);
 
-    [MenuItem("Build VigMate/🛠  Debug APK  (Development + USB)")]
+    [MenuItem("Build VKing/🛠  Debug APK  (Development + USB)")]
     public static void BuildDebugAPK()       => RunBuild(aab: false, debug: true);
 
-    [MenuItem("Build VigMate/📋  Validate Release Settings")]
+    [MenuItem("Build VKing/📋  Validate Release Settings")]
     public static void ValidateRelease()
     {
         var issues = new System.Collections.Generic.List<string>();
@@ -59,19 +59,19 @@ public static class ReleasePipeline
 
         if (issues.Count == 0)
         {
-            EditorUtility.DisplayDialog("VigMate Release Validation ✅",
+            EditorUtility.DisplayDialog("VKing Release Validation ✅",
                 "All release settings are correct.\nReady to build.", "OK");
             Debug.Log("[Release] Validation passed.");
         }
         else
         {
-            EditorUtility.DisplayDialog("VigMate Release Validation ❌",
+            EditorUtility.DisplayDialog("VKing Release Validation ❌",
                 "Issues found:\n• " + string.Join("\n• ", issues), "Fix Issues");
             Debug.LogError("[Release] Validation FAILED:\n" + string.Join("\n", issues));
         }
     }
 
-    [MenuItem("Build VigMate/📝  Open Release Notes")]
+    [MenuItem("Build VKing/📝  Open Release Notes")]
     public static void OpenReleaseNotes()
     {
         var path = System.IO.Path.Combine(Application.dataPath, "..", ReleaseNotesPath);
@@ -134,14 +134,14 @@ public static class ReleasePipeline
             string msg = $"✅ Build succeeded!\n\nFile: {System.IO.Path.GetFileName(outPath)}\nSize: {mb} MB\nTime: {sec:F0}s\nVersion: {version} ({vCode})";
             Debug.Log($"[Release] {msg.Replace("\n", " ")}");
             EditorUtility.RevealInFinder(outPath);
-            EditorUtility.DisplayDialog("VigMate Build Succeeded", msg, "Open Folder");
+            EditorUtility.DisplayDialog("VKing Build Succeeded", msg, "Open Folder");
             GenerateReleaseNotes(version, vCode, outPath);
         }
         else
         {
             string msg = $"❌ Build FAILED — {summary.totalErrors} error(s).\nCheck the Console.";
             Debug.LogError($"[Release] FAILED with {summary.totalErrors} errors.");
-            EditorUtility.DisplayDialog("VigMate Build Failed", msg, "OK");
+            EditorUtility.DisplayDialog("VKing Build Failed", msg, "OK");
         }
     }
 
@@ -152,7 +152,7 @@ public static class ReleasePipeline
         string path = System.IO.Path.Combine(Application.dataPath, "..", ReleaseNotesPath);
         System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
 
-        string notes = $@"# VigMate Release Notes
+        string notes = $@"# VKing Release Notes
 
 **Version:** {version} (Build {vCode})
 **Date:** {DateTime.UtcNow:yyyy-MM-dd}
@@ -161,7 +161,7 @@ public static class ReleasePipeline
 
 ## What's New
 
-- VigMate 3D Chess — initial release candidate
+- VKing Chess — initial release candidate
 - Free-to-play with rewarded ads
 - Online multiplayer matchmaking
 - Offline AI (Stockfish) with 6 difficulty levels

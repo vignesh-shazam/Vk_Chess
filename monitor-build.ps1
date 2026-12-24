@@ -1,8 +1,8 @@
-﻿# VigMate Build Progress Monitor
+# VKing Build Progress Monitor
 param([int]$RefreshSeconds = 10)
 
 $logFile = "e:\User V\Projects\Vk_Chess\Builds\build.log"
-$apkPath = "e:\User V\Projects\Vk_Chess\Builds\Release\VigMate_v1.0.0_1_debug.apk"
+$apkPath = "e:\User V\Projects\Vk_Chess\Builds\Release\VKing_v1.0.0_1_debug.apk"
 
 function Get-BuildProgress {
     if (-not (Test-Path $logFile)) {
@@ -74,7 +74,7 @@ function Show-ProgressBar {
 }
 
 Clear-Host
-Write-Host "=== VigMate Build Progress Monitor ===" -ForegroundColor Cyan
+Write-Host "=== VKing Build Progress Monitor ===" -ForegroundColor Cyan
 Write-Host "Monitoring: $logFile" -ForegroundColor Gray
 Write-Host "Refreshing every $RefreshSeconds seconds (Ctrl+C to stop)" -ForegroundColor Gray
 Write-Host ""

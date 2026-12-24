@@ -1,4 +1,4 @@
-﻿# VigMate Quick Build & Install Script
+# VKing Quick Build & Install Script
 # Builds debug APK and installs to connected Android device via ADB
 
 $ErrorActionPreference = "Stop"
@@ -6,10 +6,10 @@ $projectPath = "e:\User V\Projects\Vk_Chess"
 $unityPath   = "C:\Program Files\Unity\Hub\Editor\6000.3.29f1\Editor\Unity.exe"
 $adbPath     = "C:\Users\VigneshDurai\AppData\Local\Android\Sdk\platform-tools\adb.exe"
 $buildDir    = "$projectPath\Builds\Android"
-$apkName     = "VigMate_Debug.apk"
+$apkName     = "VKing_Debug.apk"
 $outputPath  = "$buildDir\$apkName"
 
-Write-Host "=== VigMate Quick Build & Install ===" -ForegroundColor Cyan
+Write-Host "=== VKing Quick Build & Install ===" -ForegroundColor Cyan
 Write-Host ""
 
 # Check Unity exists
@@ -87,7 +87,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "=== SUCCESS ===" -ForegroundColor Green
-Write-Host "VigMate installed on your device!" -ForegroundColor Green
+Write-Host "VKing installed on your device!" -ForegroundColor Green
 Write-Host ""
 Write-Host "APK location: $outputPath" -ForegroundColor Cyan
 Write-Host "Share this APK via WhatsApp or any file-sharing app." -ForegroundColor Cyan
@@ -95,4 +95,4 @@ Write-Host ""
 Write-Host "To share via WhatsApp:" -ForegroundColor Yellow
 Write-Host "1. Copy APK to your phone's Downloads folder" -ForegroundColor Gray
 Write-Host "2. Open WhatsApp, select contact/group" -ForegroundColor Gray
-Write-Host "3. Attach file → Browse → select VigMate_Debug.apk" -ForegroundColor Gray
+Write-Host "3. Attach file → Browse → select VKing_Debug.apk" -ForegroundColor Gray

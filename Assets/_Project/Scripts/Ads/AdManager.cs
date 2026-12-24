@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using ChessRealms.Ads;
 using ChessRealms.Auth;
 using ChessRealms.Core;
@@ -11,7 +11,7 @@ namespace ChessRealms.Ads
     /// <summary>
     /// AdManager MonoBehaviour singleton.
     ///
-    /// Single entry point for all ad operations in VigMate.
+     $args[0].Value -replace 'VKing', 'VKing' 
     /// Owns RewardedAdService, CoinWallet, DailyRewardService,
     /// and coordinates with InventoryService.
     ///

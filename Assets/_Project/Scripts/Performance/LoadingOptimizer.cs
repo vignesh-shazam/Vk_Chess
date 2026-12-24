@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace ChessRealms.Performance
 {
     /// <summary>
-    /// Scene loading performance helpers for VigMate.
+    /// Scene loading performance helpers for VKing.
     ///
     /// Strategies:
     ///   1. Async scene loading with progress reporting.

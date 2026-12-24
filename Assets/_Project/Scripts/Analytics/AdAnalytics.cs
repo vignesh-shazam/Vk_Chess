@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using ChessRealms.Ads;
 using ChessRealms.Core;
 using ChessRealms.Data.Ads;
@@ -7,7 +7,7 @@ using ChessRealms.Economy;
 namespace ChessRealms.Analytics
 {
     /// <summary>
-    /// Ad analytics tracker for VigMate.
+    /// Ad analytics tracker for VKing.
     ///
     /// Tracks all 15 events required by the monetization brief via EventBus.
     /// Uses Firebase Analytics when FIREBASE_ENABLED is set.

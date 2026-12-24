@@ -1,6 +1,6 @@
-// VigMate SVG Logo — crown + chess knight + text
+// VKing SVG Logo — crown + chess knight + text
 // Used in sidebar, login, and 404 page
-export function VigMateLogo({ size = 32 }: { size?: number }) {
+export function VKingLogo({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Crown */}
@@ -22,7 +22,7 @@ export function VigMateLogo({ size = 32 }: { size?: number }) {
   );
 }
 
-export function VigMateWordmark({ className = "" }: { className?: string }) {
+export function VKingWordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`font-extrabold tracking-tight ${className}`}>
       <span style={{ color: "#F5A623" }}>Vig</span>

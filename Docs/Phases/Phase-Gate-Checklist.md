@@ -1,4 +1,4 @@
-# VigMate — Phase Gate Checklist
+# VKing — Phase Gate Checklist
 
 Each phase must satisfy all items in this checklist before being marked complete.
 Record actual test results and build evidence — never mark a phase done based only on code generation.

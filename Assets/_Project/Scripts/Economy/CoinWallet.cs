@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using UnityEngine;
 using ChessRealms.Core;
 
 namespace ChessRealms.Economy
 {
     /// <summary>
-    /// Virtual coin wallet for VigMate.
+    /// Virtual coin wallet for VKing.
     ///
     /// Coins are earned by:
     ///   - Watching rewarded ads (50 coins per ad)

@@ -1,4 +1,4 @@
-# VigMate — Branch & Contribution Strategy
+# VKing — Branch & Contribution Strategy
 
 ## Branch Model
 

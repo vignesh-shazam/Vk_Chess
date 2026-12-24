@@ -1,18 +1,18 @@
-﻿# VigMate — Google Play Store Listing
+# VKing — Google Play Store Listing
 
 ## App Title
-VigMate — 3D Chess Game
+VKing — 3D Chess Game
 
 ## Short Description (80 chars max)
-3D Chess with AI, online multiplayer & stunning boards. Think Smart. Play Legendary.
+3D Chess with AI, online multiplayer & stunning boards. Rule Every Move.
 
 ## Full Description (4000 chars max)
 
-♛ VigMate — The Ultimate 3D Chess Experience
+♛ VKing — The Ultimate 3D Chess Experience
 
-Think Smart. Play Legendary.
+Rule Every Move.
 
-Play chess like never before with VigMate — premium 3D graphics, cinematic animations, and a complete chess experience for players of all skill levels.
+Play chess like never before with VKing — premium 3D graphics, cinematic animations, and a complete chess experience for players of all skill levels.
 
 **FREE TO PLAY**
 No mandatory payments. Enjoy full chess gameplay completely free.
@@ -63,7 +63,7 @@ No mandatory payments. Enjoy full chess gameplay completely free.
 ---
 
 **SAFE FOR ALL AGES**
-VigMate follows Google's family policy guidelines.
+VKing follows Google's family policy guidelines.
 Rewarded ads are always optional and never shown during active gameplay.
 
 ## Keywords

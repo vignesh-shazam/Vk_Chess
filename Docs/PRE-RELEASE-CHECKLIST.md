@@ -1,6 +1,6 @@
-﻿# VigMate — Pre-Release Master Checklist
+# VKing — Pre-Release Master Checklist
 
-**Game:** VigMate — Think Smart. Play Legendary.
+**Game:** VKing — Rule Every Move.
 **Package ID:** com.vigmate.chess
 **Target:** Google Play Store (Android ARM64)
 **Last Updated:** 2026-12-22
@@ -29,9 +29,9 @@
 
 ## 1.1 Player Settings
 
-- [ ] 🔴 **Product Name** = `VigMate` *(set in ProjectSettings — already done)*
+- [ ] 🔴 **Product Name** = `VKing` *(set in ProjectSettings — already done)*
 - [ ] 🔴 **Package ID** = `com.vigmate.chess` *(set in ProjectSettings — already done)*
-- [ ] 🔴 **Company Name** = `VigMate` *(set — already done)*
+- [ ] 🔴 **Company Name** = `VKing` *(set — already done)*
 - [ ] 🔴 **Bundle Version** = final release version (e.g. `1.0.0`) — currently `0.1.0`
 - [ ] 🔴 **Bundle Version Code** = integer, increment on every Play Store upload (e.g. `1`)
 - [ ] 🟡 **Min SDK** = 23 (Android 6.0) — already set, verify no APIs below 23 are used
@@ -44,10 +44,10 @@
 
 ## 1.2 Icon & Splash
 
-- [ ] 🔴 🧪 **Run `VigMate → Apply Branding Icons`** in Unity Editor to wire icon into PlayerSettings
-- [ ] 🔴 🧪 Assign `VigMate_APK_Icon.png` to all Android icon slots (`Edit → Project Settings → Player → Android → Icon`)
+- [ ] 🔴 🧪 **Run `VKing → Apply Branding Icons`** in Unity Editor to wire icon into PlayerSettings
+- [ ] 🔴 🧪 Assign `VKing_APK_Icon.png` to all Android icon slots (`Edit → Project Settings → Player → Android → Icon`)
 - [ ] 🔴 🧪 Verify icon shows correctly in Play Store Asset Delivery preview
-- [ ] 🟡 🧪 Configure Unity splash screen: dark background, `VigMate_Logo.png` centred, tagline
+- [ ] 🟡 🧪 Configure Unity splash screen: dark background, `VKing_Logo.png` centred, tagline
 - [ ] 🟡 🧪 Set splash screen background colour to `#0D0D0D`
 - [ ] 🟡 🧪 Disable Unity logo from splash screen (`Edit → Project Settings → Player → Splash Image`)
 
@@ -281,7 +281,7 @@
 - [ ] 🔴 ⚙️ Create a **release keystore** using Android Studio or keytool:
   ```
   keytool -genkey -v -keystore vigmate-release.keystore
-    -alias vigmate -keyalg RSA -keysize 2048 -validity 10000
+    -alias VKing -keyalg RSA -keysize 2048 -validity 10000
   ```
 - [ ] 🔴 ⚙️ Store keystore file and passwords in a secure password manager — **do NOT commit to git**
 - [ ] 🔴 ⚙️ Set keystore in Unity: `Edit → Project Settings → Player → Android → Publishing Settings`
@@ -289,10 +289,10 @@
 
 ## 11.2 Build verification
 
-- [ ] 🔴 Build **Debug APK** via `Build VigMate → Android Debug APK`
-- [ ] 🔴 📱 Install debug APK: `adb install -r VigMate_v1.0.0_debug.apk`
+- [ ] 🔴 Build **Debug APK** via `Build VKing → Android Debug APK`
+- [ ] 🔴 📱 Install debug APK: `adb install -r VKing_v1.0.0_debug.apk`
 - [ ] 🔴 📱 App launches, Bootstrap scene runs, no crash
-- [ ] 🔴 Build **Release AAB** via `Build VigMate → Android AAB (Play Store upload)`
+- [ ] 🔴 Build **Release AAB** via `Build VKing → Android AAB (Play Store upload)`
 - [ ] 🟡 Verify AAB with **Google Play's pre-launch report** (upload to Internal track first)
 - [ ] 🟡 Check logcat for errors: `adb logcat -s Unity`
 
@@ -308,14 +308,14 @@
 
 ## 12.2 Store listing assets
 
-- [ ] 🔴 ⚙️ **App icon**: 512 × 512 PNG (use `VigMate_APK_Icon.png` — resize to 512×512)
-- [ ] 🔴 ⚙️ **Feature graphic**: 1024 × 500 PNG/JPG (create a banner with VigMate logo)
+- [ ] 🔴 ⚙️ **App icon**: 512 × 512 PNG (use `VKing_APK_Icon.png` — resize to 512×512)
+- [ ] 🔴 ⚙️ **Feature graphic**: 1024 × 500 PNG/JPG (create a banner with VKing logo)
 - [ ] 🔴 ⚙️ **Screenshots**: minimum 2, max 8, phone (16:9 or 9:16)
   - Main menu screenshot
   - Gameplay screenshot
   - Board selection screenshot
 - [ ] 🔴 ⚙️ **Short description** (80 chars max):
-  > 3D Chess with AI, online multiplayer & stunning boards. Think Smart. Play Legendary.
+  > 3D Chess with AI, online multiplayer & stunning boards. Rule Every Move.
 - [ ] 🔴 ⚙️ **Full description** (4000 chars max) — write and add to listing
 - [ ] 🟡 **Promo video** (YouTube link) — optional but increases downloads
 
@@ -387,7 +387,7 @@ Run this last before uploading AAB to Play Console.
 - [ ] 🔴 Rewarded ads load, play, and grant rewards correctly
 - [ ] 🔴 Daily reward claims and persists
 - [ ] 🔴 Offline play works without internet (airplane mode)
-- [ ] 🔴 App name shows as **VigMate** on Android launcher
+- [ ] 🔴 App name shows as **VKing** on Android launcher
 - [ ] 🔴 App icon shows correctly (no stretching, no white background)
 - [ ] 🔴 Privacy policy URL is live and accessible
 - [ ] 🔴 Content rating completed in Play Console
@@ -444,4 +444,4 @@ Run this last before uploading AAB to Play Console.
 
 ---
 
-*VigMate Pre-Release Checklist — keep this document updated as items are completed.*
+*VKing Pre-Release Checklist — keep this document updated as items are completed.*

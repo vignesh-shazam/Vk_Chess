@@ -1,4 +1,4 @@
-﻿# VigMate — QA Test Plan & Report
+# VKing — QA Test Plan & Report
 ## Phase 18: End-to-End QA, Security & Compliance
 
 **Version:** 0.1.0 | **Date:** 2026-12-22 | **Status:** Tests defined
