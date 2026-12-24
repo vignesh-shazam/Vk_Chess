@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.IO;
 using UnityEditor;
@@ -7,12 +7,18 @@ using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 /// <summary>
-/// VKing -- Android build automation.
+/// VKing -- Android build automation with automatic semantic versioning.
 ///
-/// Usage inside Unity:
-///   Build VKing  ->  Android Debug APK      (development build, USB sideload)
-///   Build VKing  ->  Android Release APK    (signed release, sideload)
-///   Build VKing  ->  Android AAB (Play Store)
+/// Version scheme:
+///   Debug APK  builds: bump MINOR → 0.1.0, 0.2.0, 0.3.0 … 0.99.0
+///   Release AAB builds: bump MAJOR → 1.0.0, 2.0.0, 3.0.0 … 99.0.0
+///
+/// bundleVersionCode increments on every build (never resets).
+///
+/// Menu:   Build VKing → ▶ Android Debug APK
+///         Build VKing → ▶ Android Release APK
+///         Build VKing → ▶ Android AAB (Play Store)
+///         Build VKing → 🔢 Show Current Version
 ///
 /// Output folder: Builds/Android/  (gitignored)
 /// </summary>
@@ -32,7 +38,7 @@ public static class BuildScript
     };
 
     // ------------------------------------------------------------------ //
-    //  Menu items  (appear under  Build VKing  in the menu bar)
+    //  Menu items
     // ------------------------------------------------------------------ //
 
     [MenuItem("Build VKing/\u25b6  Android Debug APK  (sideload + USB debug)")]
@@ -44,102 +50,162 @@ public static class BuildScript
     [MenuItem("Build VKing/\u25b6  Android AAB  (Play Store upload)")]
     public static void BuildReleaseAAB() => Build(debug: false, aab: true);
 
+    [MenuItem("Build VKing/\U0001f522  Show Current Version")]
+    public static void ShowVersion()
+    {
+        string current = PlayerSettings.bundleVersion;
+        int    code    = PlayerSettings.Android.bundleVersionCode;
+        string next    = BumpMinor(current);
+        string nextProd= BumpMajor(current);
+        EditorUtility.DisplayDialog(
+            "VKing Version Info",
+            $"Current version : {current}  (build code {code})\n\n" +
+            $"Next debug build : {next}\n" +
+            $"Next Play Store  : {nextProd}",
+            "OK");
+    }
+
     // ------------------------------------------------------------------ //
     //  Core build
     // ------------------------------------------------------------------ //
 
     public static void Build(bool debug, bool aab)
     {
-        // ---- Output path ----
         string projectRoot = Path.Combine(Application.dataPath, "..");
         string outDir      = Path.Combine(projectRoot, OutputDir);
         Directory.CreateDirectory(outDir);
 
-        string version  = PlayerSettings.bundleVersion;
+        // ---- Auto-version -----------------------------------------------
+        // Release AAB → bump MAJOR (N.0.0).  Debug/Release APK → bump MINOR (0.N.0).
+        string currentVersion = PlayerSettings.bundleVersion;
+        string newVersion     = aab ? BumpMajor(currentVersion) : BumpMinor(currentVersion);
+        int    newVersionCode = PlayerSettings.Android.bundleVersionCode + 1;
+
+        PlayerSettings.bundleVersion                  = newVersion;
+        PlayerSettings.Android.bundleVersionCode      = newVersionCode;
+
+        // ---- Player settings --------------------------------------------
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
+        PlayerSettings.productName                    = AppName;
+        PlayerSettings.Android.targetArchitectures    = AndroidArchitecture.ARM64;
+        PlayerSettings.Android.minSdkVersion          = AndroidSdkVersions.AndroidApiLevel23;
+        PlayerSettings.Android.targetSdkVersion       = (AndroidSdkVersions)34;
+
+        // Save immediately so Unity persists the new version even if build fails
+        AssetDatabase.SaveAssets();
+
+        // ---- Output path ------------------------------------------------
         string ext      = aab ? ".aab" : ".apk";
         string suffix   = debug ? "_debug" : "_release";
-        string fileName = $"{AppName}_v{version}{suffix}{ext}";
+        string fileName = $"{AppName}_v{newVersion}_build{newVersionCode}{suffix}{ext}";
         string outPath  = Path.Combine(outDir, fileName);
 
-        // ---- Player settings ----
-        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Android, AppId);
-        PlayerSettings.productName   = "VKing";
-        PlayerSettings.bundleVersion = version;
-        PlayerSettings.Android.bundleVersionCode =
-            PlayerSettings.Android.bundleVersionCode + 1;
-        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.Android.minSdkVersion       = AndroidSdkVersions.AndroidApiLevel23;
-        PlayerSettings.Android.targetSdkVersion    = (AndroidSdkVersions)34;
-
-        // ---- Use Unity's bundled NDK / JDK ----
+        // ---- NDK / JDK --------------------------------------------------
         string editorContents = EditorApplication.applicationContentsPath;
         string ndkPath = Path.Combine(editorContents, "PlaybackEngines", "AndroidPlayer", "NDK");
         string sdkPath = Path.Combine(editorContents, "PlaybackEngines", "AndroidPlayer", "SDK");
         string jdkPath = Path.Combine(editorContents, "PlaybackEngines", "AndroidPlayer", "Tools", "OpenJDK");
-
         if (!Directory.Exists(jdkPath))
             jdkPath = Path.Combine(editorContents, "Tools", "OpenJDK");
-
         if (Directory.Exists(ndkPath)) EditorPrefs.SetString("AndroidNdkRootR23b", ndkPath);
         if (Directory.Exists(sdkPath)) EditorPrefs.SetString("AndroidSdkRoot",      sdkPath);
         if (Directory.Exists(jdkPath)) EditorPrefs.SetString("JdkPath",             jdkPath);
 
-        // ---- Build options ----
+        // ---- Build options ----------------------------------------------
         EditorUserBuildSettings.buildAppBundle = aab;
+        BuildOptions opts = debug
+            ? BuildOptions.Development | BuildOptions.AllowDebugging | BuildOptions.ConnectWithProfiler
+            : BuildOptions.None;
 
-        BuildOptions opts = BuildOptions.None;
-        if (debug)
-            opts = BuildOptions.Development | BuildOptions.AllowDebugging |
-                   BuildOptions.ConnectWithProfiler;
+        Debug.Log($"[Build] Starting VKing {newVersion} (code {newVersionCode}) → {outPath}");
 
-        var buildOptions = new BuildPlayerOptions
+        var report  = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes           = Scenes,
             locationPathName = outPath,
             target           = BuildTarget.Android,
             targetGroup      = BuildTargetGroup.Android,
             options          = opts
-        };
+        });
 
-        // ---- Build ----
-        Debug.Log($"[Build] Starting VKing -> {outPath}");
-        var report  = BuildPipeline.BuildPlayer(buildOptions);
         var summary = report.summary;
-
         if (summary.result == BuildResult.Succeeded)
         {
             long   mb   = (long)summary.totalSize / 1024 / 1024;
             double secs = summary.totalTime.TotalSeconds;
+            string kind = aab ? "AAB (Play Store)" : (debug ? "Debug APK" : "Release APK");
             Debug.Log($"[Build] SUCCESS  {fileName}  ({mb} MB, {secs:F0}s)");
             EditorUtility.RevealInFinder(outPath);
             EditorUtility.DisplayDialog(
                 "VKing Build Succeeded",
-                $"APK ready:\n{outPath}\n\n" +
+                $"{kind}\n\nVersion : {newVersion}  (code {newVersionCode})\n" +
+                $"File    : {fileName}\nSize    : {mb} MB\nTime    : {secs:F0}s\n\n" +
                 "Install on device:\n" +
-                "  adb install -r \"" + outPath + "\"",
+                $"  adb install -r \"{outPath}\"",
                 "OK");
         }
         else
         {
             Debug.LogError($"[Build] FAILED -- {summary.totalErrors} error(s). Check Console.");
+            // Roll back version on failure so it doesn't waste a version number
+            PlayerSettings.bundleVersion             = currentVersion;
+            PlayerSettings.Android.bundleVersionCode = newVersionCode - 1;
+            AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog(
                 "VKing Build Failed",
-                $"Build failed with {summary.totalErrors} error(s).\nCheck the Unity Console.",
+                $"Build failed with {summary.totalErrors} error(s).\n" +
+                "Version rolled back to " + currentVersion + ".\nCheck the Unity Console.",
                 "OK");
         }
     }
 
     // ------------------------------------------------------------------ //
     //  CI / command-line entry point
-    //  Example: Unity.exe -batchmode -executeMethod BuildScript.BuildCI
+    //  Unity.exe -batchmode -executeMethod BuildScript.BuildCI -aab -release
     // ------------------------------------------------------------------ //
 
     public static void BuildCI()
     {
         string[] args = Environment.GetCommandLineArgs();
         bool aab   = Array.Exists(args, a => a == "-aab");
-        bool debug = Array.Exists(args, a => a == "-debug");
+        bool debug = !Array.Exists(args, a => a == "-release");
         Build(debug, aab);
+    }
+
+    // ------------------------------------------------------------------ //
+    //  Versioning helpers
+    // ------------------------------------------------------------------ //
+
+    /// <summary>
+    /// Bump MINOR component: 0.1.0 → 0.2.0, 0.99.0 → 0.100.0, 1.0.0 → 1.1.0
+    /// </summary>
+    public static string BumpMinor(string version)
+    {
+        if (!TryParse(version, out int major, out int minor, out int patch))
+            return "0.1.0";
+        return $"{major}.{minor + 1}.{patch}";
+    }
+
+    /// <summary>
+    /// Bump MAJOR component and reset minor to 0: 0.5.0 → 1.0.0, 2.0.0 → 3.0.0
+    /// </summary>
+    public static string BumpMajor(string version)
+    {
+        if (!TryParse(version, out int major, out int _, out int patch))
+            return "1.0.0";
+        return $"{major + 1}.0.{patch}";
+    }
+
+    private static bool TryParse(string version, out int major, out int minor, out int patch)
+    {
+        major = 0; minor = 0; patch = 0;
+        if (string.IsNullOrEmpty(version)) return false;
+        var parts = version.Split('.');
+        if (parts.Length < 2) return false;
+        bool ok = int.TryParse(parts[0], out major)
+               && int.TryParse(parts[1], out minor);
+        if (parts.Length >= 3) int.TryParse(parts[2], out patch);
+        return ok;
     }
 }
 #endif

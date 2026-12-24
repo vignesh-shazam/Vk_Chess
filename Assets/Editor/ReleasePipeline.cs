@@ -93,17 +93,23 @@ public static class ReleasePipeline
         PlayerSettings.Android.minSdkVersion       = AndroidSdkVersions.AndroidApiLevel23;
         PlayerSettings.Android.targetSdkVersion    = (AndroidSdkVersions)34;
 
-        // Increment version code
-        PlayerSettings.Android.bundleVersionCode++;
-        int vCode = PlayerSettings.Android.bundleVersionCode;
+        // Auto-version: Release AAB → bump MAJOR (N.0.0).  Debug/APK → bump MINOR (0.N.0).
+        string currentVersion = PlayerSettings.bundleVersion;
+        string newVersion     = aab ? BuildScript.BumpMajor(currentVersion)
+                                    : BuildScript.BumpMinor(currentVersion);
+        int    vCode = PlayerSettings.Android.bundleVersionCode + 1;
+
+        PlayerSettings.bundleVersion             = newVersion;
+        PlayerSettings.Android.bundleVersionCode = vCode;
+        AssetDatabase.SaveAssets();
 
         // Output path
         string outDir  = System.IO.Path.Combine(Application.dataPath, "..", OutputDir);
         System.IO.Directory.CreateDirectory(outDir);
         string ext     = aab ? ".aab" : ".apk";
         string suffix  = debug ? "_debug" : "_release";
-        string version = PlayerSettings.bundleVersion;
-        string outPath = System.IO.Path.Combine(outDir, $"{AppName}_v{version}_{vCode}{suffix}{ext}");
+        string version = newVersion;
+        string outPath = System.IO.Path.Combine(outDir, $"{AppName}_v{version}_build{vCode}{suffix}{ext}");
 
         // Set NDK/SDK from Unity bundled
         string contents = EditorApplication.applicationContentsPath;
@@ -131,7 +137,8 @@ public static class ReleasePipeline
         {
             long mb   = (long)summary.totalSize / 1024 / 1024;
             double sec = summary.totalTime.TotalSeconds;
-            string msg = $"✅ Build succeeded!\n\nFile: {System.IO.Path.GetFileName(outPath)}\nSize: {mb} MB\nTime: {sec:F0}s\nVersion: {version} ({vCode})";
+            string kind = aab ? "AAB (Play Store)" : (debug ? "Debug APK" : "Release APK");
+            string msg = $"✅ {kind}\n\nVersion : {version}  (code {vCode})\nFile    : {System.IO.Path.GetFileName(outPath)}\nSize    : {mb} MB\nTime    : {sec:F0}s";
             Debug.Log($"[Release] {msg.Replace("\n", " ")}");
             EditorUtility.RevealInFinder(outPath);
             EditorUtility.DisplayDialog("VKing Build Succeeded", msg, "Open Folder");
@@ -139,8 +146,11 @@ public static class ReleasePipeline
         }
         else
         {
-            string msg = $"❌ Build FAILED — {summary.totalErrors} error(s).\nCheck the Console.";
+            string msg = $"❌ Build FAILED — {summary.totalErrors} error(s).\nVersion rolled back to {currentVersion}.\nCheck the Console.";
             Debug.LogError($"[Release] FAILED with {summary.totalErrors} errors.");
+            PlayerSettings.bundleVersion             = currentVersion;
+            PlayerSettings.Android.bundleVersionCode = vCode - 1;
+            AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog("VKing Build Failed", msg, "OK");
         }
     }
