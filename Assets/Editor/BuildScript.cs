@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 using System.IO;
 using UnityEditor;
@@ -95,9 +95,17 @@ public static class BuildScript
         AssetDatabase.SaveAssets();
 
         // ---- Output path ------------------------------------------------
-        string ext      = aab ? ".aab" : ".apk";
-        string suffix   = debug ? "_debug" : "_release";
-        string fileName = $"{AppName}_v{newVersion}_build{newVersionCode}{suffix}{ext}";
+        // APK naming convention:
+        //   Testing (debug APK)  : VKing_v0.x.0_testing.apk
+        //   Release (Play Store) : VKing_vx.0.0.apk (no suffix for production)
+        string ext = aab ? ".aab" : ".apk";
+        string fileName;
+        if (aab)
+            fileName = $"{AppName}_v{newVersion}{ext}";           // VKing_v1.0.0.aab
+        else if (debug)
+            fileName = $"{AppName}_v{newVersion}_testing{ext}";   // VKing_v0.2.0_testing.apk
+        else
+            fileName = $"{AppName}_v{newVersion}_release{ext}";   // VKing_v0.2.0_release.apk
         string outPath  = Path.Combine(outDir, fileName);
 
         // ---- NDK / JDK --------------------------------------------------
