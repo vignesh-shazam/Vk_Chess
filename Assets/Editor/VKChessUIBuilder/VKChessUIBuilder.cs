@@ -68,7 +68,12 @@ namespace VKing.Editor.UIBuilder
 
             // ── 3. Canvas ──────────────────────────────────────────────────
             var canvas = BuildCanvas(root.transform);
-            var canvasRT = canvas.GetComponent<RectTransform>();
+            if (canvas == null)
+            {
+                Debug.LogError("[UIBuilder] FAILED: Could not create Canvas. Aborting.");
+                Object.DestroyImmediate(root);
+                return;
+            }
 
             // ── 4. Modal blocker layer ─────────────────────────────────────
             var modalBlocker = BuildModalBlocker(canvas.transform);
@@ -85,7 +90,7 @@ namespace VKing.Editor.UIBuilder
             SetStretch(screensRoot);
 
             ScreenFactory.BuildSplash(screensRoot.transform);
-            ScreenFactory.BuildOnboarding(screensRoot.transform);  // builds 3 slides
+            ScreenFactory.BuildOnboarding(screensRoot.transform);
             ScreenFactory.BuildHome(screensRoot.transform);
             ScreenFactory.BuildPlayModes(screensRoot.transform);
             ScreenFactory.BuildDifficulty(screensRoot.transform);
@@ -117,12 +122,11 @@ namespace VKing.Editor.UIBuilder
             var allScreens = screensRoot.GetComponentsInChildren<UIScreen>(includeInactive: true);
             SetField(navigator, "_allScreens", allScreens);
 
-            // ── 8. Toast and Loading overlay ──────────────────────────────
+            // ── 8. Toast and Loading overlays ──────────────────────────────
             BuildToastOverlay(canvas.transform);
             BuildLoadingOverlay(canvas.transform);
 
             // ── 9. Show first screen ───────────────────────────────────────
-            // Activate Splash to verify it shows on Play
             var splash = screensRoot.transform.Find("SplashScreen")?.gameObject;
             splash?.SetActive(true);
 
@@ -153,7 +157,7 @@ namespace VKing.Editor.UIBuilder
             go.transform.SetParent(parent, false);
 
             var c = go.GetComponent<Canvas>();
-            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.renderMode   = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 0;
 
             var cs = go.GetComponent<CanvasScaler>();
@@ -163,7 +167,7 @@ namespace VKing.Editor.UIBuilder
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
-            Debug.Log("[UIBuilder] Canvas configured (1920×1080, Scale With Screen Size).");
+            Debug.Log("[UIBuilder] Canvas configured (1920x1080, Scale With Screen Size).");
             return go;
         }
 
@@ -171,78 +175,108 @@ namespace VKing.Editor.UIBuilder
 
         static GameObject BuildModalBlocker(Transform parent)
         {
-            var go  = new GameObject("ModalBlocker", typeof(RectTransform), typeof(Image));
+            var go = new GameObject("ModalBlocker", typeof(RectTransform), typeof(Image));
             go.transform.SetParent(parent, false);
             SetStretch(go);
             go.GetComponent<Image>().color = Theme.ModalOverlay;
-            go.AddComponent<Button>(); // catches clicks to dismiss
+            go.AddComponent<Button>();
             go.SetActive(false);
 
-            // Bring to front by sorting order
-            var canvas = go.AddComponent<Canvas>();
-            canvas.overrideSorting = true;
-            canvas.sortingOrder    = 90;
+            var oc = go.AddComponent<Canvas>();
+            oc.overrideSorting = true;
+            oc.sortingOrder    = 90;
             go.AddComponent<GraphicRaycaster>();
             return go;
         }
 
         // ── Toast overlay ─────────────────────────────────────────────────────
+        // FIX: Image and TextMeshProUGUI cannot both be on the same GameObject
+        // (both inherit MaskableGraphic). The text must be on a child GameObject.
 
         static void BuildToastOverlay(Transform parent)
         {
-            var go = new GameObject("ToastOverlay", typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
+            // Panel GameObject — Image only
+            var panel = new GameObject("ToastOverlay", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(parent, false);
+
+            var rt = panel.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.2f, 0.08f);
             rt.anchorMax = new Vector2(0.8f, 0.08f);
             rt.pivot     = new Vector2(0.5f, 0);
             rt.sizeDelta = new Vector2(0, 60);
 
-            var panel = go.AddComponent<Image>();
-            panel.color = Theme.BgElevated;
+            panel.GetComponent<Image>().color = Theme.BgElevated;
 
-            var txt = go.AddComponent<TextMeshProUGUI>();
-            txt.text      = "";
-            txt.fontSize  = Theme.FontSm;
-            txt.color     = Theme.TextPrimary;
-            txt.alignment = TextAlignmentOptions.Center;
+            // Text child — TextMeshProUGUI on separate GameObject
+            var textGO = new GameObject("ToastText", typeof(RectTransform));
+            textGO.transform.SetParent(panel.transform, false);
+            SetStretch(textGO);
 
-            var toast = go.AddComponent<VKing.UI.ToastNotification>();
-            SetField(toast, "_panel",       go);
-            SetField(toast, "_messageText", txt);
+            var tmp = textGO.AddComponent<TextMeshProUGUI>();
+            if (tmp == null)
+            {
+                Debug.LogError("[UIBuilder] FAILED: Could not add TextMeshProUGUI to ToastText. " +
+                               "Ensure Unity.TextMeshPro package is installed.");
+                return;
+            }
+            tmp.text      = "";
+            tmp.fontSize  = Theme.FontSm;
+            tmp.color     = Theme.TextPrimary;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.enableWordWrapping = false;
 
-            var oc = go.AddComponent<Canvas>();
+            // ToastNotification component and canvas override on the panel
+            var toast = panel.AddComponent<VKing.UI.ToastNotification>();
+            SetField(toast, "_panel",       panel);
+            SetField(toast, "_messageText", tmp);
+
+            var oc = panel.AddComponent<Canvas>();
             oc.overrideSorting = true;
             oc.sortingOrder    = 100;
-            go.SetActive(false);
+            panel.AddComponent<GraphicRaycaster>();
+
+            panel.SetActive(false);
+            Debug.Log("[UIBuilder] ToastOverlay created.");
         }
 
         // ── Loading overlay ───────────────────────────────────────────────────
+        // FIX: same issue — loading text must be a child, not on the same GO as Image.
 
         static void BuildLoadingOverlay(Transform parent)
         {
-            var go = new GameObject("LoadingOverlay", typeof(RectTransform), typeof(Image));
-            go.transform.SetParent(parent, false);
-            SetStretch(go);
-            go.GetComponent<Image>().color = Theme.Alpha(Theme.BgPrimary, 0.92f);
+            // Panel — Image only
+            var panel = new GameObject("LoadingOverlay", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(parent, false);
+            SetStretch(panel);
+            panel.GetComponent<Image>().color = Theme.Alpha(Theme.BgPrimary, 0.92f);
 
-            var txt = new GameObject("LoadingText", typeof(RectTransform), typeof(TextMeshProUGUI));
-            txt.transform.SetParent(go.transform, false);
-            var ttmp = txt.GetComponent<TextMeshProUGUI>();
-            ttmp.text      = "Loading...";
-            ttmp.fontSize  = Theme.FontH2;
-            ttmp.color     = Theme.Gold;
-            ttmp.alignment = TextAlignmentOptions.Center;
-            SetStretch(txt);
+            // Text child — TextMeshProUGUI on separate GameObject
+            var textGO = new GameObject("LoadingText", typeof(RectTransform));
+            textGO.transform.SetParent(panel.transform, false);
+            SetStretch(textGO);
 
-            var loading = go.AddComponent<VKing.UI.LoadingOverlay>();
-            SetField(loading, "_panel",       go);
-            SetField(loading, "_messageText", ttmp);
+            var tmp = textGO.AddComponent<TextMeshProUGUI>();
+            if (tmp == null)
+            {
+                Debug.LogError("[UIBuilder] FAILED: Could not add TextMeshProUGUI to LoadingText.");
+                return;
+            }
+            tmp.text      = "Loading...";
+            tmp.fontSize  = Theme.FontH2;
+            tmp.color     = Theme.Gold;
+            tmp.alignment = TextAlignmentOptions.Center;
 
-            var oc = go.AddComponent<Canvas>();
+            var loading = panel.AddComponent<VKing.UI.LoadingOverlay>();
+            SetField(loading, "_panel",       panel);
+            SetField(loading, "_messageText", tmp);
+
+            var oc = panel.AddComponent<Canvas>();
             oc.overrideSorting = true;
             oc.sortingOrder    = 95;
-            go.SetActive(false);
+            panel.AddComponent<GraphicRaycaster>();
+
+            panel.SetActive(false);
+            Debug.Log("[UIBuilder] LoadingOverlay created.");
         }
 
         // ── EventSystem ───────────────────────────────────────────────────────
@@ -267,17 +301,34 @@ namespace VKing.Editor.UIBuilder
 
         static void SetField(object obj, string fieldName, object value)
         {
-            var field = obj.GetType().GetField(fieldName,
-                System.Reflection.BindingFlags.NonPublic |
-                System.Reflection.BindingFlags.Instance);
+            if (obj == null)
+            {
+                Debug.LogWarning($"[UIBuilder] SetField: target object is null for field '{fieldName}'");
+                return;
+            }
+
+            var type  = obj.GetType();
+            var flags = System.Reflection.BindingFlags.NonPublic |
+                        System.Reflection.BindingFlags.Public   |
+                        System.Reflection.BindingFlags.Instance;
+
+            var field = type.GetField(fieldName, flags);
             if (field == null)
             {
-                // Try public fields too
-                field = obj.GetType().GetField(fieldName,
-                    System.Reflection.BindingFlags.Public |
-                    System.Reflection.BindingFlags.Instance);
+                // Walk base types (e.g. ToastNotification inherits from MonoBehaviour)
+                var baseType = type.BaseType;
+                while (field == null && baseType != null)
+                {
+                    field    = baseType.GetField(fieldName, flags);
+                    baseType = baseType.BaseType;
+                }
             }
-            field?.SetValue(obj, value);
+
+            if (field == null)
+                Debug.LogWarning($"[UIBuilder] SetField: field '{fieldName}' not found on {type.Name}. " +
+                                 "Check that the serialized field name matches exactly.");
+            else
+                field.SetValue(obj, value);
         }
 
         static bool ConfirmIfExists()
