@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using ChessRealms.AI;
+using ChessRealms.Chess;
 using ChessRealms.Core;
 
 namespace VKing.UI.Screens

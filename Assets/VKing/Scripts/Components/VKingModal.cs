@@ -25,8 +25,6 @@ namespace VKing.UI
         protected override void Awake()
         {
             base.Awake();
-            _confirmButton?.OnClick.Equals(null);  // subscribe in Configure()
-            _cancelButton?.OnClick.Equals(null);
         }
 
         /// <summary>Configure and show the modal in one call.</summary>
