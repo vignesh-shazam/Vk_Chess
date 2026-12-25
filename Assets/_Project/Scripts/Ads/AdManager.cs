@@ -11,7 +11,6 @@ namespace ChessRealms.Ads
     /// <summary>
     /// AdManager MonoBehaviour singleton.
     ///
-     $args[0].Value -replace 'VKing', 'VKing' 
     /// Owns RewardedAdService, CoinWallet, DailyRewardService,
     /// and coordinates with InventoryService.
     ///
