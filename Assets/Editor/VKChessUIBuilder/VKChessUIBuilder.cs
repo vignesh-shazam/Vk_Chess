@@ -20,6 +20,8 @@ namespace VKing.Editor.UIBuilder
     public static class VKChessUIBuilder
     {
         private const string GeneratedRootName = "[VKing_GeneratedUI]";
+        private const string CameraName        = "[VKing_UICamera]";
+        private const string EventSystemName   = "[VKing_EventSystem]";
         private const string CanvasName        = "VKing_Canvas";
         private const string NavigatorName     = "VKing_ScreenNavigator";
 
@@ -35,7 +37,7 @@ namespace VKing.Editor.UIBuilder
         [MenuItem("Tools/VK Chess/Regenerate UI (overwrite)", priority = 2)]
         public static void RegenerateUI()
         {
-            DestroyGeneratedRoot();
+            DestroyAllGenerated();
             Run();
         }
 
@@ -47,7 +49,7 @@ namespace VKing.Editor.UIBuilder
         {
             if (!EditorUtility.DisplayDialog("VK Chess — Cleanup",
                     "Remove all generated UI objects from the scene?", "Remove", "Cancel")) return;
-            DestroyGeneratedRoot();
+            DestroyAllGenerated();
             Debug.Log("[UIBuilder] Generated UI removed.");
         }
 
@@ -58,18 +60,19 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] ══════════════════════════════════════════");
             Debug.Log("[UIBuilder] Starting VK Chess UI Generation...");
 
-            // ── 1. Root container ──────────────────────────────────────────
+            // ── 1. Root container (screens + navigator live here) ──────────
             var root = new GameObject(GeneratedRootName);
             UnityEditor.Undo.RegisterCreatedObjectUndo(root, "Generate VKing UI");
-            Debug.Log($"[UIBuilder] Created root: {GeneratedRootName}");
 
-            // ── 2. UI Camera ───────────────────────────────────────────────
-            // ScreenSpaceOverlay canvases don't technically need a camera,
-            // but Unity shows "No cameras rendering" in Game view without one.
-            EnsureUICamera(root.transform);
+            // ── 2. UI Camera — scene root, NOT under [VKing_GeneratedUI] ───
+            // Camera must be a scene-root object so the singleton deduplication
+            // pattern in ScreenNavigator/LoadingOverlay/ToastNotification
+            // (which Destroy()s their own GameObjects) cannot accidentally
+            // destroy the camera along with its parent.
+            BuildUICamera();
 
-            // ── 3. EventSystem ─────────────────────────────────────────────
-            EnsureEventSystem();
+            // ── 3. EventSystem — also scene root ───────────────────────────
+            BuildEventSystem();
 
             // ── 4. Canvas ──────────────────────────────────────────────────
             var canvas = BuildCanvas(root.transform);
@@ -80,7 +83,7 @@ namespace VKing.Editor.UIBuilder
                 return;
             }
 
-            // ── 5. Modal blocker layer ─────────────────────────────────────
+            // ── 5. Modal blocker ───────────────────────────────────────────
             var modalBlocker = BuildModalBlocker(canvas.transform);
 
             // ── 6. ScreenNavigator ─────────────────────────────────────────
@@ -89,7 +92,7 @@ namespace VKing.Editor.UIBuilder
             var navigator = navigatorGO.AddComponent<ScreenNavigator>();
             SetField(navigator, "_modalBlocker", modalBlocker);
 
-            // ── 7. Build all screens ───────────────────────────────────────
+            // ── 7. Build all 29 screens ────────────────────────────────────
             var screensRoot = new GameObject("Screens");
             screensRoot.transform.SetParent(canvas.transform, false);
             SetStretch(screensRoot);
@@ -131,7 +134,7 @@ namespace VKing.Editor.UIBuilder
             BuildToastOverlay(canvas.transform);
             BuildLoadingOverlay(canvas.transform);
 
-            // ── 10. Show first screen ──────────────────────────────────────
+            // ── 10. Show splash screen ─────────────────────────────────────
             var splash = screensRoot.transform.Find("SplashScreen")?.gameObject;
             splash?.SetActive(true);
 
@@ -140,7 +143,6 @@ namespace VKing.Editor.UIBuilder
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
 
             Debug.Log($"[UIBuilder] ✅ Done! {allScreens.Length} screens generated.");
-            Debug.Log("[UIBuilder] Press Play to test navigation.");
             Debug.Log("[UIBuilder] ══════════════════════════════════════════");
 
             EditorUtility.DisplayDialog(
@@ -153,30 +155,60 @@ namespace VKing.Editor.UIBuilder
                 "OK");
         }
 
-        // ── UI Camera ────────────────────────────────────────────────────────
-        // ScreenSpaceOverlay canvases do not need a camera to render, but the
-        // Unity Editor Game view shows "No cameras rendering" when the scene
-        // has zero Camera components. We add a minimal background camera that
-        // renders nothing (cullingMask = 0) except the solid background colour.
+        // ── UI Camera ─────────────────────────────────────────────────────────
+        // Lives at scene root (NOT under [VKing_GeneratedUI]) so it survives the
+        // singleton deduplication Destroy() calls that fire on Play Mode entry.
+        // ScreenSpaceOverlay canvases don't need a camera to render, but Unity
+        // shows "No cameras rendering" in the Game view when no Camera exists.
 
-        static void EnsureUICamera(Transform parent)
+        static void BuildUICamera()
         {
-            if (Object.FindAnyObjectByType<Camera>() != null) return;
+            // Remove any stale named camera first
+            var stale = GameObject.Find(CameraName);
+            if (stale != null) Object.DestroyImmediate(stale);
 
-            var camGO = new GameObject("UICamera", typeof(Camera), typeof(AudioListener));
-            camGO.transform.SetParent(parent, false);
+            // If a different camera already exists (e.g. Main Camera), leave it
+            if (Object.FindAnyObjectByType<Camera>() != null)
+            {
+                Debug.Log("[UIBuilder] Existing camera found — skipping UICamera creation.");
+                return;
+            }
+
+            var camGO = new GameObject(CameraName, typeof(Camera), typeof(AudioListener));
+            // Scene root — NOT parented to [VKing_GeneratedUI]
 
             var cam = camGO.GetComponent<Camera>();
             cam.clearFlags       = CameraClearFlags.SolidColor;
-            cam.backgroundColor  = new Color(0.063f, 0.075f, 0.11f, 1f); // #10131C (Theme.BgPrimary)
-            cam.cullingMask      = 0;      // render no 3D geometry — UI is ScreenSpaceOverlay
+            cam.backgroundColor  = new Color(0.063f, 0.075f, 0.11f, 1f); // #10131C
+            cam.cullingMask      = 0;      // render no geometry — UI is ScreenSpaceOverlay
             cam.orthographic     = true;
             cam.orthographicSize = 5f;
             cam.nearClipPlane    = -1f;
             cam.farClipPlane     = 1f;
             cam.depth            = -1;
 
-            Debug.Log("[UIBuilder] UICamera created.");
+            Debug.Log("[UIBuilder] UICamera created at scene root.");
+        }
+
+        // ── EventSystem ───────────────────────────────────────────────────────
+        // Also at scene root so it can't be parented-destroyed.
+
+        static void BuildEventSystem()
+        {
+            // Remove stale named EventSystem
+            var stale = GameObject.Find(EventSystemName);
+            if (stale != null) Object.DestroyImmediate(stale);
+
+            if (Object.FindAnyObjectByType<EventSystem>() != null)
+            {
+                Debug.Log("[UIBuilder] Existing EventSystem found — skipping creation.");
+                return;
+            }
+
+            var es = new GameObject(EventSystemName,
+                typeof(EventSystem), typeof(StandaloneInputModule));
+            // Scene root
+            Debug.Log("[UIBuilder] EventSystem created at scene root.");
         }
 
         // ── Canvas ───────────────────────────────────────────────────────────
@@ -193,12 +225,12 @@ namespace VKing.Editor.UIBuilder
 
             var cs = go.GetComponent<CanvasScaler>();
             cs.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1080 x 1920
-            cs.matchWidthOrHeight  = 1f;   // match height — correct for portrait
+            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1080 × 1920
+            cs.matchWidthOrHeight  = 1f;
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
-            Debug.Log("[UIBuilder] Canvas configured (1080x1920 Portrait, Scale With Screen Size).");
+            Debug.Log("[UIBuilder] Canvas configured (1080×1920 Portrait).");
             return go;
         }
 
@@ -232,7 +264,6 @@ namespace VKing.Editor.UIBuilder
             rt.anchorMax = new Vector2(0.9f, 0.06f);
             rt.pivot     = new Vector2(0.5f, 0);
             rt.sizeDelta = new Vector2(0, 70);
-
             panel.GetComponent<Image>().color = Theme.BgElevated;
 
             var textGO = new GameObject("ToastText", typeof(RectTransform));
@@ -240,11 +271,6 @@ namespace VKing.Editor.UIBuilder
             SetStretch(textGO);
 
             var tmp = textGO.AddComponent<TextMeshProUGUI>();
-            if (tmp == null)
-            {
-                Debug.LogError("[UIBuilder] FAILED: Could not add TextMeshProUGUI to ToastText.");
-                return;
-            }
             tmp.text               = "";
             tmp.fontSize           = Theme.FontSm;
             tmp.color              = Theme.TextPrimary;
@@ -277,11 +303,6 @@ namespace VKing.Editor.UIBuilder
             SetStretch(textGO);
 
             var tmp = textGO.AddComponent<TextMeshProUGUI>();
-            if (tmp == null)
-            {
-                Debug.LogError("[UIBuilder] FAILED: Could not add TextMeshProUGUI to LoadingText.");
-                return;
-            }
             tmp.text      = "Loading...";
             tmp.fontSize  = Theme.FontH2;
             tmp.color     = Theme.Gold;
@@ -299,15 +320,6 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] LoadingOverlay created.");
         }
 
-        // ── EventSystem ───────────────────────────────────────────────────────
-
-        static void EnsureEventSystem()
-        {
-            if (Object.FindAnyObjectByType<EventSystem>() != null) return;
-            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-            Debug.Log("[UIBuilder] EventSystem created.");
-        }
-
         // ── Helpers ───────────────────────────────────────────────────────────
 
         static void SetStretch(GameObject go)
@@ -321,30 +333,23 @@ namespace VKing.Editor.UIBuilder
 
         static void SetField(object obj, string fieldName, object value)
         {
-            if (obj == null)
-            {
-                Debug.LogWarning($"[UIBuilder] SetField: target object is null for field '{fieldName}'");
-                return;
-            }
+            if (obj == null) { Debug.LogWarning($"[UIBuilder] SetField: null target for '{fieldName}'"); return; }
 
             var type  = obj.GetType();
             var flags = System.Reflection.BindingFlags.NonPublic |
                         System.Reflection.BindingFlags.Public    |
                         System.Reflection.BindingFlags.Instance;
 
-            var field = type.GetField(fieldName, flags);
-            if (field == null)
+            System.Reflection.FieldInfo field = null;
+            var t = type;
+            while (field == null && t != null)
             {
-                var baseType = type.BaseType;
-                while (field == null && baseType != null)
-                {
-                    field    = baseType.GetField(fieldName, flags);
-                    baseType = baseType.BaseType;
-                }
+                field = t.GetField(fieldName, flags);
+                t = t.BaseType;
             }
 
             if (field == null)
-                Debug.LogWarning($"[UIBuilder] SetField: field '{fieldName}' not found on {type.Name}.");
+                Debug.LogWarning($"[UIBuilder] SetField: '{fieldName}' not found on {type.Name}.");
             else
                 field.SetValue(obj, value);
         }
@@ -359,14 +364,36 @@ namespace VKing.Editor.UIBuilder
                 "Replace", "Cancel");
         }
 
-        static void DestroyGeneratedRoot()
+        /// <summary>
+        /// Destroy ALL objects named [VKing_GeneratedUI] in the active scene.
+        /// Also cleans up the named camera and event system we created.
+        /// GameObject.Find() returns only the FIRST match, so we must use
+        /// FindObjectsByType to catch every duplicate.
+        /// </summary>
+        static void DestroyAllGenerated()
         {
-            var existing = GameObject.Find(GeneratedRootName);
-            if (existing != null)
+            int count = 0;
+
+            // Destroy every [VKing_GeneratedUI] root (there may be duplicates from prior runs)
+            var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            foreach (var go in scene.GetRootGameObjects())
             {
-                UnityEditor.Undo.DestroyObjectImmediate(existing);
-                Debug.Log("[UIBuilder] Existing generated UI removed.");
+                if (go.name == GeneratedRootName)
+                {
+                    UnityEditor.Undo.DestroyObjectImmediate(go);
+                    count++;
+                }
             }
+
+            // Destroy named camera and event system (they live at scene root separately)
+            var cam = GameObject.Find(CameraName);
+            if (cam != null) { UnityEditor.Undo.DestroyObjectImmediate(cam); count++; }
+
+            var es = GameObject.Find(EventSystemName);
+            if (es != null) { UnityEditor.Undo.DestroyObjectImmediate(es); count++; }
+
+            if (count > 0)
+                Debug.Log($"[UIBuilder] Removed {count} generated object(s).");
         }
     }
 }

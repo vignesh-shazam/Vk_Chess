@@ -25,7 +25,11 @@ namespace VKing.UI
             _panel?.SetActive(false);
         }
 
-        /// <summary>Show a toast message. Replaces any currently visible toast.</summary>
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public static void Show(string message)
         {
             if (Instance == null) { Debug.LogWarning("[Toast] No ToastNotification in scene."); return; }
@@ -44,7 +48,8 @@ namespace VKing.UI
         private IEnumerator HideAfterDelay()
         {
             yield return new WaitForSeconds(_displaySeconds);
-            _panel?.SetActive(false);
+            // Guard: panel may have been destroyed before coroutine completes
+            if (_panel != null) _panel.SetActive(false);
         }
     }
 }

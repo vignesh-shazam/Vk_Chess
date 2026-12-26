@@ -21,6 +21,11 @@ namespace VKing.UI
             _panel?.SetActive(false);
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
         public static void Show(string message = "Loading...")
         {
             if (Instance == null) return;

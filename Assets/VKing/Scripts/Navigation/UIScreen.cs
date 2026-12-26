@@ -8,13 +8,6 @@ namespace VKing.UI
     ///
     /// Attach to the root GameObject of each screen panel.
     /// Set ScreenId to a unique string (e.g. "HomeScreen", "SettingsScreen").
-    ///
-    /// Override hooks in order of preference:
-    ///   OnScreenShow()  — called when screen becomes visible
-    ///   OnScreenHide()  — called just before screen hides
-    ///   OnEnable()      — Unity lifecycle (subscribe to events here)
-    ///   OnDisable()     — Unity lifecycle (unsubscribe from events here)
-    ///   Awake()         — Unity lifecycle (early init)
     /// </summary>
     public class UIScreen : MonoBehaviour
     {
@@ -32,7 +25,7 @@ namespace VKing.UI
         public event Action OnShown;
         public event Action OnHidden;
 
-        // ── Unity Lifecycle (all marked virtual so subclasses can override) ──
+        // ── Unity Lifecycle ──────────────────────────────────────────────────
 
         protected virtual void Awake()
         {
@@ -40,23 +33,14 @@ namespace VKing.UI
                 ScreenNavigator.Instance.Register(this);
         }
 
-        /// <summary>
-        /// Override in subclasses to subscribe to EventBus events.
-        /// Called by Unity whenever this GameObject becomes active.
-        /// </summary>
         protected virtual void OnEnable()  { }
-
-        /// <summary>
-        /// Override in subclasses to unsubscribe from EventBus events.
-        /// Called by Unity whenever this GameObject becomes inactive.
-        /// </summary>
         protected virtual void OnDisable() { }
 
-        // ── Public API (called by ScreenNavigator) ───────────────────────────
+        // ── Public API ───────────────────────────────────────────────────────
 
         public void Show()
         {
-            gameObject.SetActive(true);   // triggers OnEnable on subclasses
+            gameObject.SetActive(true);
             IsVisible = true;
             OnScreenShow();
             OnShown?.Invoke();
@@ -65,7 +49,7 @@ namespace VKing.UI
         public void Hide()
         {
             OnScreenHide();
-            gameObject.SetActive(false);  // triggers OnDisable on subclasses
+            gameObject.SetActive(false);
             IsVisible = false;
             OnHidden?.Invoke();
         }
@@ -89,10 +73,7 @@ namespace VKing.UI
 
         // ── Overridable screen hooks ──────────────────────────────────────────
 
-        /// <summary>Called when this screen becomes visible. Good for refreshing data.</summary>
         protected virtual void OnScreenShow() { }
-
-        /// <summary>Called just before this screen hides. Good for cleanup.</summary>
         protected virtual void OnScreenHide() { }
     }
 }

@@ -24,7 +24,7 @@ namespace VKing.UI
         [SerializeField] private UIScreen[] _allScreens;
 
         [Header("Modal Layer")]
-        [SerializeField] private GameObject _modalBlocker;   // dark overlay behind modals
+        [SerializeField] private GameObject _modalBlocker;
 
         // ── State ────────────────────────────────────────────────────────────
 
@@ -44,11 +44,25 @@ namespace VKing.UI
 
         private void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            // Singleton deduplication: if another instance already exists, destroy
+            // THIS gameObject (not the other one) so the first one's data survives.
+            // We only destroy 'this' component's GO, never the whole scene root.
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
             Instance = this;
 
             RegisterAll();
             HideAll();
+        }
+
+        private void OnDestroy()
+        {
+            // Clear static reference when this instance is destroyed so a later
+            // instance can register itself without stale-reference exceptions.
+            if (Instance == this) Instance = null;
         }
 
         // ── Public API ───────────────────────────────────────────────────────
@@ -62,18 +76,24 @@ namespace VKing.UI
                 return;
             }
 
-            if (_currentScreen == target) return;  // already visible
+            // Guard: target may have been destroyed between registration and Show()
+            if (target == null)
+            {
+                Debug.LogWarning($"[ScreenNavigator] Screen '{screenId}' has been destroyed.");
+                _registry.Remove(screenId);
+                return;
+            }
+
+            if (_currentScreen == target) return;
 
             string fromId = CurrentScreenId;
 
-            // Push current to history before switching
             if (pushHistory && _currentScreen != null)
                 _history.Push(fromId);
 
-            // Hide current
-            _currentScreen?.Hide();
+            // Guard: current screen may have been destroyed
+            if (_currentScreen != null) _currentScreen.Hide();
 
-            // Show target
             _currentScreen = target;
             _currentScreen.Show();
 
@@ -103,12 +123,11 @@ namespace VKing.UI
 
         // ── Modal API ────────────────────────────────────────────────────────
 
-        /// <summary>Show a modal overlay. Modals do not affect the screen history.</summary>
         public void ShowModal(string modalId)
         {
-            if (!_registry.TryGetValue(modalId, out UIScreen modal))
+            if (!_registry.TryGetValue(modalId, out UIScreen modal) || modal == null)
             {
-                Debug.LogWarning($"[ScreenNavigator] Modal not found: '{modalId}'");
+                Debug.LogWarning($"[ScreenNavigator] Modal not found or destroyed: '{modalId}'");
                 return;
             }
 
@@ -117,23 +136,21 @@ namespace VKing.UI
             _currentModal.Show();
         }
 
-        /// <summary>Close the currently open modal.</summary>
         public void CloseModal()
         {
-            _currentModal?.Hide();
+            if (_currentModal != null) _currentModal.Hide();
             _currentModal = null;
             if (_modalBlocker != null) _modalBlocker.SetActive(false);
         }
 
-        /// <summary>Returns true if any modal is currently open.</summary>
         public bool IsModalOpen => _currentModal != null;
 
         // ── Registration ─────────────────────────────────────────────────────
 
-        /// <summary>Register a screen at runtime (called by UIScreen.OnEnable).</summary>
+        /// <summary>Register a screen at runtime (called by UIScreen.Awake).</summary>
         public void Register(UIScreen screen)
         {
-            if (string.IsNullOrEmpty(screen.ScreenId)) return;
+            if (screen == null || string.IsNullOrEmpty(screen.ScreenId)) return;
             _registry[screen.ScreenId] = screen;
         }
 
@@ -141,18 +158,29 @@ namespace VKing.UI
 
         private void RegisterAll()
         {
-            foreach (var s in _allScreens)
-                if (s != null) _registry[s.ScreenId] = s;
+            if (_allScreens != null)
+            {
+                foreach (var s in _allScreens)
+                    if (s != null && !string.IsNullOrEmpty(s.ScreenId))
+                        _registry[s.ScreenId] = s;
+            }
 
-            // Also pick up any screens already in scene not in the array
+            // Pick up any screens already in scene not in the array
             foreach (var s in FindObjectsByType<UIScreen>(FindObjectsSortMode.None))
-                if (!_registry.ContainsKey(s.ScreenId)) _registry[s.ScreenId] = s;
+                if (s != null && !string.IsNullOrEmpty(s.ScreenId) && !_registry.ContainsKey(s.ScreenId))
+                    _registry[s.ScreenId] = s;
         }
 
         private void HideAll()
         {
-            foreach (var s in _registry.Values)
-                s.ForceHide();
+            var deadKeys = new List<string>();
+            foreach (var kv in _registry)
+            {
+                if (kv.Value == null) { deadKeys.Add(kv.Key); continue; }
+                kv.Value.ForceHide();
+            }
+            // Prune destroyed entries
+            foreach (var k in deadKeys) _registry.Remove(k);
 
             if (_modalBlocker != null) _modalBlocker.SetActive(false);
         }
@@ -163,10 +191,8 @@ namespace VKing.UI
         {
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                if (IsModalOpen)
-                    CloseModal();
-                else
-                    Back();
+                if (IsModalOpen) CloseModal();
+                else             Back();
             }
         }
     }
