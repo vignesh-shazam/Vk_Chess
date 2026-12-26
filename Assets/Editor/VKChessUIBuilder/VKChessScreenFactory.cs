@@ -55,28 +55,93 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<SplashScreen>("SplashScreen", parent, ScreenIds.Splash);
             var t = s.transform;
 
-            var title = UIComponents.CenteredText("Title", t, "♛ VKing", 80, Theme.Gold, bold: true);
-            title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 160);
+            // ── Logo image ────────────────────────────────────────────────────
+            // Try to load the real logo sprite from the Branding folder.
+            // If not yet imported, we fall back to a styled text placeholder.
+            const string logoSpritePath = "Assets/VKing/Art/Branding/VKing_SplashLogo.png";
+            var logoSprite = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>(logoSpritePath);
 
+            var logoGO = new GameObject("LogoImage", typeof(RectTransform), typeof(Image));
+            logoGO.transform.SetParent(t, false);
+            var logoRt = logoGO.GetComponent<RectTransform>();
+            logoRt.sizeDelta        = new Vector2(760, 760);
+            logoRt.anchorMin        = new Vector2(0.5f, 0.5f);
+            logoRt.anchorMax        = new Vector2(0.5f, 0.5f);
+            logoRt.pivot            = new Vector2(0.5f, 0.5f);
+            logoRt.anchoredPosition = new Vector2(0, 180);
+            var logoImg = logoGO.GetComponent<Image>();
+            if (logoSprite != null)
+            {
+                logoImg.sprite           = logoSprite;
+                logoImg.preserveAspect   = true;
+                logoImg.color            = Color.white;
+            }
+            else
+            {
+                // Placeholder until image is added — gold tinted rect with text child
+                logoImg.color = Theme.Alpha(Theme.Gold, 0.08f);
+                var placeholder = UIComponents.CenteredText("LogoPlaceholder", logoGO.transform,
+                    "VKing", 96, Theme.Gold, bold: true);
+                // instruction for developer
+                Debug.LogWarning("[UIBuilder] Logo sprite not found at: " + logoSpritePath +
+                    "\nDrop VKing_SplashLogo.png into Assets/VKing/Art/Branding/ then Regenerate UI.");
+            }
+
+            // ── Tagline ───────────────────────────────────────────────────────
             var tagline = UIComponents.CenteredText("Tagline", t, "Rule Every Move.", Theme.FontH2, Theme.TextSecondary);
-            tagline.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 80);
+            tagline.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -240);
+            tagline.GetComponent<RectTransform>().sizeDelta        = new Vector2(900, 60);
 
-            // Loading bar
-            var bar = UIComponents.Rect("LoadingBarBg", t, 600, 8, Theme.BgElevated);
-            bar.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -60);
-            var fill = UIComponents.Rect("Fill", bar.transform, 300, 8, Theme.Gold);
-            fill.GetComponent<RectTransform>().anchorMin = new Vector2(0, 0);
-            fill.GetComponent<RectTransform>().anchorMax = new Vector2(0.5f, 1);
-            fill.GetComponent<RectTransform>().offsetMin = fill.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+            // ── Loading bar background ────────────────────────────────────────
+            var barBg = UIComponents.Rect("LoadingBarBg", t, 800, 10, Theme.BgElevated);
+            var barBgRt = barBg.GetComponent<RectTransform>();
+            barBgRt.anchoredPosition = new Vector2(0, -330);
 
-            var slider = bar.AddComponent<Slider>();
-            slider.direction = Slider.Direction.LeftToRight;
-            slider.value = 0.3f;
+            // Fill rect — anchored left, width controlled by Slider
+            var fillGO = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fillGO.transform.SetParent(barBg.transform, false);
+            var fillRt = fillGO.GetComponent<RectTransform>();
+            fillRt.anchorMin = Vector2.zero;
+            fillRt.anchorMax = new Vector2(0f, 1f);   // Slider sets anchorMax.x = value
+            fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
+            fillGO.GetComponent<Image>().color = Theme.Gold;
 
+            // Slider drives the fill via its fillRect
+            var slider = barBg.AddComponent<Slider>();
+            slider.direction    = Slider.Direction.LeftToRight;
+            slider.minValue     = 0f;
+            slider.maxValue     = 1f;
+            slider.value        = 0f;              // starts empty — SplashScreen.cs animates it
+            slider.interactable = false;
+            slider.fillRect     = fillRt;
+
+            // Wire _loadingBar serialized field on SplashScreen
+            SetField(s, "_loadingBar", slider);
+
+            // ── Percentage text ───────────────────────────────────────────────
+            var pctGO = new GameObject("PercentText", typeof(RectTransform));
+            pctGO.transform.SetParent(t, false);
+            var pctRt = pctGO.GetComponent<RectTransform>();
+            pctRt.sizeDelta        = new Vector2(200, 40);
+            pctRt.anchorMin        = new Vector2(0.5f, 0.5f);
+            pctRt.anchorMax        = new Vector2(0.5f, 0.5f);
+            pctRt.pivot            = new Vector2(0.5f, 0.5f);
+            pctRt.anchoredPosition = new Vector2(0, -370);
+            var pctTmp = pctGO.AddComponent<TMPro.TextMeshProUGUI>();
+            pctTmp.text      = "0%";
+            pctTmp.fontSize  = Theme.FontSm;
+            pctTmp.color     = Theme.Gold;
+            pctTmp.alignment = TMPro.TextAlignmentOptions.Center;
+            pctTmp.enableWordWrapping = false;
+
+            // Wire _percentText serialized field on SplashScreen
+            SetField(s, "_percentText", pctTmp);
+
+            // ── Version ───────────────────────────────────────────────────────
             var version = UIComponents.CenteredText("Version", t, "v0.1.0", Theme.FontXs, Theme.TextDisabled);
-            version.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -120);
+            version.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -430);
 
-            Debug.Log("[UIBuilder] Built: SplashScreen");
+            Debug.Log("[UIBuilder] Built: SplashScreen (bar + % wired)");
         }
 
         // ══════════════════════════════════════════════════════════════════════
@@ -882,6 +947,24 @@ namespace VKing.Editor.UIBuilder
             UIComponents.SecondaryButton("CancelBtn", card.transform, "Cancel", 380, 60)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(210, -100);
             Debug.Log("[UIBuilder] Built: ConfirmModal");
+        }
+
+        // ── Reflection helper (wire serialized fields from Editor code) ───────
+
+        static void SetField(object obj, string fieldName, object value)
+        {
+            if (obj == null) return;
+            var type  = obj.GetType();
+            var flags = System.Reflection.BindingFlags.NonPublic |
+                        System.Reflection.BindingFlags.Public    |
+                        System.Reflection.BindingFlags.Instance;
+            System.Reflection.FieldInfo field = null;
+            var t = type;
+            while (field == null && t != null) { field = t.GetField(fieldName, flags); t = t.BaseType; }
+            if (field == null)
+                Debug.LogWarning($"[ScreenFactory] SetField: '{fieldName}' not found on {type.Name}");
+            else
+                field.SetValue(obj, value);
         }
     }
 }
