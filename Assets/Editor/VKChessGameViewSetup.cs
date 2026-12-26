@@ -19,16 +19,16 @@ namespace VKing.Editor
 
         static VKChessGameViewSetup()
         {
-            EditorApplication.delayCall += TrySetPortraitResolution;
+            EditorApplication.delayCall += TrySetLandscapeResolution;
         }
 
         [MenuItem("Tools/VK Chess/Set Game View Landscape 1920×1080", priority = 10)]
-        public static void SetPortraitResolution()
+        public static void SetLandscapeResolution()
         {
-            TrySetPortraitResolution();
+            TrySetLandscapeResolution();
         }
 
-        static void TrySetPortraitResolution()
+        public static void TrySetLandscapeResolution()
         {
             // Unity's GameView internal API (stable since Unity 5, still present in Unity 6)
             var gameViewType = typeof(UnityEditor.EditorWindow)
@@ -50,7 +50,7 @@ namespace VKing.Editor
             var sizeGroupClass = typeof(UnityEditor.EditorWindow)
                 .Assembly.GetType("UnityEditor.GameViewSizes");
 
-            if (sizeGroupClass == null || sizeGroupType == null) return;
+            if (sizeGroupClass == null || sizeGroupType == null || sizeType == null) return;
 
             // Get singleton
             var instance = sizeGroupClass
@@ -58,67 +58,79 @@ namespace VKing.Editor
                 ?.GetValue(null);
             if (instance == null) return;
 
-            // Get the Android group
-            object androidGroup = sizeGroupClass
-                .GetMethod("GetGroup", BindingFlags.Public | BindingFlags.Instance)
-                ?.Invoke(instance, new object[]{ (int)GameViewSizeGroupType.Android });
-            if (androidGroup == null) return;
+            // Resolve the active GameViewSizeGroupType so Scene View / Game View
+            // always use 1920x1080 regardless of whether Standalone or Android is active.
+            object activeGroupType = gameViewType
+                .GetProperty("currentSizeGroupType", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                ?.GetValue(gameView);
 
-            // Check if our custom size already exists
-            int count = (int)(androidGroup.GetType()
-                .GetMethod("GetBuiltinCount", BindingFlags.Public | BindingFlags.Instance)
-                ?.Invoke(androidGroup, null) ?? 0);
-            int total = (int)(androidGroup.GetType()
-                .GetMethod("GetTotalCount", BindingFlags.Public | BindingFlags.Instance)
-                ?.Invoke(androidGroup, null) ?? 0);
+            int activeGroupIndex = activeGroupType != null
+                ? (int)activeGroupType
+                : (int)GameViewSizeGroupType.Android;
 
-            int existingIndex = -1;
-            for (int i = 0; i < total; i++)
+            // Ensure Landscape 1920x1080 exists in the Android group too
+            if (activeGroupIndex != (int)GameViewSizeGroupType.Android)
             {
-                var sizeEntry = androidGroup.GetType()
-                    .GetMethod("GetGameViewSize", BindingFlags.Public | BindingFlags.Instance)
-                    ?.Invoke(androidGroup, new object[]{ i });
-                if (sizeEntry == null) continue;
-
-                int w = (int)(sizeEntry.GetType().GetProperty("width")?.GetValue(sizeEntry) ?? 0);
-                int h = (int)(sizeEntry.GetType().GetProperty("height")?.GetValue(sizeEntry) ?? 0);
-                if (w == TARGET_W && h == TARGET_H) { existingIndex = i; break; }
+                EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, (int)GameViewSizeGroupType.Android);
             }
 
-            // Add if not present
-            if (existingIndex < 0)
-            {
-                // GameViewSize(GameViewSizeType.FixedResolution, w, h, label)
-                var sizeTypeEnum = typeof(UnityEditor.EditorWindow)
-                    .Assembly.GetType("UnityEditor.GameViewSizeType");
-                var newSize = System.Activator.CreateInstance(
-                    sizeType,
-                    BindingFlags.Public | BindingFlags.Instance,
-                    null,
-                    new object[]{ (int)1 /*FixedResolution*/, TARGET_W, TARGET_H, LABEL },
-                    null);
-
-                androidGroup.GetType()
-                    .GetMethod("AddCustomSize", BindingFlags.Public | BindingFlags.Instance)
-                    ?.Invoke(androidGroup, new object[]{ newSize });
-
-                // Find it now
-                total = (int)(androidGroup.GetType()
-                    .GetMethod("GetTotalCount", BindingFlags.Public | BindingFlags.Instance)
-                    ?.Invoke(androidGroup, null) ?? 0);
-                existingIndex = total - 1;
-
-                Debug.Log($"[GameViewSetup] Added Game View size: {LABEL}");
-            }
+            int existingIndex = EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, activeGroupIndex);
+            if (existingIndex < 0) return;
 
             // Select this size in the Game view
-            var setMethodName = "SizeSelectionCallback";
-            gameViewType.GetMethod(setMethodName,
+            gameViewType.GetMethod("SizeSelectionCallback",
                 BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
                 ?.Invoke(gameView, new object[]{ existingIndex, null });
 
             gameView.Repaint();
             Debug.Log($"[GameViewSetup] Game view set to {TARGET_W}×{TARGET_H} Landscape.");
+        }
+
+        static int EnsureLandscapeSizeInGroup(
+            System.Type sizeGroupClass,
+            System.Type sizeType,
+            object instance,
+            int groupTypeInt)
+        {
+            object group = sizeGroupClass
+                .GetMethod("GetGroup", BindingFlags.Public | BindingFlags.Instance)
+                ?.Invoke(instance, new object[]{ groupTypeInt });
+            if (group == null) return -1;
+
+            int total = (int)(group.GetType()
+                .GetMethod("GetTotalCount", BindingFlags.Public | BindingFlags.Instance)
+                ?.Invoke(group, null) ?? 0);
+
+            for (int i = 0; i < total; i++)
+            {
+                var sizeEntry = group.GetType()
+                    .GetMethod("GetGameViewSize", BindingFlags.Public | BindingFlags.Instance)
+                    ?.Invoke(group, new object[]{ i });
+                if (sizeEntry == null) continue;
+
+                int w = (int)(sizeEntry.GetType().GetProperty("width")?.GetValue(sizeEntry) ?? 0);
+                int h = (int)(sizeEntry.GetType().GetProperty("height")?.GetValue(sizeEntry) ?? 0);
+                if (w == TARGET_W && h == TARGET_H) return i;
+            }
+
+            // GameViewSize(GameViewSizeType.FixedResolution, w, h, label)
+            var newSize = System.Activator.CreateInstance(
+                sizeType,
+                BindingFlags.Public | BindingFlags.Instance,
+                null,
+                new object[]{ 1 /*FixedResolution*/, TARGET_W, TARGET_H, LABEL },
+                null);
+
+            group.GetType()
+                .GetMethod("AddCustomSize", BindingFlags.Public | BindingFlags.Instance)
+                ?.Invoke(group, new object[]{ newSize });
+
+            total = (int)(group.GetType()
+                .GetMethod("GetTotalCount", BindingFlags.Public | BindingFlags.Instance)
+                ?.Invoke(group, null) ?? 0);
+
+            Debug.Log($"[GameViewSetup] Added Game View size: {LABEL} (group {groupTypeInt})");
+            return total - 1;
         }
     }
 }

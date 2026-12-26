@@ -33,7 +33,7 @@ namespace VKing.Editor.UIBuilder
             int pass = 0, fail = 0;
             var issues = new List<string>();
 
-            // ── 1. Root exists ─────────────────────────────────────────────
+            // ── 1. Root exists & transform ─────────────────────────────────
             var root = GameObject.Find("[VKing_GeneratedUI]");
             if (root == null)
             {
@@ -42,17 +42,66 @@ namespace VKing.Editor.UIBuilder
             }
             Log(ref pass, "Generated UI root exists.");
 
-            // ── 2. Canvas ──────────────────────────────────────────────────
+            if (root.transform.localRotation != Quaternion.identity || root.transform.localScale != Vector3.one)
+                Fail(ref fail, issues, $"Root '{root.name}' has non-identity rotation ({root.transform.localRotation.eulerAngles}) or scale ({root.transform.localScale}).");
+            else
+                Log(ref pass, "Generated UI root transform is unrotated and unit-scaled.");
+
+            // ── 2. Canvas & Scaler ─────────────────────────────────────────
             var canvas = root.GetComponentInChildren<Canvas>();
+            RectTransform canvasRt = null;
             if (canvas == null) { Fail(ref fail, issues, "Canvas not found inside root."); }
             else
             {
                 Log(ref pass, $"Canvas found: {canvas.name}");
+                canvasRt = canvas.GetComponent<RectTransform>();
+
+                if (canvas.renderMode != RenderMode.ScreenSpaceOverlay)
+                    Fail(ref fail, issues, $"Canvas renderMode is {canvas.renderMode}, expected ScreenSpaceOverlay.");
+                else
+                    Log(ref pass, "Canvas renderMode: ScreenSpaceOverlay ✓");
+
+                if (canvas.transform.localRotation != Quaternion.identity)
+                    Fail(ref fail, issues, $"Canvas has non-identity rotation: {canvas.transform.localRotation.eulerAngles}");
+                else
+                    Log(ref pass, "Canvas rotation is identity ✓");
+
                 var cs = canvas.GetComponent<UnityEngine.UI.CanvasScaler>();
                 if (cs == null || cs.uiScaleMode != UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize)
                     Fail(ref fail, issues, "CanvasScaler not set to ScaleWithScreenSize.");
+                else if (!Mathf.Approximately(cs.referenceResolution.x, Theme.RefW) ||
+                         !Mathf.Approximately(cs.referenceResolution.y, Theme.RefH))
+                    Fail(ref fail, issues, $"CanvasScaler referenceResolution is {cs.referenceResolution}, expected ({Theme.RefW}, {Theme.RefH}).");
+                else if (cs.screenMatchMode != CanvasScaler.ScreenMatchMode.MatchWidthOrHeight ||
+                         !Mathf.Approximately(cs.matchWidthOrHeight, 0.5f))
+                    Fail(ref fail, issues, $"CanvasScaler match mode ({cs.screenMatchMode}, {cs.matchWidthOrHeight}) expected MatchWidthOrHeight at 0.5.");
                 else
-                    Log(ref pass, "Canvas Scaler: ScaleWithScreenSize ✓");
+                    Log(ref pass, $"Canvas Scaler: ScaleWithScreenSize ({Theme.RefW}x{Theme.RefH}) ✓");
+
+                if (canvasRt != null && canvasRt.rect.width > 0 && canvasRt.rect.height > 0)
+                {
+                    if (canvasRt.rect.width <= canvasRt.rect.height)
+                        Fail(ref fail, issues, $"Canvas rect is portrait/square ({canvasRt.rect.width}x{canvasRt.rect.height}); expected landscape (width > height).");
+                    else
+                        Log(ref pass, $"Canvas rect is landscape ({canvasRt.rect.width:F0}x{canvasRt.rect.height:F0}) ✓");
+                }
+            }
+
+            // ── 2b. Screens container ──────────────────────────────────────
+            Transform screensTransform = canvas != null ? canvas.transform.Find("Screens") : null;
+            if (screensTransform == null)
+            {
+                Fail(ref fail, issues, "'Screens' container not found under Canvas.");
+            }
+            else
+            {
+                var srt = screensTransform.GetComponent<RectTransform>();
+                if (!IsStretchedToParent(srt))
+                    Fail(ref fail, issues, $"'Screens' RectTransform is not stretched to Canvas bounds (anchorMin={srt.anchorMin}, anchorMax={srt.anchorMax}, offsetMin={srt.offsetMin}, offsetMax={srt.offsetMax}).");
+                else if (srt.localRotation != Quaternion.identity || srt.localScale != Vector3.one)
+                    Fail(ref fail, issues, $"'Screens' has non-identity rotation ({srt.localRotation.eulerAngles}) or scale ({srt.localScale}).");
+                else
+                    Log(ref pass, "'Screens' container stretches to Canvas bounds ✓");
             }
 
             // ── 3. EventSystem ─────────────────────────────────────────────
@@ -82,6 +131,47 @@ namespace VKing.Editor.UIBuilder
                     Log(ref pass, $"Screen present: {id}");
                 else
                     Fail(ref fail, issues, $"Missing screen: {id}");
+            }
+
+            // ── 5b. Screen geometry & landscape consistency ────────────────
+            foreach (var s in allScreens)
+            {
+                var srt = s.GetComponent<RectTransform>();
+                if (srt == null)
+                {
+                    Fail(ref fail, issues, $"Screen '{s.name}' has no RectTransform.");
+                    continue;
+                }
+
+                if (!IsStretchedToParent(srt))
+                {
+                    Fail(ref fail, issues, $"Screen '{s.name}' anchors/offsets do not stretch to Canvas bounds (anchorMin={srt.anchorMin}, anchorMax={srt.anchorMax}, offsetMin={srt.offsetMin}, offsetMax={srt.offsetMax}).");
+                }
+                else if (srt.localRotation != Quaternion.identity || srt.localScale != Vector3.one)
+                {
+                    Fail(ref fail, issues, $"Screen '{s.name}' has non-identity rotation ({srt.localRotation.eulerAngles}) or scale ({srt.localScale}).");
+                }
+                else if (srt.rect.width > 0 && srt.rect.height > 0 && srt.rect.width <= srt.rect.height)
+                {
+                    Fail(ref fail, issues, $"Screen '{s.name}' has portrait/square dimensions ({srt.rect.width:F0}x{srt.rect.height:F0}) inconsistent with landscape Canvas.");
+                }
+                else if (canvasRt != null && canvasRt.rect.width > 0 && canvasRt.rect.height > 0 &&
+                         (!Mathf.Approximately(srt.rect.width, canvasRt.rect.width) ||
+                          !Mathf.Approximately(srt.rect.height, canvasRt.rect.height)))
+                {
+                    Fail(ref fail, issues, $"Screen '{s.name}' size ({srt.rect.width:F0}x{srt.rect.height:F0}) does not match Canvas ({canvasRt.rect.width:F0}x{canvasRt.rect.height:F0}).");
+                }
+                else
+                {
+                    Log(ref pass, $"Screen geometry valid (stretched landscape): {s.name}");
+                }
+            }
+
+            // Check for hardcoded portrait (1080x1920) panels anywhere in generated UI
+            foreach (var rt in root.GetComponentsInChildren<RectTransform>(includeInactive: true))
+            {
+                if (Mathf.Approximately(rt.sizeDelta.x, 1080f) && Mathf.Approximately(rt.sizeDelta.y, 1920f))
+                    Fail(ref fail, issues, $"Object '{rt.name}' has hardcoded portrait sizeDelta (1080x1920).");
             }
 
             // ── 6. TMP text elements ───────────────────────────────────────
@@ -115,13 +205,28 @@ namespace VKing.Editor.UIBuilder
             }
             Debug.Log("[Validator] ════════════════════════════════════════");
 
-            UnityEditor.EditorUtility.DisplayDialog(
-                fail == 0 ? "✅ Validation Passed" : $"⚠️ Validation: {fail} issue(s)",
-                fail == 0
-                    ? $"All {pass} checks passed.\nUI is correctly generated."
-                    : $"{pass} passed, {fail} failed.\n\nSee Console for details.",
-                "OK");
+            if (!Application.isBatchMode)
+            {
+                UnityEditor.EditorUtility.DisplayDialog(
+                    fail == 0 ? "✅ Validation Passed" : $"⚠️ Validation: {fail} issue(s)",
+                    fail == 0
+                        ? $"All {pass} checks passed.\nUI is correctly generated."
+                        : $"{pass} passed, {fail} failed.\n\nSee Console for details.",
+                    "OK");
+            }
         }
+
+        static bool IsStretchedToParent(RectTransform rt)
+        {
+            if (rt == null) return false;
+            return Approximately(rt.anchorMin, Vector2.zero) &&
+                   Approximately(rt.anchorMax, Vector2.one) &&
+                   Approximately(rt.offsetMin, Vector2.zero) &&
+                   Approximately(rt.offsetMax, Vector2.zero);
+        }
+
+        static bool Approximately(Vector2 a, Vector2 b) =>
+            Mathf.Approximately(a.x, b.x) && Mathf.Approximately(a.y, b.y);
 
         static void Log(ref int pass, string msg)
         {

@@ -61,7 +61,11 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] Starting VK Chess UI Generation...");
 
             // â”€â”€ 1. Root container (screens + navigator live here) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // ── 1. Root container (screens + navigator live here) ──────────
             var root = new GameObject(GeneratedRootName);
+            root.transform.localPosition = Vector3.zero;
+            root.transform.localRotation = Quaternion.identity;
+            root.transform.localScale    = Vector3.one;
             UnityEditor.Undo.RegisterCreatedObjectUndo(root, "Generate VKing UI");
 
             // â”€â”€ 2. UI Camera â€” scene root, NOT under [VKing_GeneratedUI] â”€â”€â”€
@@ -140,20 +144,28 @@ namespace VKing.Editor.UIBuilder
             splash?.SetActive(true);
 
             // â”€â”€ 11. Mark scene dirty â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            if (!Application.isBatchMode)
+            {
+                EditorApplication.ExecuteMenuItem("Tools/VK Chess/Set Game View Landscape 1920×1080");
+            }
+
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
 
             Debug.Log($"[UIBuilder] âœ… Done! {allScreens.Length} screens generated.");
             Debug.Log("[UIBuilder] â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•");
 
-            EditorUtility.DisplayDialog(
-                "VK Chess UI Generated âœ…",
-                $"All 29 screens generated successfully.\n\n" +
-                $"Screens: {allScreens.Length}\n" +
-                $"Root:    {GeneratedRootName}\n\n" +
-                "Press Play to test navigation.\n" +
-                "Run  Tools â†’ VK Chess â†’ Validate UI  to check for issues.",
-                "OK");
+            if (!Application.isBatchMode)
+            {
+                EditorUtility.DisplayDialog(
+                    "VK Chess UI Generated",
+                    $"All 29 screens generated successfully.\n\n" +
+                    $"Screens: {allScreens.Length}\n" +
+                    $"Root:    {GeneratedRootName}\n\n" +
+                    "Press Play to test navigation.\n" +
+                    "Run  Tools -> VK Chess -> Validate UI  to check for issues.",
+                    "OK");
+            }
         }
 
         // â”€â”€ UI Camera â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -219,6 +231,9 @@ namespace VKing.Editor.UIBuilder
             var go = new GameObject(CanvasName,
                 typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             go.transform.SetParent(parent, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale    = Vector3.one;
 
             var c = go.GetComponent<Canvas>();
             c.renderMode   = RenderMode.ScreenSpaceOverlay;
@@ -327,9 +342,14 @@ namespace VKing.Editor.UIBuilder
         {
             var rt = go.GetComponent<RectTransform>();
             if (rt == null) rt = go.AddComponent<RectTransform>();
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            rt.localRotation    = Quaternion.identity;
+            rt.localScale       = Vector3.one;
+            rt.anchorMin        = Vector2.zero;
+            rt.anchorMax        = Vector2.one;
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta        = Vector2.zero;
+            rt.offsetMin        = Vector2.zero;
+            rt.offsetMax        = Vector2.zero;
         }
 
         static void SetField(object obj, string fieldName, object value)

@@ -30,6 +30,19 @@ namespace ChessRealms.Core
         // RuntimeInitializeOnLoadMethod fires even if no MonoBehaviour exists
         // in the Bootstrap scene — acts as a guaranteed fallback.
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void EnforceLandscapeOrientation()
+        {
+            // Enforce landscape at runtime regardless of which scene is loaded first.
+            // ProjectSettings sets the default, but this ensures it on devices
+            // that cached a previous portrait orientation or when launching MainMenu directly.
+            Screen.orientation                    = ScreenOrientation.LandscapeLeft;
+            Screen.autorotateToPortrait           = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft      = true;
+            Screen.autorotateToLandscapeRight     = true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void OnAfterSceneLoad()
         {
@@ -48,14 +61,7 @@ namespace ChessRealms.Core
 
         private void Start()
         {
-            // Enforce landscape at runtime.
-            // ProjectSettings sets the default, but this ensures it on devices
-            // that cached a previous portrait orientation.
-            Screen.orientation                    = ScreenOrientation.LandscapeLeft;
-            Screen.autorotateToPortrait           = false;
-            Screen.autorotateToPortraitUpsideDown = false;
-            Screen.autorotateToLandscapeLeft      = true;
-            Screen.autorotateToLandscapeRight     = true;
+            EnforceLandscapeOrientation();
 
             Debug.Log("[Bootstrap] VKing starting. Loading MainMenu...");
             StartCoroutine(LoadMainMenu());
