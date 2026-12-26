@@ -1,9 +1,9 @@
 # VKing Release Notes
 
-**Version:** 0.2.0 (Build 11)
-**Date:** 2026-12-25
+**Version:** 0.3.0 (Build 12)
+**Date:** 2026-12-26
 **Package:** com.vigmate.chess
-**File:** VKing_v0.2.0_build11_debug.apk
+**File:** VKing_v0.3.0_build12_debug.apk
 
 ## What's New
 

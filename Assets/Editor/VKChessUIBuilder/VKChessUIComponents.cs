@@ -144,7 +144,7 @@ namespace VKing.Editor.UIBuilder
 
         // ── Header bar ────────────────────────────────────────────────────────
 
-        public static GameObject Header(string title, Transform parent, float screenW = 1080)
+        public static GameObject Header(string title, Transform parent, float screenW = 1920)
         {
             var bar = new GameObject("Header", typeof(RectTransform), typeof(Image));
             bar.transform.SetParent(parent, false);
@@ -152,26 +152,24 @@ namespace VKing.Editor.UIBuilder
             rt.anchorMin = new Vector2(0, 1);
             rt.anchorMax = new Vector2(1, 1);
             rt.pivot     = new Vector2(0.5f, 1);
-            rt.sizeDelta = new Vector2(0, 80);
+            rt.sizeDelta = new Vector2(0, 72);
             rt.offsetMin = new Vector2(0, rt.offsetMin.y);
             rt.offsetMax = new Vector2(0, rt.offsetMax.y);
             bar.GetComponent<Image>().color = Theme.BgElevated;
 
-            // Title text
             var t = Text("Title", bar.transform, title, Theme.FontH2,
-                          Theme.TextPrimary, TextAlignmentOptions.Center, screenW, 80, bold: true);
-            t.GetComponent<RectTransform>().anchorMin = new Vector2(0.15f, 0);
-            t.GetComponent<RectTransform>().anchorMax = new Vector2(0.85f, 1);
+                          Theme.TextPrimary, TextAlignmentOptions.Center, screenW, 72, bold: true);
+            t.GetComponent<RectTransform>().anchorMin = new Vector2(0.1f, 0);
+            t.GetComponent<RectTransform>().anchorMax = new Vector2(0.9f, 1);
             t.GetComponent<RectTransform>().offsetMin = Vector2.zero;
             t.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
-            // Back button (left)
-            var back = SecondaryButton("BackButton", bar.transform, "← Back", 110, 44);
+            var back = SecondaryButton("BackButton", bar.transform, "← Back", 130, 44);
             var brt  = back.GetComponent<RectTransform>();
             brt.anchorMin = new Vector2(0, 0.5f);
             brt.anchorMax = new Vector2(0, 0.5f);
             brt.pivot     = new Vector2(0, 0.5f);
-            brt.anchoredPosition = new Vector2(12, 0);
+            brt.anchoredPosition = new Vector2(20, 0);
 
             return bar;
         }
@@ -244,7 +242,7 @@ namespace VKing.Editor.UIBuilder
             rt.anchoredPosition = Vector2.zero;
             bar.GetComponent<Image>().color = Theme.BgElevated;
 
-            float tabW = 1080f / tabs.Length;
+            float tabW = 1920f / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
             {
                 var tab = Rect($"Tab_{tabs[i]}", bar.transform, tabW, 70, Theme.Transparent);
@@ -355,7 +353,7 @@ namespace VKing.Editor.UIBuilder
         public static GameObject SettingsRow(string label, Transform parent,
             bool withToggle = false, bool withChevron = true)
         {
-            var row = Rect($"Row_{label}", parent, 1080, 72, Theme.BgCard);
+            var row = Rect($"Row_{label}", parent, 1920, 68, Theme.BgCard);
             var hlg = row.AddComponent<HorizontalLayoutGroup>();
             hlg.padding = new RectOffset(24, 24, 0, 0);
             hlg.spacing = 16; hlg.childAlignment = TextAnchor.MiddleLeft;

@@ -226,12 +226,12 @@ namespace VKing.Editor.UIBuilder
 
             var cs = go.GetComponent<CanvasScaler>();
             cs.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1080 Ã— 1920
-            cs.matchWidthOrHeight  = 1f;
+            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1920 x 1080
+            cs.matchWidthOrHeight  = 0.5f;
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
-            Debug.Log("[UIBuilder] Canvas configured (1080Ã—1920 Portrait).");
+            Debug.Log("[UIBuilder] Canvas configured (1920x1080 Landscape).");
             return go;
         }
 
