@@ -11,7 +11,7 @@ namespace ChessRealms.Core
     ///   1. RuntimeInitializeOnLoadMethod — fires even without scene attachment.
     ///   2. MonoBehaviour Start() — transition after a short startup delay.
     ///
-    /// Flow: Bootstrap (index 0) → forces Portrait → loads MainMenu (index 1)
+    /// Flow: Bootstrap (index 0) → forces LandscapeLeft → loads MainMenu (index 1)
     ///
     /// Note: SceneUtility.GetScenePathByIndex is Editor-only and must NOT be
     /// called in runtime builds. We use SceneManager.sceneCountInBuildSettings
@@ -48,14 +48,14 @@ namespace ChessRealms.Core
 
         private void Start()
         {
-            // Enforce portrait at runtime.
+            // Enforce landscape at runtime.
             // ProjectSettings sets the default, but this ensures it on devices
-            // that cached a previous landscape orientation.
-            Screen.orientation                    = ScreenOrientation.Portrait;
-            Screen.autorotateToPortrait           = true;
+            // that cached a previous portrait orientation.
+            Screen.orientation                    = ScreenOrientation.LandscapeLeft;
+            Screen.autorotateToPortrait           = false;
             Screen.autorotateToPortraitUpsideDown = false;
-            Screen.autorotateToLandscapeLeft      = false;
-            Screen.autorotateToLandscapeRight     = false;
+            Screen.autorotateToLandscapeLeft      = true;
+            Screen.autorotateToLandscapeRight     = true;
 
             Debug.Log("[Bootstrap] VKing starting. Loading MainMenu...");
             StartCoroutine(LoadMainMenu());

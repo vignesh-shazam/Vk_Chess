@@ -6,23 +6,23 @@ using System.Reflection;
 namespace VKing.Editor
 {
     /// <summary>
-    /// Ensures the Unity Game view is set to 1080 × 1920 (Portrait) automatically.
-    /// Run via: Tools → VK Chess → Set Game View Portrait 1080×1920
+    /// Ensures the Unity Game view is set to 1920 × 1080 (Landscape) automatically.
+    /// Run via: Tools → VK Chess → Set Game View Landscape 1920×1080
     /// Also runs once on domain reload if the resolution isn't already set.
     /// </summary>
     [InitializeOnLoad]
     public static class VKChessGameViewSetup
     {
-        const int TARGET_W = 1080;
-        const int TARGET_H = 1920;
-        const string LABEL  = "Portrait 1080x1920";
+        const int TARGET_W = 1920;
+        const int TARGET_H = 1080;
+        const string LABEL  = "Landscape 1920x1080";
 
         static VKChessGameViewSetup()
         {
             EditorApplication.delayCall += TrySetPortraitResolution;
         }
 
-        [MenuItem("Tools/VK Chess/Set Game View Portrait 1080×1920", priority = 10)]
+        [MenuItem("Tools/VK Chess/Set Game View Landscape 1920×1080", priority = 10)]
         public static void SetPortraitResolution()
         {
             TrySetPortraitResolution();
@@ -118,7 +118,7 @@ namespace VKing.Editor
                 ?.Invoke(gameView, new object[]{ existingIndex, null });
 
             gameView.Repaint();
-            Debug.Log($"[GameViewSetup] Game view set to {TARGET_W}×{TARGET_H} Portrait.");
+            Debug.Log($"[GameViewSetup] Game view set to {TARGET_W}×{TARGET_H} Landscape.");
         }
     }
 }
