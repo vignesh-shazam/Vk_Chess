@@ -69,61 +69,63 @@ namespace VKing.Editor.UIBuilder
         // ── Buttons ───────────────────────────────────────────────────────────
 
         public static Button PrimaryButton(string name, Transform parent,
-            string label, float w = 240, float h = 52)
+            string label, float w = 260, float h = 56)
         {
-            var bg   = Rect(name, parent, w, h, Theme.Gold);
-            RoundCorners(bg, Theme.BtnRadius);
-            var txt  = Text("Label", bg.transform, label, Theme.FontBody,
-                             Theme.BgPrimary, TextAlignmentOptions.Center, w, h, bold: true);
-            txt.GetComponent<RectTransform>().anchorMin = Vector2.zero;
-            txt.GetComponent<RectTransform>().anchorMax = Vector2.one;
-            txt.GetComponent<RectTransform>().offsetMin = Vector2.zero;
-            txt.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+            var bg = Rect(name, parent, w, h, Color.white);
+            ApplySprite(bg, SpriteGen.PillGold, Color.white, Image.Type.Sliced);
+            var txt = Text("Label", bg.transform, label, Theme.FontBody,
+                             Theme.BgPrimary, TextAlignmentOptions.Center, w - 24, h, bold: true);
+            var trt = txt.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(12, 0); trt.offsetMax = new Vector2(-12, 0);
             var btn = bg.AddComponent<Button>();
-            var cb  = new ColorBlock {
-                normalColor      = Theme.Gold,
-                highlightedColor = Theme.GoldLight,
-                pressedColor     = Theme.GoldDark,
-                selectedColor    = Theme.Gold,
-                disabledColor    = Theme.Alpha(Theme.Gold, 0.4f),
+            btn.colors = new ColorBlock {
+                normalColor      = Color.white,
+                highlightedColor = new Color(1.05f, 1.05f, 1.05f, 1f),
+                pressedColor     = new Color(0.85f, 0.85f, 0.85f, 1f),
+                selectedColor    = Color.white,
+                disabledColor    = new Color(1f, 1f, 1f, 0.4f),
                 colorMultiplier  = 1f,
                 fadeDuration     = 0.1f
             };
-            btn.colors = cb;
             btn.targetGraphic = bg.GetComponent<Image>();
             return btn;
         }
 
         public static Button SecondaryButton(string name, Transform parent,
-            string label, float w = 240, float h = 52)
+            string label, float w = 260, float h = 54)
         {
-            var bg  = Rect(name, parent, w, h, Theme.Transparent);
-            RoundCorners(bg, Theme.BtnRadius);
-            // Outline via a child image
-            var outline = Rect("Outline", bg.transform, w, h, Theme.BorderGold);
-            RoundCorners(outline, Theme.BtnRadius);
+            var bg = Rect(name, parent, w, h, Color.white);
+            ApplySprite(bg, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
             var txt = Text("Label", bg.transform, label, Theme.FontBody,
-                            Theme.Gold, TextAlignmentOptions.Center, w, h, bold: true);
-            txt.GetComponent<RectTransform>().anchorMin = Vector2.zero;
-            txt.GetComponent<RectTransform>().anchorMax = Vector2.one;
-            txt.GetComponent<RectTransform>().offsetMin = Vector2.zero;
-            txt.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+                            Theme.TextPrimary, TextAlignmentOptions.Center, w - 24, h, bold: true);
+            var trt = txt.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(12, 0); trt.offsetMax = new Vector2(-12, 0);
             var btn = bg.AddComponent<Button>();
-            btn.targetGraphic = outline.GetComponent<Image>();
+            btn.colors = new ColorBlock {
+                normalColor      = Color.white,
+                highlightedColor = new Color(1.15f, 1.15f, 1.15f, 1f),
+                pressedColor     = new Color(0.8f, 0.8f, 0.8f, 1f),
+                selectedColor    = Color.white,
+                disabledColor    = new Color(1f, 1f, 1f, 0.4f),
+                colorMultiplier  = 1f,
+                fadeDuration     = 0.1f
+            };
+            btn.targetGraphic = bg.GetComponent<Image>();
             return btn;
         }
 
         public static Button DangerButton(string name, Transform parent,
-            string label, float w = 240, float h = 52)
+            string label, float w = 280, float h = 56)
         {
-            var bg  = Rect(name, parent, w, h, Theme.Error);
-            RoundCorners(bg, Theme.BtnRadius);
+            var bg = Rect(name, parent, w, h, Color.white);
+            ApplySprite(bg, SpriteGen.PillDanger, Color.white, Image.Type.Sliced);
             var txt = Text("Label", bg.transform, label, Theme.FontBody,
-                            Theme.TextPrimary, TextAlignmentOptions.Center, w, h, bold: true);
-            txt.GetComponent<RectTransform>().anchorMin = Vector2.zero;
-            txt.GetComponent<RectTransform>().anchorMax = Vector2.one;
-            txt.GetComponent<RectTransform>().offsetMin = Vector2.zero;
-            txt.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+                            Theme.TextPrimary, TextAlignmentOptions.Center, w - 24, h, bold: true);
+            var trt = txt.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(12, 0); trt.offsetMax = new Vector2(-12, 0);
             var btn = bg.AddComponent<Button>();
             btn.targetGraphic = bg.GetComponent<Image>();
             return btn;
@@ -131,14 +133,11 @@ namespace VKing.Editor.UIBuilder
 
         // ── Card ─────────────────────────────────────────────────────────────
 
-        public static GameObject Card(string name, Transform parent, float w, float h)
+        public static GameObject Card(string name, Transform parent, float w, float h, bool goldBorder = true)
         {
-            var go = Rect(name, parent, w, h, Theme.BgCard);
-            RoundCorners(go, Theme.CardRadius);
-            // subtle border
-            var border = Rect("Border", go.transform, w, h, Theme.BorderGold);
-            RoundCorners(border, Theme.CardRadius);
-            border.GetComponent<Image>().color = Theme.BorderGold;
+            var go = Rect(name, parent, w, h, Color.white);
+            ApplySprite(go, goldBorder ? SpriteGen.CardDarkGold : SpriteGen.CardDarkSubtle,
+                Color.white, Image.Type.Sliced);
             return go;
         }
 
@@ -152,24 +151,40 @@ namespace VKing.Editor.UIBuilder
             rt.anchorMin = new Vector2(0, 1);
             rt.anchorMax = new Vector2(1, 1);
             rt.pivot     = new Vector2(0.5f, 1);
-            rt.sizeDelta = new Vector2(0, 72);
+            rt.sizeDelta = new Vector2(0, 76);
             rt.offsetMin = new Vector2(0, rt.offsetMin.y);
             rt.offsetMax = new Vector2(0, rt.offsetMax.y);
-            bar.GetComponent<Image>().color = Theme.BgElevated;
+            bar.GetComponent<Image>().color = Theme.Alpha(Theme.BgSurface, 0.96f);
 
-            var t = Text("Title", bar.transform, title, Theme.FontH2,
-                          Theme.TextPrimary, TextAlignmentOptions.Center, screenW, 72, bold: true);
-            t.GetComponent<RectTransform>().anchorMin = new Vector2(0.1f, 0);
-            t.GetComponent<RectTransform>().anchorMax = new Vector2(0.9f, 1);
+            var t = Text("Title", bar.transform, title, Theme.FontTitle,
+                          Theme.TextPrimary, TextAlignmentOptions.Center, screenW, 76, bold: true);
+            t.GetComponent<RectTransform>().anchorMin = new Vector2(0.12f, 0);
+            t.GetComponent<RectTransform>().anchorMax = new Vector2(0.88f, 1);
             t.GetComponent<RectTransform>().offsetMin = Vector2.zero;
             t.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
-            var back = SecondaryButton("BackButton", bar.transform, "← Back", 130, 44);
-            var brt  = back.GetComponent<RectTransform>();
+            var backGO = Rect("BackButton", bar.transform, 48, 48, Color.white);
+            ApplySprite(backGO, SpriteGen.CircleDarkGold, Color.white, Image.Type.Simple);
+            var backLbl = Text("Label", backGO.transform, "←", Theme.FontH2,
+                Theme.Gold, TextAlignmentOptions.Center, 48, 48, bold: true);
+            var blrt = backLbl.GetComponent<RectTransform>();
+            blrt.anchorMin = Vector2.zero; blrt.anchorMax = Vector2.one;
+            blrt.offsetMin = blrt.offsetMax = Vector2.zero;
+            var back = backGO.AddComponent<Button>();
+            back.targetGraphic = backGO.GetComponent<Image>();
+
+            var brt = back.GetComponent<RectTransform>();
             brt.anchorMin = new Vector2(0, 0.5f);
             brt.anchorMax = new Vector2(0, 0.5f);
             brt.pivot     = new Vector2(0, 0.5f);
-            brt.anchoredPosition = new Vector2(20, 0);
+            brt.anchoredPosition = new Vector2(28, 0);
+
+            var div = Divider(bar.transform);
+            var drt = div.GetComponent<RectTransform>();
+            drt.anchorMin = new Vector2(0, 0); drt.anchorMax = new Vector2(1, 0);
+            drt.pivot = new Vector2(0.5f, 0);
+            drt.anchoredPosition = Vector2.zero;
+            div.GetComponent<Image>().color = Theme.Alpha(Theme.Gold, 0.25f);
 
             return bar;
         }
@@ -193,8 +208,8 @@ namespace VKing.Editor.UIBuilder
         public static TMP_InputField InputField(string name, Transform parent,
             string placeholder, float w = 400, float h = 52)
         {
-            var bg   = Rect(name, parent, w, h, Theme.BgElevated);
-            RoundCorners(bg, 8f);
+            var bg   = Rect(name, parent, w, h, Color.white);
+            ApplySprite(bg, SpriteGen.CardDarkSubtle, Color.white, Image.Type.Sliced);
             var field = bg.AddComponent<TMP_InputField>();
 
             var textArea = new GameObject("TextArea", typeof(RectTransform));
@@ -261,12 +276,12 @@ namespace VKing.Editor.UIBuilder
 
         // ── Coin badge ───────────────────────────────────────────────────────
 
-        public static GameObject CoinBadge(Transform parent, string value = "🪙 0")
+        public static GameObject CoinBadge(Transform parent, string value = "🪙 12,540")
         {
-            var badge = Rect("CoinBadge", parent, 160, 44, Theme.BgElevated);
-            RoundCorners(badge, 22f);
+            var badge = Rect("CoinBadge", parent, 190, 46, Color.white);
+            ApplySprite(badge, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
             Text("CoinText", badge.transform, value, Theme.FontSm,
-                 Theme.Gold, TextAlignmentOptions.Center, 160, 44, bold: true);
+                 Theme.Gold, TextAlignmentOptions.Center, 190, 46, bold: true);
             return badge;
         }
 
@@ -385,35 +400,42 @@ namespace VKing.Editor.UIBuilder
         public static GameObject TabBar(string name, Transform parent,
             string[] labels, float w = 600, float h = 48)
         {
-            var bar = Rect(name, parent, w, h, Theme.BgSurface);
-            RoundCorners(bar, 24);
+            var bar = Rect(name, parent, w, h, Color.white);
+            ApplySprite(bar, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
             float tabW = w / labels.Length;
             for (int i = 0; i < labels.Length; i++)
             {
                 bool active = i == 0;
-                var tab = Rect($"Tab_{labels[i]}", bar.transform, tabW - 4, h - 8,
-                               active ? Theme.Gold : Theme.Transparent);
-                if (active) RoundCorners(tab, 20);
+                var tab = Rect($"Tab_{labels[i]}", bar.transform, tabW - 6, h - 8,
+                               active ? Color.white : Theme.Transparent);
+                if (active) ApplySprite(tab, SpriteGen.PillGold, Color.white, Image.Type.Sliced);
                 Text($"TabLabel_{labels[i]}", tab.transform, labels[i], Theme.FontSm,
                      active ? Theme.BgPrimary : Theme.TextSecondary,
-                     TextAlignmentOptions.Center, tabW - 4, h - 8, bold: active);
+                     TextAlignmentOptions.Center, tabW - 6, h - 8, bold: active);
                 tab.AddComponent<Button>();
                 var rt = tab.GetComponent<RectTransform>();
                 rt.anchorMin = new Vector2(0, 0.5f); rt.anchorMax = new Vector2(0, 0.5f);
                 rt.pivot = new Vector2(0, 0.5f);
-                rt.anchoredPosition = new Vector2(i * tabW + 2, 0);
+                rt.anchoredPosition = new Vector2(i * tabW + 3, 0);
             }
             return bar;
         }
 
-        // ── Rounded corners via outline child ────────────────────────────────
+        // ── Sprite helpers ───────────────────────────────────────────────────
+
+        public static void ApplySprite(GameObject go, Sprite sprite, Color tint,
+            Image.Type type = Image.Type.Sliced)
+        {
+            var img = go.GetComponent<Image>();
+            if (img == null) return;
+            img.sprite = sprite;
+            img.type   = sprite != null ? type : Image.Type.Simple;
+            img.color  = tint;
+        }
 
         public static void RoundCorners(GameObject go, float radius)
         {
-            // Unity's built-in Image doesn't support rounded corners without sprites.
-            // We tag the object for the builder to note; real rounding uses a sprite or shader.
-            go.name = go.name; // no-op — placeholder until custom sprite is added
-            // In a full implementation, assign a rounded-corner sprite here.
+            ApplySprite(go, SpriteGen.CardDarkGold, Color.white, Image.Type.Sliced);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -59,6 +59,7 @@ namespace VKing.Editor.UIBuilder
         {
             Debug.Log("[UIBuilder] â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•");
             Debug.Log("[UIBuilder] Starting VK Chess UI Generation...");
+            SpriteGen.EnsureAll();
 
             // â”€â”€ 1. Root container (screens + navigator live here) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             // ── 1. Root container (screens + navigator live here) ──────────
@@ -280,7 +281,7 @@ namespace VKing.Editor.UIBuilder
             rt.anchorMax = new Vector2(0.9f, 0.06f);
             rt.pivot     = new Vector2(0.5f, 0);
             rt.sizeDelta = new Vector2(0, 70);
-            panel.GetComponent<Image>().color = Theme.BgElevated;
+            UIComponents.ApplySprite(panel, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
 
             var textGO = new GameObject("ToastText", typeof(RectTransform));
             textGO.transform.SetParent(panel.transform, false);
@@ -312,17 +313,54 @@ namespace VKing.Editor.UIBuilder
             var panel = new GameObject("LoadingOverlay", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(parent, false);
             SetStretch(panel);
-            panel.GetComponent<Image>().color = Theme.Alpha(Theme.BgPrimary, 0.92f);
+            panel.GetComponent<Image>().color = Theme.Alpha(Theme.BgPrimary, 0.94f);
+
+            var glowGO = new GameObject("LoadingGlow", typeof(RectTransform), typeof(Image));
+            glowGO.transform.SetParent(panel.transform, false);
+            var grt = glowGO.GetComponent<RectTransform>();
+            grt.sizeDelta = new Vector2(280, 280);
+            grt.anchoredPosition = new Vector2(0, 48);
+            glowGO.GetComponent<Image>().sprite = SpriteGen.GlowGold;
+
+            var ringGO = new GameObject("LoadingRing", typeof(RectTransform), typeof(Image));
+            ringGO.transform.SetParent(panel.transform, false);
+            var rrt = ringGO.GetComponent<RectTransform>();
+            rrt.sizeDelta = new Vector2(160, 160);
+            rrt.anchoredPosition = new Vector2(0, 48);
+            ringGO.GetComponent<Image>().sprite = SpriteGen.CircleDarkGold;
+
+            var knightGO = new GameObject("KnightIcon", typeof(RectTransform));
+            knightGO.transform.SetParent(ringGO.transform, false);
+            SetStretch(knightGO);
+            var ktmp = knightGO.AddComponent<TextMeshProUGUI>();
+            ktmp.text      = "♞";
+            ktmp.fontSize  = 78;
+            ktmp.color     = Theme.Gold;
+            ktmp.alignment = TextAlignmentOptions.Center;
 
             var textGO = new GameObject("LoadingText", typeof(RectTransform));
             textGO.transform.SetParent(panel.transform, false);
-            SetStretch(textGO);
+            var trt = textGO.GetComponent<RectTransform>();
+            trt.sizeDelta = new Vector2(600, 56);
+            trt.anchoredPosition = new Vector2(0, -72);
 
             var tmp = textGO.AddComponent<TextMeshProUGUI>();
             tmp.text      = "Loading...";
-            tmp.fontSize  = Theme.FontH2;
-            tmp.color     = Theme.Gold;
+            tmp.fontSize  = Theme.FontTitle;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.color     = Theme.TextPrimary;
             tmp.alignment = TextAlignmentOptions.Center;
+
+            var subGO = new GameObject("LoadingSubtext", typeof(RectTransform));
+            subGO.transform.SetParent(panel.transform, false);
+            var srt = subGO.GetComponent<RectTransform>();
+            srt.sizeDelta = new Vector2(600, 40);
+            srt.anchoredPosition = new Vector2(0, -116);
+            var stmp = subGO.AddComponent<TextMeshProUGUI>();
+            stmp.text      = "Please wait";
+            stmp.fontSize  = Theme.FontBody;
+            stmp.color     = Theme.Gold;
+            stmp.alignment = TextAlignmentOptions.Center;
 
             var loading = panel.AddComponent<VKing.UI.LoadingOverlay>();
             SetField(loading, "_panel",       panel);
