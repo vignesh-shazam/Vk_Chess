@@ -6,51 +6,80 @@ using UnityEngine.UI;
 namespace VKing.UI.Screens
 {
     /// <summary>
-    /// Screen 01 — Splash.
-    /// Animates the loading bar from 0 → 100 % over _displaySeconds,
-    /// shows the percentage value below the bar, then advances to
-    /// Onboarding (first launch) or Home (returning user).
+    /// Screen 01 — Splash (cinematic premium version).
+    ///
+    /// Flow:
+    ///   OnScreenShow → SplashScreenAnimator.PlayIntro()
+    ///   → bar animates 0 → 100 % over _displaySeconds
+    ///   → SplashScreenAnimator.PlayOutro() fades to black
+    ///   → navigates to Onboarding or Home
+    ///
+    /// All fields wired by VKChessScreenFactory via reflection.
     /// </summary>
     public class SplashScreen : UIScreen
     {
         [Header("Loading Bar")]
         [SerializeField] private Slider          _loadingBar;
         [SerializeField] private TextMeshProUGUI _percentText;
+        [SerializeField] private TextMeshProUGUI _loadingLabel;  // "Loading..."
 
         [Header("Timing")]
-        [SerializeField] private float _displaySeconds = 2.5f;
+        [SerializeField] private float _displaySeconds = 2.8f;
+
+        [Header("Animation")]
+        [SerializeField] private SplashScreenAnimator _animator;
 
         [Header("Flow")]
-        [SerializeField] private bool _skipOnboarding = false; // set true after first launch
+        [SerializeField] private bool _skipOnboarding = false;
 
         protected override void OnScreenShow()
         {
-            if (_loadingBar != null)  _loadingBar.value = 0f;
+            if (_loadingBar  != null) _loadingBar.value = 0f;
             if (_percentText != null) _percentText.text = "0%";
+
+            // Start intro animation first; loading kicks in after a short lead-in
+            _animator?.PlayIntro();
             StartCoroutine(AnimateAndAdvance());
         }
 
         private IEnumerator AnimateAndAdvance()
         {
-            float elapsed = 0f;
+            // Brief lead-in while logo fades in (matches animator timing ~0.9s)
+            yield return new WaitForSeconds(0.9f);
 
+            _animator?.StartLoadingGlow();
+
+            float elapsed = 0f;
             while (elapsed < _displaySeconds)
             {
-                elapsed += Time.deltaTime;
-                float progress = Mathf.Clamp01(elapsed / _displaySeconds);
+                elapsed  += Time.deltaTime;
+                float pct = Mathf.Clamp01(elapsed / _displaySeconds);
 
-                if (_loadingBar  != null) _loadingBar.value = progress;
-                if (_percentText != null) _percentText.text = $"{Mathf.RoundToInt(progress * 100f)}%";
+                if (_loadingBar  != null) _loadingBar.value = pct;
+                if (_percentText != null) _percentText.text = $"{Mathf.RoundToInt(pct * 100f)}%";
 
                 yield return null;
             }
 
-            // Guarantee bar reaches exactly 100 %
+            // Lock at 100 %
             if (_loadingBar  != null) _loadingBar.value = 1f;
             if (_percentText != null) _percentText.text = "100%";
 
-            yield return new WaitForSeconds(0.15f); // brief pause at 100 %
+            yield return new WaitForSeconds(0.2f);
 
+            // Fade out then navigate
+            if (_animator != null)
+            {
+                _animator.PlayOutro(Navigate);
+            }
+            else
+            {
+                Navigate();
+            }
+        }
+
+        private void Navigate()
+        {
             bool onboardingSeen = PlayerPrefs.GetInt("onboarding_complete", 0) == 1;
             if (_skipOnboarding || onboardingSeen)
                 ScreenNavigator.Instance?.Show(ScreenIds.Home);
