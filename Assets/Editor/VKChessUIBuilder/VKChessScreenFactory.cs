@@ -9,12 +9,14 @@ namespace VKing.Editor.UIBuilder
 {
     /// <summary>
     /// Builds each of the 29 screen panels inside the provided parent transform.
-    /// Each method creates the visual hierarchy and attaches the matching UIScreen script.
+    /// Reference resolution: 1080 × 1920 (Portrait).
+    /// Y=0 is screen centre. Positive Y = up. Header sits at top (~y=+860), bottom nav at y=-930.
     /// </summary>
     public static class ScreenFactory
     {
-        const float W = Theme.RefW;
-        const float H = Theme.RefH;
+        const float W  = Theme.RefW;   // 1080
+        const float H  = Theme.RefH;   // 1920
+        const float HH = H * 0.5f;     // 960  — half-height for placement helpers
 
         // ── Helper: attach screen component and stretch to fill parent ────────
 
@@ -53,22 +55,26 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<SplashScreen>("SplashScreen", parent, ScreenIds.Splash);
             var t = s.transform;
 
-            UIComponents.CenteredText("Title", t, "♛ VKing", 72, Theme.Gold, bold: true);
-            UIComponents.CenteredText("Tagline", t, "Rule Every Move.", Theme.FontBody, Theme.TextSecondary);
+            var title = UIComponents.CenteredText("Title", t, "♛ VKing", 80, Theme.Gold, bold: true);
+            title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 160);
 
-            var bar = UIComponents.Rect("LoadingBarBg", t, 480, 6, Theme.BgElevated);
-            bar.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -300);
-            var fill = UIComponents.Rect("Fill", bar.transform, 240, 6, Theme.Gold);
+            var tagline = UIComponents.CenteredText("Tagline", t, "Rule Every Move.", Theme.FontH2, Theme.TextSecondary);
+            tagline.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 80);
+
+            // Loading bar
+            var bar = UIComponents.Rect("LoadingBarBg", t, 600, 8, Theme.BgElevated);
+            bar.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -60);
+            var fill = UIComponents.Rect("Fill", bar.transform, 300, 8, Theme.Gold);
             fill.GetComponent<RectTransform>().anchorMin = new Vector2(0, 0);
             fill.GetComponent<RectTransform>().anchorMax = new Vector2(0.5f, 1);
             fill.GetComponent<RectTransform>().offsetMin = fill.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
-            // Wire _loadingBar via reflection
             var slider = bar.AddComponent<Slider>();
             slider.direction = Slider.Direction.LeftToRight;
             slider.value = 0.3f;
 
-            UIComponents.CenteredText("Version", t, "v0.1.0", Theme.FontXs, Theme.TextDisabled);
+            var version = UIComponents.CenteredText("Version", t, "v0.1.0", Theme.FontXs, Theme.TextDisabled);
+            version.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -120);
 
             Debug.Log("[UIBuilder] Built: SplashScreen");
         }
@@ -82,34 +88,40 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<OnboardingScreen>(screenId, parent, screenId);
             var t = s.transform;
 
-            UIComponents.CenteredText("Icon", t, icon, 96, Theme.Gold);
-            UIComponents.CenteredText("Title", t, title, Theme.FontTitle, Theme.TextPrimary, bold: true);
-            UIComponents.CenteredText("Body", t, body, Theme.FontBody, Theme.TextSecondary);
+            var ico = UIComponents.CenteredText("Icon", t, icon, 96, Theme.Gold);
+            ico.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 320);
 
-            // Dots
+            var ttl = UIComponents.CenteredText("Title", t, title, Theme.FontTitle, Theme.TextPrimary, bold: true);
+            ttl.GetComponent<RectTransform>().sizeDelta = new Vector2(880, 80);
+            ttl.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 180);
+
+            var bdy = UIComponents.CenteredText("Body", t, body, Theme.FontBody, Theme.TextSecondary);
+            bdy.GetComponent<RectTransform>().sizeDelta = new Vector2(880, 120);
+            bdy.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 60);
+
+            // Progress dots
             var dots = new GameObject("Dots", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             dots.transform.SetParent(t, false);
             var drt = dots.GetComponent<RectTransform>();
-            drt.anchoredPosition = new Vector2(0, -300);
-            drt.sizeDelta = new Vector2(80, 12);
-            dots.GetComponent<HorizontalLayoutGroup>().spacing = 8;
+            drt.anchoredPosition = new Vector2(0, -100);
+            drt.sizeDelta = new Vector2(80, 14);
+            dots.GetComponent<HorizontalLayoutGroup>().spacing = 10;
             dots.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             for (int d = 0; d < 3; d++)
-                UIComponents.Rect($"Dot{d}", dots.transform, 10, 10,
-                    d == (System.Array.IndexOf(new[]{ ScreenIds.Onboarding1, ScreenIds.Onboarding2, ScreenIds.Onboarding3 }, screenId))
+                UIComponents.Rect($"Dot{d}", dots.transform, 12, 12,
+                    d == System.Array.IndexOf(
+                        new[]{ ScreenIds.Onboarding1, ScreenIds.Onboarding2, ScreenIds.Onboarding3 }, screenId)
                     ? Theme.Gold : Theme.Alpha(Theme.Gold, 0.3f));
 
-            // Next / Get Started button
             var nextBtn = UIComponents.PrimaryButton(
                 isFinal ? "GetStartedBtn" : "NextBtn", t,
-                isFinal ? "Get Started →" : "Next →", 280, 56);
-            nextBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -380);
+                isFinal ? "Get Started →" : "Next →", 600, 60);
+            nextBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -260);
 
-            // Skip button
             if (!isFinal)
             {
-                var skipBtn = UIComponents.SecondaryButton("SkipBtn", t, "Skip", 160, 44);
-                skipBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -440);
+                var skipBtn = UIComponents.SecondaryButton("SkipBtn", t, "Skip", 200, 48);
+                skipBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -360);
             }
 
             Debug.Log($"[UIBuilder] Built: {screenId}");
@@ -119,16 +131,13 @@ namespace VKing.Editor.UIBuilder
         {
             BuildOnboardingSlide(parent, ScreenIds.Onboarding1,
                 "Play Chess Your Way",
-                "Offline, Online, or with Friends anytime.",
-                "♟", false);
+                "Offline, Online, or with Friends anytime.", "♟", false);
             BuildOnboardingSlide(parent, ScreenIds.Onboarding2,
                 "Compete & Rank Up",
-                "Climb the leaderboards and prove your skills.",
-                "🏆", false);
+                "Climb the leaderboards and prove your skills.", "🏆", false);
             BuildOnboardingSlide(parent, ScreenIds.Onboarding3,
                 "Earn Rewards",
-                "Climb the leaderboards and earn exclusive items.",
-                "🎁", true);
+                "Complete daily challenges and earn exclusive items.", "🎁", true);
         }
 
         // ══════════════════════════════════════════════════════════════════════
@@ -139,43 +148,44 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<HomeScreen>("HomeScreen", parent, ScreenIds.Home);
             var t = s.transform;
 
-            // Top bar
-            var topBar = UIComponents.Rect("TopBar", t, W, 80, Theme.BgElevated);
-            topBar.GetComponent<RectTransform>().anchorMin = new Vector2(0,1);
-            topBar.GetComponent<RectTransform>().anchorMax = new Vector2(1,1);
-            topBar.GetComponent<RectTransform>().pivot     = new Vector2(0.5f,1);
-            topBar.GetComponent<RectTransform>().sizeDelta = new Vector2(0,80);
-            topBar.GetComponent<RectTransform>().offsetMin = new Vector2(0, topBar.GetComponent<RectTransform>().offsetMin.y);
-            topBar.GetComponent<RectTransform>().offsetMax = new Vector2(0, topBar.GetComponent<RectTransform>().offsetMax.y);
-            UIComponents.Text("AppTitle","TopBar".Length>0?topBar.transform:t, "♛ VKing", Theme.FontH2, Theme.Gold,
-                TextAlignmentOptions.Left, 300, 80, bold: true);
-            UIComponents.CoinBadge(topBar.transform, "🪙 1,250");
+            // Top bar — anchored to top
+            var topBar = UIComponents.StretchRect("TopBar", t, Theme.BgElevated, 0, 0, 0, 0);
+            var tbrt = topBar.GetComponent<RectTransform>();
+            tbrt.anchorMin = new Vector2(0, 1); tbrt.anchorMax = new Vector2(1, 1);
+            tbrt.pivot = new Vector2(0.5f, 1);
+            tbrt.sizeDelta = new Vector2(0, 90);
+            tbrt.offsetMin = new Vector2(0, tbrt.offsetMin.y);
+            tbrt.offsetMax = new Vector2(0, tbrt.offsetMax.y);
+            UIComponents.Text("AppTitle", topBar.transform, "♛ VKing", Theme.FontH2, Theme.Gold,
+                TextAlignmentOptions.Left, 400, 90, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(80, 0);
+            UIComponents.CoinBadge(topBar.transform, "🪙 1,250")
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-100, 0);
 
             // Daily reward banner
-            var banner = UIComponents.Rect("DailyRewardBanner", t, 800, 72, Theme.Alpha(Theme.Gold, 0.12f));
-            banner.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 320);
+            var banner = UIComponents.Rect("DailyRewardBanner", t, 960, 80, Theme.Alpha(Theme.Gold, 0.12f));
+            banner.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 700);
             UIComponents.CenteredText("BannerText", banner.transform,
                 "🎁  Daily reward available! Tap to claim.", Theme.FontSm, Theme.Gold);
             banner.AddComponent<Button>();
 
             // Main play button
-            var playBtn = UIComponents.PrimaryButton("PlayChessBtn", t, "▶  Play Chess", 360, 72);
-            playBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 180);
+            var playBtn = UIComponents.PrimaryButton("PlayChessBtn", t, "▶  Play Chess", 800, 80);
+            playBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 540);
 
-            // Mode cards row
-            string[] modes = { "Offline", "Online", "Scheduled" };
+            // Mode cards — stacked vertically for portrait
+            string[] modes = { "⚡ Offline", "🌐 Online", "📅 Scheduled" };
             for (int i = 0; i < modes.Length; i++)
             {
-                var c = UIComponents.Card($"Card_{modes[i]}", t, 280, 140);
-                c.GetComponent<RectTransform>().anchoredPosition =
-                    new Vector2(-320 + i * 320, 0);
+                var c = UIComponents.Card($"Card_{modes[i]}", t, 900, 120);
+                c.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 340 - i * 150);
                 UIComponents.CenteredText("ModeLabel", c.transform, modes[i], Theme.FontBody, Theme.TextPrimary);
                 c.AddComponent<Button>();
             }
 
             // Bottom nav
             UIComponents.BottomNavBar(t,
-                new[]{ "🏠 Home", "👥 Friends", "🎁 Rewards", "🛒 Shop", "👤 Profile" },
+                new[]{ "🏠", "👥", "🎁", "🛒", "👤" },
                 new[]{ ScreenIds.Home, ScreenIds.Friends, ScreenIds.DailyRewards,
                        ScreenIds.BoardShop, ScreenIds.Profile });
 
@@ -192,12 +202,10 @@ namespace VKing.Editor.UIBuilder
             UIComponents.Header("Play Chess", t);
 
             string[] labels = { "⚡ Quick Match", "🤖 vs AI", "🏠 Create Room", "🔑 Join Room", "📅 Scheduled" };
-            string[] ids    = { ScreenIds.Matchmaking, ScreenIds.Difficulty, ScreenIds.PlayModes,
-                                ScreenIds.PlayModes, ScreenIds.ScheduledPlay };
             for (int i = 0; i < labels.Length; i++)
             {
-                var btn = UIComponents.PrimaryButton($"ModeBtn{i}", t, labels[i], 480, 64);
-                btn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 240 - i * 88);
+                var btn = UIComponents.PrimaryButton($"ModeBtn{i}", t, labels[i], 800, 72);
+                btn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 400 - i * 110);
             }
             Debug.Log("[UIBuilder] Built: PlayModesScreen");
         }
@@ -211,19 +219,22 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Choose Difficulty", t);
 
-            var diff = new[]{("🟢 Easy","Beginner"),("🟡 Medium","Casual"),
-                              ("🟠 Advanced","Advanced"),("🔴 Hard","Expert"),("⚫ Master","Master")};
+            var diff = new[]{
+                ("🟢 Easy","Beginner"), ("🟡 Medium","Casual"),
+                ("🟠 Advanced","Advanced"), ("🔴 Hard","Expert"), ("⚫ Master","Master")
+            };
             for (int i = 0; i < diff.Length; i++)
             {
-                var c = UIComponents.Card($"Diff_{diff[i].Item2}", t, 700, 80);
-                c.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 240 - i * 100);
-                UIComponents.Text("DiffLabel", c.transform, $"{diff[i].Item1}  {diff[i].Item2}",
-                    Theme.FontBody, Theme.TextPrimary, TextAlignmentOptions.Left, 500, 80);
+                var c = UIComponents.Card($"Diff_{diff[i].Item2}", t, 900, 90);
+                c.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 400 - i * 120);
+                UIComponents.Text("DiffLabel", c.transform,
+                    $"{diff[i].Item1}  {diff[i].Item2}",
+                    Theme.FontBody, Theme.TextPrimary, TextAlignmentOptions.Left, 700, 90);
                 c.AddComponent<Button>();
             }
 
-            var startBtn = UIComponents.PrimaryButton("StartBtn", t, "▶  Start Game", 400, 60);
-            startBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -330);
+            var startBtn = UIComponents.PrimaryButton("StartBtn", t, "▶  Start Game", 800, 68);
+            startBtn.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -380);
             Debug.Log("[UIBuilder] Built: DifficultyScreen");
         }
 
@@ -236,8 +247,8 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Finding Opponent", t);
             UIComponents.LoadingSpinner("Searching for a suitable player...", t);
-            UIComponents.SecondaryButton("CancelBtn", t, "Cancel", 240, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -300);
+            UIComponents.SecondaryButton("CancelBtn", t, "Cancel", 400, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -400);
             Debug.Log("[UIBuilder] Built: MatchmakingScreen");
         }
 
@@ -249,25 +260,30 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<GameResultScreen>("GameResultScreen", parent, ScreenIds.GameResult);
             var t = s.transform;
 
-            UIComponents.CenteredText("ResultIcon", t, "🏆", 96, Theme.Gold);
-            UIComponents.CenteredText("ResultHeading", t, "You Won!", Theme.FontTitle, Theme.Gold, bold: true);
-            UIComponents.CenteredText("ResultSub", t, "Checkmate in 24 moves", Theme.FontBody, Theme.TextSecondary);
+            var ico = UIComponents.CenteredText("ResultIcon", t, "🏆", 100, Theme.Gold);
+            ico.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 500);
 
-            var coinCard = UIComponents.Card("CoinCard", t, 500, 90);
-            coinCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 80);
+            var heading = UIComponents.CenteredText("ResultHeading", t, "You Won!", Theme.FontTitle, Theme.Gold, bold: true);
+            heading.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 360);
+
+            var sub = UIComponents.CenteredText("ResultSub", t, "Checkmate in 24 moves", Theme.FontBody, Theme.TextSecondary);
+            sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 280);
+
+            var coinCard = UIComponents.Card("CoinCard", t, 800, 100);
+            coinCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 120);
             UIComponents.CenteredText("CoinText", coinCard.transform,
                 "🪙 +10 Coins Earned", Theme.FontBody, Theme.Gold);
 
-            var adCard = UIComponents.Card("AdCard", t, 500, 90);
-            adCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -30);
+            var adCard = UIComponents.Card("AdCard", t, 800, 100);
+            adCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -20);
             UIComponents.CenteredText("AdText", adCard.transform,
                 "▶  Watch Ad  →  +40 🪙  (Optional)", Theme.FontSm, Theme.TextSecondary);
             adCard.AddComponent<Button>();
 
-            UIComponents.PrimaryButton("RematchBtn", t, "🔁 Rematch", 220, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-130, -180);
-            UIComponents.SecondaryButton("HomeBtn", t, "🏠 Menu", 220, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(130, -180);
+            UIComponents.PrimaryButton("RematchBtn", t, "🔁 Rematch", 380, 64)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -200);
+            UIComponents.SecondaryButton("HomeBtn", t, "🏠 Menu", 380, 64)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -300);
             Debug.Log("[UIBuilder] Built: GameResultScreen");
         }
 
@@ -279,16 +295,20 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<PauseMenuScreen>("PauseMenuScreen", parent, ScreenIds.PauseMenu);
             var t = s.transform;
 
-            var card = UIComponents.Card("PauseCard", t, 480, 520);
-            UIComponents.CenteredText("Title", card.transform, "Game Paused", Theme.FontH2, Theme.TextPrimary, bold: true);
+            var card = UIComponents.Card("PauseCard", t, 900, 680);
+            var ttl = UIComponents.CenteredText("Title", card.transform,
+                "Game Paused", Theme.FontH2, Theme.TextPrimary, bold: true);
+            ttl.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 260);
 
-            var btns = new[]{ ("▶  Resume","Resume"), ("↺  Restart","Restart"),
-                               ("⚙  Game Settings","Settings"), ("↩  Replay","Replay"),
-                               ("🏳  Surrender","Surrender"), ("🏠  Exit to Home","Exit") };
+            var btns = new[]{
+                ("▶  Resume","Resume"), ("↺  Restart","Restart"),
+                ("⚙  Game Settings","Settings"), ("↩  Replay","Replay"),
+                ("🏳  Surrender","Surrender"), ("🏠  Exit to Home","Exit")
+            };
             for (int i = 0; i < btns.Length; i++)
             {
-                var b = UIComponents.SecondaryButton($"Btn_{btns[i].Item2}", card.transform, btns[i].Item1, 400, 52);
-                b.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 160 - i * 68);
+                var b = UIComponents.SecondaryButton($"Btn_{btns[i].Item2}", card.transform, btns[i].Item1, 760, 60);
+                b.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 160 - i * 80);
             }
             Debug.Log("[UIBuilder] Built: PauseMenuScreen");
         }
@@ -302,22 +322,24 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Game Replay", t);
 
-            var boardPlaceholder = UIComponents.Rect("BoardPlaceholder", t, 600, 600, Theme.BgCard);
-            boardPlaceholder.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 60);
+            // Square board placeholder — fits portrait width
+            var boardPlaceholder = UIComponents.Rect("BoardPlaceholder", t, 960, 960, Theme.BgCard);
+            boardPlaceholder.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 180);
             UIComponents.CenteredText("BoardLabel", boardPlaceholder.transform,
                 "♛ Chess Board\n(Gameplay View)", Theme.FontBody, Theme.TextDisabled);
 
-            UIComponents.CenteredText("MoveCounter", t, "Move 1 / 24", Theme.FontSm, Theme.TextSecondary);
+            var moveCounter = UIComponents.CenteredText("MoveCounter", t, "Move 1 / 24", Theme.FontSm, Theme.TextSecondary);
+            moveCounter.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -340);
 
             var ctrlRow = new GameObject("Controls", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             ctrlRow.transform.SetParent(t, false);
-            ctrlRow.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -350);
-            ctrlRow.GetComponent<RectTransform>().sizeDelta = new Vector2(600, 60);
-            ctrlRow.GetComponent<HorizontalLayoutGroup>().spacing = 16;
+            ctrlRow.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -440);
+            ctrlRow.GetComponent<RectTransform>().sizeDelta = new Vector2(800, 68);
+            ctrlRow.GetComponent<HorizontalLayoutGroup>().spacing = 20;
             ctrlRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
 
             foreach (var lbl in new[]{ "|◀", "◀", "▶", "▶|" })
-                UIComponents.SecondaryButton($"Ctrl_{lbl}", ctrlRow.transform, lbl, 100, 52);
+                UIComponents.SecondaryButton($"Ctrl_{lbl}", ctrlRow.transform, lbl, 160, 60);
 
             Debug.Log("[UIBuilder] Built: ReplayScreen");
         }
@@ -331,15 +353,16 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Game History", t);
 
-            var (_, content) = UIComponents.ScrollList("HistoryList", t, 0, 0, 80, 0);
-            for (int i = 0; i < 3; i++)
+            var (_, content) = UIComponents.ScrollList("HistoryList", t, 0, 0, 90, 0);
+            for (int i = 0; i < 5; i++)
             {
                 var row = UIComponents.Card($"HistoryRow{i}", content, W - 32, 100);
                 UIComponents.Text($"RowText{i}", row.transform,
-                    $"Win vs Opponent  |  24 moves  |  2h ago", Theme.FontSm,
-                    i == 0 ? Theme.Success : Theme.Error, TextAlignmentOptions.Left, 600, 100);
-                UIComponents.SecondaryButton($"ReplayBtn{i}", row.transform, "Replay", 140, 44)
-                    .GetComponent<RectTransform>().anchorMin = new Vector2(1,0.5f);
+                    $"Win vs Opponent  |  24 moves  |  2h ago",
+                    Theme.FontSm, i == 0 ? Theme.Success : Theme.Error,
+                    TextAlignmentOptions.Left, 700, 100);
+                UIComponents.SecondaryButton($"ReplayBtn{i}", row.transform, "Replay", 160, 48)
+                    .GetComponent<RectTransform>().anchorMin = new Vector2(1, 0.5f);
             }
             Debug.Log("[UIBuilder] Built: GameHistoryScreen");
         }
@@ -353,25 +376,31 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("My Profile", t);
 
-            var card = UIComponents.Card("ProfileCard", t, 700, 240);
-            card.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 240);
-            UIComponents.Rect("AvatarCircle", card.transform, 100, 100, Theme.Gold);
-            UIComponents.CenteredText("Username", card.transform, "Player", Theme.FontH2, Theme.TextPrimary, bold: true);
-            UIComponents.CenteredText("Level", card.transform, "Level 1  •  Rating: 1200", Theme.FontSm, Theme.TextSecondary);
+            var card = UIComponents.Card("ProfileCard", t, 900, 260);
+            card.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 540);
+            UIComponents.Rect("AvatarCircle", card.transform, 110, 110, Theme.Gold);
+            UIComponents.CenteredText("Username", card.transform, "Player", Theme.FontH2, Theme.TextPrimary, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -40);
+            UIComponents.CenteredText("Level", card.transform, "Level 1  •  Rating: 1200", Theme.FontSm, Theme.TextSecondary)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -90);
 
+            // Stat cards — 3 across
             var stats = new[]{ ("Wins","0"), ("Losses","0"), ("Draws","0") };
             for (int i = 0; i < stats.Length; i++)
             {
-                var sc = UIComponents.Card($"Stat{i}", t, 220, 100);
-                sc.GetComponent<RectTransform>().anchoredPosition = new Vector2(-240+i*240, 60);
-                UIComponents.CenteredText($"StatVal{i}", sc.transform, stats[i].Item2, 36, Theme.Gold, bold: true);
-                UIComponents.CenteredText($"StatLbl{i}", sc.transform, stats[i].Item1, Theme.FontXs, Theme.TextSecondary);
+                var sc = UIComponents.Card($"Stat{i}", t, 290, 120);
+                sc.GetComponent<RectTransform>().anchoredPosition =
+                    new Vector2(-290 + i * 290, 220);
+                UIComponents.CenteredText($"StatVal{i}", sc.transform, stats[i].Item2, 36, Theme.Gold, bold: true)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 20);
+                UIComponents.CenteredText($"StatLbl{i}", sc.transform, stats[i].Item1, Theme.FontXs, Theme.TextSecondary)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -20);
             }
 
-            UIComponents.PrimaryButton("EditBtn", t, "Edit Profile", 280, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-160, -100);
-            UIComponents.SecondaryButton("AchievementsBtn", t, "Achievements", 280, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(160, -100);
+            UIComponents.PrimaryButton("EditBtn", t, "Edit Profile", 420, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 60);
+            UIComponents.SecondaryButton("AchievementsBtn", t, "Achievements", 420, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -40);
             Debug.Log("[UIBuilder] Built: PlayerProfileScreen");
         }
 
@@ -383,11 +412,13 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<FriendsScreen>("FriendsScreen", parent, ScreenIds.Friends);
             var t = s.transform;
             UIComponents.Header("Friends & Invite", t);
-            UIComponents.TabBar("FriendsTabs", t, new[]{ "My Friends (12)", "Requests (2)" }, 700, 48);
-            UIComponents.InputField("SearchField", t, "Search by username...", 700, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 320);
-            UIComponents.PrimaryButton("AddFriendBtn", t, "Add Friend", 240, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 240);
+
+            UIComponents.InputField("SearchField", t, "Search by username...", 900, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 680);
+            UIComponents.PrimaryButton("AddFriendBtn", t, "Add Friend", 400, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 580);
+            UIComponents.TabBar("FriendsTabs", t, new[]{ "My Friends (12)", "Requests (2)" }, 900, 52)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 490);
             UIComponents.EmptyState("No friends yet. Search above to add someone.", t);
             Debug.Log("[UIBuilder] Built: FriendsScreen");
         }
@@ -400,15 +431,16 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<LeaderboardScreen>("LeaderboardScreen", parent, ScreenIds.Leaderboard);
             var t = s.transform;
             UIComponents.Header("Leaderboard", t);
-            UIComponents.TabBar("LeaderboardTabs", t, new[]{ "Global", "Regional" }, 500, 48);
+            UIComponents.TabBar("LeaderboardTabs", t, new[]{ "Global", "Regional" }, 700, 52)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 740);
 
-            var (_, content) = UIComponents.ScrollList("PlayerList", t, 0, 0, 140, 0);
-            for (int i = 0; i < 5; i++)
+            var (_, content) = UIComponents.ScrollList("PlayerList", t, 0, 0, 170, 0);
+            for (int i = 0; i < 8; i++)
             {
-                var row = UIComponents.Card($"PlayerRow{i}", content, W - 32, 80);
+                var row = UIComponents.Card($"PlayerRow{i}", content, W - 32, 90);
                 UIComponents.Text($"Rank{i}", row.transform,
-                    $"#{i+1}  Rahul M.  •  1980 ELO", Theme.FontSm,
-                    i == 0 ? Theme.Gold : Theme.TextPrimary, TextAlignmentOptions.Left, 700, 80);
+                    $"#{i+1}  Rahul M.  •  {1980 - i * 30} ELO", Theme.FontSm,
+                    i == 0 ? Theme.Gold : Theme.TextPrimary, TextAlignmentOptions.Left, 900, 90);
             }
             Debug.Log("[UIBuilder] Built: LeaderboardScreen");
         }
@@ -422,27 +454,33 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Daily Rewards", t);
 
-            UIComponents.CenteredText("StreakTitle", t, "Day 3 Streak 🔥🔥🔥", Theme.FontH2, Theme.Gold, bold: true);
+            var streak = UIComponents.CenteredText("StreakTitle", t, "Day 3 Streak 🔥🔥🔥", Theme.FontH2, Theme.Gold, bold: true);
+            streak.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 680);
 
-            var freeCard = UIComponents.Card("FreeCard", t, 700, 120);
-            freeCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 180);
-            UIComponents.CenteredText("FreeTitle", freeCard.transform, "🪙 Free: +25 Coins", Theme.FontBody, Theme.Success, bold: true);
-            UIComponents.PrimaryButton("ClaimFreeBtn", freeCard.transform, "Claim Now", 300, 48);
+            var freeCard = UIComponents.Card("FreeCard", t, 900, 140);
+            freeCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 460);
+            UIComponents.CenteredText("FreeTitle", freeCard.transform, "🪙 Free: +25 Coins", Theme.FontBody, Theme.Success, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
+            UIComponents.PrimaryButton("ClaimFreeBtn", freeCard.transform, "Claim Now", 500, 52)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -30);
 
-            var adCard = UIComponents.Card("AdCard", t, 700, 120);
-            adCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
-            UIComponents.CenteredText("AdTitle", adCard.transform, "▶  Watch Ad: +100 Coins", Theme.FontBody, Theme.Gold, bold: true);
-            UIComponents.SecondaryButton("WatchAdBtn", adCard.transform, "Watch Ad", 300, 48);
+            var adCard = UIComponents.Card("AdCard", t, 900, 140);
+            adCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 280);
+            UIComponents.CenteredText("AdTitle", adCard.transform, "▶  Watch Ad: +100 Coins", Theme.FontBody, Theme.Gold, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
+            UIComponents.SecondaryButton("WatchAdBtn", adCard.transform, "Watch Ad", 500, 52)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -30);
 
-            // Streak dots
+            // 7-day streak dots
             var dotsRow = new GameObject("StreakDots", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             dotsRow.transform.SetParent(t, false);
-            dotsRow.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -120);
-            dotsRow.GetComponent<RectTransform>().sizeDelta = new Vector2(500, 50);
-            dotsRow.GetComponent<HorizontalLayoutGroup>().spacing = 8;
+            dotsRow.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 80);
+            dotsRow.GetComponent<RectTransform>().sizeDelta = new Vector2(700, 60);
+            dotsRow.GetComponent<HorizontalLayoutGroup>().spacing = 12;
             dotsRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             for (int d = 0; d < 7; d++)
-                UIComponents.Rect($"Dot{d}", dotsRow.transform, 50, 50, d < 3 ? Theme.Gold : Theme.Alpha(Theme.Gold, 0.25f));
+                UIComponents.Rect($"Dot{d}", dotsRow.transform, 60, 60,
+                    d < 3 ? Theme.Gold : Theme.Alpha(Theme.Gold, 0.25f));
 
             Debug.Log("[UIBuilder] Built: DailyRewardsScreen");
         }
@@ -456,16 +494,22 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Coins & Rewards", t);
 
-            var balCard = UIComponents.Card("BalanceCard", t, 500, 120);
-            balCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 320);
-            UIComponents.CenteredText("Balance", balCard.transform, "🪙 12,540", 48, Theme.Gold, bold: true);
-            UIComponents.CenteredText("BalSub", balCard.transform, "Your Coins", Theme.FontSm, Theme.TextSecondary);
+            var balCard = UIComponents.Card("BalanceCard", t, 700, 140);
+            balCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 650);
+            UIComponents.CenteredText("Balance", balCard.transform, "🪙 12,540", 52, Theme.Gold, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 25);
+            UIComponents.CenteredText("BalSub", balCard.transform, "Your Coins", Theme.FontSm, Theme.TextSecondary)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -30);
 
-            var actions = new[]{ ("Watch Ad: +50 🪙", true), ("Daily Reward", false), ("Invite Friends: +1000 🪙", false) };
+            var actions = new[]{
+                ("Watch Ad: +50 🪙", true),
+                ("Daily Reward", false),
+                ("Invite Friends: +1000 🪙", false)
+            };
             for (int i = 0; i < actions.Length; i++)
             {
-                var c = UIComponents.Card($"Action{i}", t, 700, 80);
-                c.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 140 - i * 100);
+                var c = UIComponents.Card($"Action{i}", t, 900, 90);
+                c.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 400 - i * 120);
                 UIComponents.CenteredText($"AText{i}", c.transform, actions[i].Item1, Theme.FontBody,
                     actions[i].Item2 ? Theme.Gold : Theme.TextPrimary);
                 c.AddComponent<Button>();
@@ -481,21 +525,28 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<BoardShopScreen>("BoardShopScreen", parent, ScreenIds.BoardShop);
             var t = s.transform;
             UIComponents.Header("Board & Theme Shop", t);
-            UIComponents.TabBar("ShopTabs", t, new[]{ "Boards", "Pieces" }, 500, 48);
+            UIComponents.TabBar("ShopTabs", t, new[]{ "Boards", "Pieces" }, 700, 52)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 730);
             UIComponents.CoinBadge(t, "🪙 1,250")
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(700, 440);
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(360, 800);
 
-            var themes = new[]{ ("Classic Wood","Owned","#4CAF78"), ("Royal Gold","▶ Ad Trial","#E5B85C"),
-                                 ("Crystal Ice","▶ Ad Trial","#4A90D9"), ("Dark Fantasy","▶ Ad Trial","#A855F7") };
+            // 2-column grid for portrait
+            var themes = new[]{
+                ("Classic Wood","Owned","#4CAF78"), ("Royal Gold","▶ Ad Trial","#E5B85C"),
+                ("Crystal Ice","▶ Ad Trial","#4A90D9"), ("Dark Fantasy","▶ Ad Trial","#A855F7")
+            };
             for (int i = 0; i < themes.Length; i++)
             {
                 int row = i / 2, col = i % 2;
-                var c = UIComponents.Card($"Theme_{themes[i].Item1}", t, 380, 200);
+                var c = UIComponents.Card($"Theme_{themes[i].Item1}", t, 460, 220);
                 c.GetComponent<RectTransform>().anchoredPosition =
-                    new Vector2(-210 + col * 420, 180 - row * 230);
-                UIComponents.CenteredText($"ThemeName{i}", c.transform, themes[i].Item1, Theme.FontSm, Theme.TextPrimary, bold: true);
-                UIComponents.CenteredText($"ThemeStatus{i}", c.transform, themes[i].Item2, Theme.FontXs,
-                    Theme.Hex(themes[i].Item3));
+                    new Vector2(-250 + col * 500, 440 - row * 260);
+                UIComponents.CenteredText($"ThemeName{i}", c.transform, themes[i].Item1,
+                    Theme.FontSm, Theme.TextPrimary, bold: true)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
+                UIComponents.CenteredText($"ThemeStatus{i}", c.transform, themes[i].Item2,
+                    Theme.FontXs, Theme.Hex(themes[i].Item3))
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -30);
                 c.AddComponent<Button>();
             }
             Debug.Log("[UIBuilder] Built: BoardShopScreen");
@@ -509,17 +560,21 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<PieceThemeScreen>("PieceThemeScreen", parent, ScreenIds.PieceTheme);
             var t = s.transform;
             UIComponents.Header("Piece Themes", t);
-            UIComponents.TabBar("PieceTabs", t, new[]{ "Boards", "Pieces" }, 500, 48);
+            UIComponents.TabBar("PieceTabs", t, new[]{ "Boards", "Pieces" }, 700, 52)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 730);
 
             var pieces = new[]{ "Classic", "Marble", "Royal", "Steel" };
             for (int i = 0; i < pieces.Length; i++)
             {
                 int row = i / 2, col = i % 2;
-                var c = UIComponents.Card($"Piece_{pieces[i]}", t, 380, 200);
+                var c = UIComponents.Card($"Piece_{pieces[i]}", t, 460, 220);
                 c.GetComponent<RectTransform>().anchoredPosition =
-                    new Vector2(-210 + col * 420, 180 - row * 230);
-                UIComponents.CenteredText($"♛", t, "♛", 48, Theme.Gold);
-                UIComponents.CenteredText($"PieceName{i}", c.transform, pieces[i], Theme.FontSm, Theme.TextPrimary, bold: true);
+                    new Vector2(-250 + col * 500, 440 - row * 260);
+                UIComponents.CenteredText($"PieceIcon{i}", c.transform, "♛", 48, Theme.Gold)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
+                UIComponents.CenteredText($"PieceName{i}", c.transform, pieces[i],
+                    Theme.FontSm, Theme.TextPrimary, bold: true)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -30);
                 c.AddComponent<Button>();
             }
             Debug.Log("[UIBuilder] Built: PieceThemeScreen");
@@ -534,20 +589,20 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Settings", t);
 
-            var (_, content) = UIComponents.ScrollList("SettingsList", t, 0, 0, 80, 0);
-            UIComponents.SettingsRow("Sound & Music", content, withToggle: true);
-            UIComponents.SettingsRow("Vibration", content, withToggle: true);
-            UIComponents.SettingsRow("Graphics Quality", content, withChevron: true);
-            UIComponents.SettingsRow("Controls & Touch", content, withChevron: true);
-            UIComponents.SettingsRow("Language", content, withChevron: true);
-            UIComponents.SettingsRow("Notifications", content, withToggle: true);
+            var (_, content) = UIComponents.ScrollList("SettingsList", t, 0, 0, 90, 0);
+            UIComponents.SettingsRow("Sound & Music",     content, withToggle: true);
+            UIComponents.SettingsRow("Vibration",         content, withToggle: true);
+            UIComponents.SettingsRow("Graphics Quality",  content, withChevron: true);
+            UIComponents.SettingsRow("Controls & Touch",  content, withChevron: true);
+            UIComponents.SettingsRow("Language",          content, withChevron: true);
+            UIComponents.SettingsRow("Notifications",     content, withToggle: true);
             UIComponents.Divider(content);
-            UIComponents.SettingsRow("Privacy Policy", content);
-            UIComponents.SettingsRow("Help & Support", content);
-            UIComponents.SettingsRow("Delete Account", content);
+            UIComponents.SettingsRow("Privacy Policy",    content);
+            UIComponents.SettingsRow("Help & Support",    content);
+            UIComponents.SettingsRow("Delete Account",    content);
 
-            UIComponents.PrimaryButton("SaveBtn", t, "Save Settings", 320, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -440);
+            UIComponents.PrimaryButton("SaveBtn", t, "Save Settings", 600, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -840);
             Debug.Log("[UIBuilder] Built: SettingsScreen");
         }
 
@@ -559,15 +614,20 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<AchievementsScreen>("AchievementsScreen", parent, ScreenIds.Achievements);
             var t = s.transform;
             UIComponents.Header("Achievements", t);
-            UIComponents.CenteredText("UnlockedCount", t, "0 / 36 Unlocked", Theme.FontBody, Theme.TextSecondary);
 
-            var (_, content) = UIComponents.ScrollList("AchievementsList", t, 0, 0, 160, 0);
-            string[] names = { "First Win", "Win Streak", "Online Champion", "Rank Up" };
+            var count = UIComponents.CenteredText("UnlockedCount", t, "0 / 36 Unlocked",
+                Theme.FontBody, Theme.TextSecondary);
+            count.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 740);
+
+            var (_, content) = UIComponents.ScrollList("AchievementsList", t, 0, 0, 170, 0);
+            string[] names = { "First Win", "Win Streak", "Online Champion", "Rank Up",
+                                "Scholar's Hunter", "Endgame Expert" };
             for (int i = 0; i < names.Length; i++)
             {
-                var row = UIComponents.Card($"Ach{i}", content, W - 32, 100);
-                UIComponents.Text($"AchLabel{i}", row.transform, $"🏆  {names[i]}  —  Win your first match",
-                    Theme.FontSm, Theme.TextPrimary, TextAlignmentOptions.Left, 800, 100);
+                var row = UIComponents.Card($"Ach{i}", content, W - 32, 110);
+                UIComponents.Text($"AchLabel{i}", row.transform,
+                    $"🏆  {names[i]}  —  Win your first match",
+                    Theme.FontSm, Theme.TextPrimary, TextAlignmentOptions.Left, 900, 110);
             }
             Debug.Log("[UIBuilder] Built: AchievementsScreen");
         }
@@ -581,16 +641,20 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Schedule a Match", t);
 
-            UIComponents.Card("DateCard", t, 320, 100)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-180, 180);
-            UIComponents.CenteredText("DateLabel", t, "Fri, Dec 26", Theme.FontH2, Theme.TextPrimary, bold: true);
+            // Date card
+            var dateCard = UIComponents.Card("DateCard", t, 900, 110);
+            dateCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 540);
+            UIComponents.CenteredText("DateLabel", dateCard.transform,
+                "📅  Friday, Dec 26", Theme.FontH2, Theme.TextPrimary, bold: true);
 
-            UIComponents.Card("TimeCard", t, 320, 100)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(180, 180);
-            UIComponents.CenteredText("TimeLabel", t, "08:00 PM", Theme.FontH2, Theme.TextPrimary, bold: true);
+            // Time card
+            var timeCard = UIComponents.Card("TimeCard", t, 900, 110);
+            timeCard.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 400);
+            UIComponents.CenteredText("TimeLabel", timeCard.transform,
+                "🕗  08:00 PM", Theme.FontH2, Theme.TextPrimary, bold: true);
 
-            UIComponents.PrimaryButton("ScheduleBtn", t, "📅  Schedule Match", 400, 60)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -100);
+            UIComponents.PrimaryButton("ScheduleBtn", t, "📅  Schedule Match", 800, 68)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 220);
             Debug.Log("[UIBuilder] Built: ScheduledPlayScreen");
         }
 
@@ -604,18 +668,19 @@ namespace VKing.Editor.UIBuilder
             UIComponents.Header("Notifications", t);
 
             var notifs = new[]{
-                ("Match Invite", "Arjun K. invited you to play"),
+                ("Match Invite",  "Arjun K. invited you to play"),
                 ("Reward Earned", "You received 200 coins"),
-                ("Game Update", "New features are available"),
-                ("Support Update", "Your ticket has been resolved")
+                ("Game Update",   "New features are available"),
+                ("Support Update","Your ticket has been resolved"),
+                ("New Opponent",  "A ranked player is waiting")
             };
-            var (_, content) = UIComponents.ScrollList("NotifList", t, 0, 0, 80, 0);
+            var (_, content) = UIComponents.ScrollList("NotifList", t, 0, 0, 90, 0);
             foreach (var n in notifs)
             {
-                var row = UIComponents.Card($"Notif_{n.Item1}", content, W - 32, 100);
-                UIComponents.Text($"NotifTitle", row.transform,
-                    $"🔔  {n.Item1}\n{n.Item2}", Theme.FontSm, Theme.TextPrimary,
-                    TextAlignmentOptions.Left, 900, 100);
+                var row = UIComponents.Card($"Notif_{n.Item1}", content, W - 32, 110);
+                UIComponents.Text("NotifTitle", row.transform,
+                    $"🔔  {n.Item1}\n{n.Item2}",
+                    Theme.FontSm, Theme.TextPrimary, TextAlignmentOptions.Left, W - 64, 110);
             }
             Debug.Log("[UIBuilder] Built: NotificationsScreen");
         }
@@ -629,11 +694,14 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Help & Support", t);
 
-            UIComponents.CenteredText("CatLabel", t, "Issue Category", Theme.FontSm, Theme.TextSecondary);
-            UIComponents.InputField("DescField", t, "Describe your issue...", 800, 160)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 80);
-            UIComponents.PrimaryButton("SubmitBtn", t, "Submit Ticket", 320, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -100);
+            var catLabel = UIComponents.CenteredText("CatLabel", t, "Issue Category",
+                Theme.FontSm, Theme.TextSecondary);
+            catLabel.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 620);
+
+            UIComponents.InputField("DescField", t, "Describe your issue...", 900, 200)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 400);
+            UIComponents.PrimaryButton("SubmitBtn", t, "Submit Ticket", 600, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 180);
             Debug.Log("[UIBuilder] Built: SupportScreen");
         }
 
@@ -646,16 +714,18 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Privacy Policy", t);
 
-            var (_, content) = UIComponents.ScrollList("PolicyList", t, 0, 0, 80, 0);
-            var sects = new[]{ "1. Information We Collect", "2. How We Use Your Data",
-                                "3. Data Storage & Security", "4. Data Retention",
-                                "5. Your Rights", "6. Contact Us" };
+            var (_, content) = UIComponents.ScrollList("PolicyList", t, 0, 0, 90, 0);
+            var sects = new[]{
+                "1. Information We Collect", "2. How We Use Your Data",
+                "3. Data Storage & Security", "4. Data Retention",
+                "5. Your Rights",             "6. Contact Us"
+            };
             foreach (var sec in sects)
                 UIComponents.Text($"Sec_{sec}", content, sec, Theme.FontSm,
-                    Theme.TextSecondary, TextAlignmentOptions.Left, W - 64, 60);
+                    Theme.TextSecondary, TextAlignmentOptions.Left, W - 64, 70);
 
-            UIComponents.SecondaryButton("OpenWebBtn", t, "Open in Browser", 320, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -440);
+            UIComponents.SecondaryButton("OpenWebBtn", t, "Open in Browser", 600, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -840);
             Debug.Log("[UIBuilder] Built: PrivacyPolicyScreen");
         }
 
@@ -668,19 +738,23 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Delete Account", t);
 
-            UIComponents.CenteredText("WarningIcon", t, "⚠️", 72, Theme.Error);
-            UIComponents.CenteredText("WarningText", t,
-                "Your profile and all game data will be permanently deleted.\nThis action cannot be undone.",
+            UIComponents.CenteredText("WarningIcon", t, "⚠️", 80, Theme.Error)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 400);
+
+            var warning = UIComponents.CenteredText("WarningText", t,
+                "Your profile and all game data will be permanently\ndeleted. This action cannot be undone.",
                 Theme.FontBody, Theme.TextSecondary);
+            warning.GetComponent<RectTransform>().sizeDelta = new Vector2(880, 160);
+            warning.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 220);
 
             var toggle = new GameObject("ConfirmToggle", typeof(RectTransform), typeof(Toggle));
             toggle.transform.SetParent(t, false);
-            toggle.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -120);
+            toggle.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 60);
 
-            UIComponents.DangerButton("DeleteBtn", t, "Request Account Deletion", 400, 56)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -220);
-            UIComponents.SecondaryButton("CancelBtn", t, "Cancel", 240, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -300);
+            UIComponents.DangerButton("DeleteBtn", t, "Request Account Deletion", 700, 64)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -80);
+            UIComponents.SecondaryButton("CancelBtn", t, "Cancel", 400, 56)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -180);
             Debug.Log("[UIBuilder] Built: DeleteAccountScreen");
         }
 
@@ -692,16 +766,22 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<ConnectionErrorScreen>("ConnectionErrorScreen", parent, ScreenIds.ConnectionError);
             var t = s.transform;
 
-            UIComponents.CenteredText("Icon", t, "📡", 96, Theme.TextDisabled);
-            UIComponents.CenteredText("Title", t, "Connection Error", Theme.FontH2, Theme.TextPrimary, bold: true);
-            UIComponents.CenteredText("Body", t,
-                "Unable to connect to the server.\nPlease check your internet connection and try again.",
-                Theme.FontBody, Theme.TextSecondary);
+            UIComponents.CenteredText("Icon", t, "📡", 100, Theme.TextDisabled)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 240);
 
-            UIComponents.PrimaryButton("RetryBtn", t, "Retry", 240, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -180);
-            UIComponents.SecondaryButton("ExitBtn", t, "Exit to Home", 240, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -260);
+            UIComponents.CenteredText("Title", t, "Connection Error", Theme.FontH2, Theme.TextPrimary, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 100);
+
+            var body = UIComponents.CenteredText("Body", t,
+                "Unable to connect to the server.\nCheck your internet connection and try again.",
+                Theme.FontBody, Theme.TextSecondary);
+            body.GetComponent<RectTransform>().sizeDelta = new Vector2(880, 120);
+            body.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -40);
+
+            UIComponents.PrimaryButton("RetryBtn", t, "Retry", 600, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -220);
+            UIComponents.SecondaryButton("ExitBtn", t, "Exit to Home", 600, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -320);
             Debug.Log("[UIBuilder] Built: ConnectionErrorScreen");
         }
 
@@ -713,14 +793,16 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<UpdatePromptScreen>("UpdatePromptScreen", parent, ScreenIds.UpdatePrompt);
             var t = s.transform;
 
-            var card = UIComponents.Card("UpdateCard", t, 600, 400);
+            var card = UIComponents.Card("UpdateCard", t, 900, 480);
             UIComponents.CenteredText("Title", card.transform,
-                "Update Available ⬇️", Theme.FontH2, Theme.TextPrimary, bold: true);
+                "Update Available ⬇️", Theme.FontH2, Theme.TextPrimary, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 160);
             UIComponents.CenteredText("VersionText", card.transform,
-                "A new version of VKing is ready.", Theme.FontBody, Theme.TextSecondary);
-            UIComponents.PrimaryButton("UpdateBtn", card.transform, "Update Now", 320, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -80);
-            UIComponents.SecondaryButton("LaterBtn", card.transform, "Later", 240, 44)
+                "A new version of VKing is ready.", Theme.FontBody, Theme.TextSecondary)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 70);
+            UIComponents.PrimaryButton("UpdateBtn", card.transform, "Update Now", 600, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -60);
+            UIComponents.SecondaryButton("LaterBtn", card.transform, "Later", 400, 52)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -150);
             Debug.Log("[UIBuilder] Built: UpdatePromptScreen");
         }
@@ -733,38 +815,48 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<GameplayHUDScreen>("GameplayHUDScreen", parent, ScreenIds.GameplayHUD);
             var t = s.transform;
 
-            // Opponent info bar (top)
-            var oppBar = UIComponents.Rect("OpponentBar", t, W, 70, Theme.BgElevated);
-            oppBar.GetComponent<RectTransform>().anchorMin = new Vector2(0,1);
-            oppBar.GetComponent<RectTransform>().anchorMax = new Vector2(1,1);
-            oppBar.GetComponent<RectTransform>().pivot = new Vector2(0.5f,1);
-            oppBar.GetComponent<RectTransform>().sizeDelta = new Vector2(0,70);
-            UIComponents.Text("OppName", oppBar.transform, "Opponent", Theme.FontBody, Theme.TextPrimary, TextAlignmentOptions.Left, 400, 70);
-            UIComponents.Text("OppClock", oppBar.transform, "09:58", Theme.FontH2, Theme.Error, TextAlignmentOptions.Right, 200, 70, bold: true);
+            // Opponent info bar — anchored to top
+            var oppBar = UIComponents.Rect("OpponentBar", t, W, 80, Theme.BgElevated);
+            var opprt = oppBar.GetComponent<RectTransform>();
+            opprt.anchorMin = new Vector2(0, 1); opprt.anchorMax = new Vector2(1, 1);
+            opprt.pivot = new Vector2(0.5f, 1);
+            opprt.sizeDelta = new Vector2(0, 80);
+            UIComponents.Text("OppName", oppBar.transform, "Opponent",
+                Theme.FontBody, Theme.TextPrimary, TextAlignmentOptions.Left, 500, 80)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(80, 0);
+            UIComponents.Text("OppClock", oppBar.transform, "09:58",
+                Theme.FontH2, Theme.Error, TextAlignmentOptions.Right, 200, 80, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-20, 0);
 
-            // Board placeholder (center)
-            var board = UIComponents.Rect("BoardArea", t, 800, 800, Theme.BgCard);
+            // Square board — fills portrait width
+            var board = UIComponents.Rect("BoardArea", t, 1040, 1040, Theme.BgCard);
+            board.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 0);
             UIComponents.CenteredText("BoardPlaceholder", board.transform,
                 "♛  Chess Board\n(3D Gameplay Renders Here)", Theme.FontBody, Theme.TextDisabled);
 
-            // Player info bar (bottom)
-            var playerBar = UIComponents.Rect("PlayerBar", t, W, 70, Theme.BgElevated);
-            playerBar.GetComponent<RectTransform>().anchorMin = Vector2.zero;
-            playerBar.GetComponent<RectTransform>().anchorMax = new Vector2(1,0);
-            playerBar.GetComponent<RectTransform>().pivot = new Vector2(0.5f,0);
-            playerBar.GetComponent<RectTransform>().sizeDelta = new Vector2(0,70);
-            UIComponents.Text("PlayerName", playerBar.transform, "You (White)", Theme.FontBody, Theme.TextPrimary, TextAlignmentOptions.Left, 400, 70);
-            UIComponents.Text("PlayerClock", playerBar.transform, "05:00", Theme.FontH2, Theme.Success, TextAlignmentOptions.Right, 200, 70, bold: true);
+            // Player info bar — anchored to bottom
+            var playerBar = UIComponents.Rect("PlayerBar", t, W, 80, Theme.BgElevated);
+            var pbrt = playerBar.GetComponent<RectTransform>();
+            pbrt.anchorMin = Vector2.zero; pbrt.anchorMax = new Vector2(1, 0);
+            pbrt.pivot = new Vector2(0.5f, 0);
+            pbrt.sizeDelta = new Vector2(0, 80);
+            UIComponents.Text("PlayerName", playerBar.transform, "You (White)",
+                Theme.FontBody, Theme.TextPrimary, TextAlignmentOptions.Left, 500, 80)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(80, 0);
+            UIComponents.Text("PlayerClock", playerBar.transform, "05:00",
+                Theme.FontH2, Theme.Success, TextAlignmentOptions.Right, 200, 80, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-20, 0);
 
-            // HUD buttons
+            // HUD action buttons — right side, vertically stacked
             var btns = new[]{ "↩", "🏳", "⚙", "💡" };
             for (int i = 0; i < btns.Length; i++)
             {
-                var b = UIComponents.SecondaryButton($"HUDBtn{i}", t, btns[i], 80, 60);
-                b.GetComponent<RectTransform>().anchorMin = new Vector2(1,0);
-                b.GetComponent<RectTransform>().anchorMax = new Vector2(1,0);
-                b.GetComponent<RectTransform>().pivot = new Vector2(1,0);
-                b.GetComponent<RectTransform>().anchoredPosition = new Vector2(-16, 80 + i * 72);
+                var b = UIComponents.SecondaryButton($"HUDBtn{i}", t, btns[i], 72, 72);
+                b.GetComponent<RectTransform>().anchorMin = new Vector2(1, 0.5f);
+                b.GetComponent<RectTransform>().anchorMax = new Vector2(1, 0.5f);
+                b.GetComponent<RectTransform>().pivot     = new Vector2(1, 0.5f);
+                b.GetComponent<RectTransform>().anchoredPosition =
+                    new Vector2(-12, 120 + i * 90);
             }
 
             Debug.Log("[UIBuilder] Built: GameplayHUDScreen");
@@ -778,13 +870,17 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<VKingModal>("ConfirmModal", parent, ScreenIds.ConfirmModal);
             var t = s.transform;
 
-            var card = UIComponents.Card("ModalCard", t, 640, 360);
-            UIComponents.CenteredText("ModalTitle", card.transform, "Are you sure?", Theme.FontH2, Theme.TextPrimary, bold: true);
-            UIComponents.CenteredText("ModalBody", card.transform, "This action cannot be undone.", Theme.FontBody, Theme.TextSecondary);
-            UIComponents.PrimaryButton("ConfirmBtn", card.transform, "Confirm", 260, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-140, -100);
-            UIComponents.SecondaryButton("CancelBtn", card.transform, "Cancel", 260, 52)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(140, -100);
+            var card = UIComponents.Card("ModalCard", t, 880, 420);
+            UIComponents.CenteredText("ModalTitle", card.transform,
+                "Are you sure?", Theme.FontH2, Theme.TextPrimary, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 120);
+            UIComponents.CenteredText("ModalBody", card.transform,
+                "This action cannot be undone.", Theme.FontBody, Theme.TextSecondary)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 30);
+            UIComponents.PrimaryButton("ConfirmBtn", card.transform, "Confirm", 380, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-210, -100);
+            UIComponents.SecondaryButton("CancelBtn", card.transform, "Cancel", 380, 60)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(210, -100);
             Debug.Log("[UIBuilder] Built: ConfirmModal");
         }
     }

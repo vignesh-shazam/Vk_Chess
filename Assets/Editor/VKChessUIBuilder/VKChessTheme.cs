@@ -48,9 +48,9 @@ namespace VKing.Editor.UIBuilder
         public const float PadMd      = 20f;
         public const float PadSm      = 12f;
 
-        // ── Reference resolution ─────────────────────────────────────────────
-        public const float RefW = 1920f;
-        public const float RefH = 1080f;
+        // ── Reference resolution (Portrait 1080×1920) ────────────────────────
+        public const float RefW = 1080f;
+        public const float RefH = 1920f;
 
         // ── Helpers ──────────────────────────────────────────────────────────
         public static Color Hex(string hex)
