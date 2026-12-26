@@ -165,11 +165,8 @@ namespace VKing.Editor.UIBuilder
 
             var backGO = Rect("BackButton", bar.transform, 48, 48, Color.white);
             ApplySprite(backGO, SpriteGen.CircleDarkGold, Color.white, Image.Type.Simple);
-            var backLbl = Text("Label", backGO.transform, "←", Theme.FontH2,
-                Theme.Gold, TextAlignmentOptions.Center, 48, 48, bold: true);
-            var blrt = backLbl.GetComponent<RectTransform>();
-            blrt.anchorMin = Vector2.zero; blrt.anchorMax = Vector2.one;
-            blrt.offsetMin = blrt.offsetMax = Vector2.zero;
+            var backIcon = Rect("Icon", backGO.transform, 24, 24, Theme.Gold);
+            ApplySprite(backIcon, SpriteGen.IconBack, Theme.Gold, Image.Type.Simple);
             var back = backGO.AddComponent<Button>();
             back.targetGraphic = backGO.GetComponent<Image>();
 
@@ -276,12 +273,16 @@ namespace VKing.Editor.UIBuilder
 
         // ── Coin badge ───────────────────────────────────────────────────────
 
-        public static GameObject CoinBadge(Transform parent, string value = "🪙 12,540")
+        public static GameObject CoinBadge(Transform parent, string value = "12,540")
         {
             var badge = Rect("CoinBadge", parent, 190, 46, Color.white);
             ApplySprite(badge, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
-            Text("CoinText", badge.transform, value, Theme.FontSm,
-                 Theme.Gold, TextAlignmentOptions.Center, 190, 46, bold: true);
+            var icon = Rect("CoinIcon", badge.transform, 24, 24, Theme.Gold);
+            ApplySprite(icon, SpriteGen.IconCoin, Theme.Gold, Image.Type.Simple);
+            icon.GetComponent<RectTransform>().anchoredPosition = new Vector2(-64, 0);
+            var txt = Text("CoinText", badge.transform, value, Theme.FontSm,
+                 Theme.Gold, TextAlignmentOptions.Center, 130, 46, bold: true);
+            txt.GetComponent<RectTransform>().anchoredPosition = new Vector2(14, 0);
             return badge;
         }
 

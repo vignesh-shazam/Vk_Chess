@@ -81,6 +81,16 @@ namespace VKing.Editor.UIBuilder
             return tmp;
         }
 
+        static GameObject MakeIcon(string name, Transform parent, Sprite sprite,
+            float size, Color color, Vector2 pos)
+        {
+            var go = UIComponents.Rect(name, parent, size, size, color);
+            UIComponents.ApplySprite(go, sprite, color, Image.Type.Simple);
+            go.GetComponent<Image>().raycastTarget = false;
+            Place(go, pos);
+            return go;
+        }
+
         static GameObject MakeGlow(string name, Transform parent, float size, Vector2 pos, float alpha = 0.55f)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -96,13 +106,24 @@ namespace VKing.Editor.UIBuilder
         }
 
         static GameObject MakeCircleBadge(string name, Transform parent, float size,
-            string glyph, float glyphSize, Color glyphColor, Vector2 pos, bool goldRing = true)
+            Sprite iconSprite, float glyphSize, Color glyphColor, Vector2 pos, bool goldRing = true)
         {
             var go = UIComponents.Rect(name, parent, size, size, Color.white);
             UIComponents.ApplySprite(go, goldRing ? SpriteGen.CircleDarkGold : SpriteGen.CircleGold,
                 Color.white, Image.Type.Simple);
             Place(go, pos);
-            var txt = UIComponents.Text("Icon", go.transform, glyph, glyphSize, glyphColor,
+            if (iconSprite != null)
+                MakeIcon("Icon", go.transform, iconSprite, glyphSize, glyphColor, Vector2.zero);
+            return go;
+        }
+
+        static GameObject MakeCircleLabel(string name, Transform parent, float size,
+            string label, float fontSize, Color textColor, Vector2 pos)
+        {
+            var go = UIComponents.Rect(name, parent, size, size, Color.white);
+            UIComponents.ApplySprite(go, SpriteGen.CircleDarkGold, Color.white, Image.Type.Simple);
+            Place(go, pos);
+            var txt = UIComponents.Text("Icon", go.transform, label, fontSize, textColor,
                 TextAlignmentOptions.Center, size, size, bold: true);
             Stretch(txt.gameObject);
             return go;
@@ -126,13 +147,13 @@ namespace VKing.Editor.UIBuilder
         }
 
         static void MakeListCard(Transform parent, string name, float w, float h, Vector2 pos,
-            string icon, Color iconColor, string title, string subtitle, string rightText = "›",
+            Sprite icon, Color iconColor, string title, string subtitle, string rightText = ">",
             Color? rightColor = null, bool goldBorder = true)
         {
             var card = UIComponents.Card(name, parent, w, h, goldBorder);
             Place(card, pos);
 
-            var badge = MakeCircleBadge("Badge", card.transform, h - 22, icon, 26, iconColor,
+            MakeCircleBadge("Badge", card.transform, h - 22, icon, (h - 22) * 0.52f, iconColor,
                 new Vector2(-w * 0.5f + h * 0.5f + 6, 0));
 
             float textLeft = h + 20;
@@ -187,9 +208,9 @@ namespace VKing.Editor.UIBuilder
             MakeGlow("Glow", t, 680, new Vector2(0, 20), 0.7f);
 
             // King chess piece (centre, large)
-            MakeGlyph("KingPiece", t, "♚", 230, Theme.Gold, new Vector2(0, -10));
-            MakeGlyph("KnightL", t, "♞", 110, Theme.Alpha(Theme.Gold, 0.35f), new Vector2(-240, -60));
-            MakeGlyph("KnightR", t, "♞", 110, Theme.Alpha(Theme.Gold, 0.35f), new Vector2(240, -60));
+            MakeIcon("KingPiece", t, SpriteGen.IconKing,   210, Theme.Gold, new Vector2(0, -15));
+            MakeIcon("KnightL",   t, SpriteGen.IconKnight, 105, Theme.Alpha(Theme.Gold, 0.35f), new Vector2(-240, -60));
+            MakeIcon("KnightR",   t, SpriteGen.IconKnight, 105, Theme.Alpha(Theme.Gold, 0.35f), new Vector2(240, -60));
 
             var kingGlow = new GameObject("KingGlow", typeof(RectTransform), typeof(Image));
             kingGlow.transform.SetParent(t, false);
@@ -198,11 +219,11 @@ namespace VKing.Editor.UIBuilder
             kingGlow.GetComponent<Image>().sprite = SpriteGen.GlowGold;
             kingGlow.GetComponent<Image>().color  = Theme.Alpha(Theme.Gold, 0.45f);
 
-            // Floating gold particle dots
+            // Floating gold particle dots (CanvasGroup required by SplashScreenAnimator)
             var particles = new RectTransform[10];
             for (int i = 0; i < 10; i++)
             {
-                var p = new GameObject($"Particle_{i}", typeof(RectTransform), typeof(Image));
+                var p = new GameObject($"Particle_{i}", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
                 p.transform.SetParent(t, false);
                 var prt = p.GetComponent<RectTransform>();
                 float sz = Random.Range(4f, 9f);
@@ -219,7 +240,7 @@ namespace VKing.Editor.UIBuilder
             lpRt.sizeDelta = new Vector2(680, 260); lpRt.anchoredPosition = new Vector2(0, 260);
             var logoCG = logoPanel.GetComponent<CanvasGroup>();
 
-            MakeGlyph("Crown", logoPanel.transform, "👑", 82, Theme.Gold, new Vector2(0, 82));
+            MakeIcon("Crown", logoPanel.transform, SpriteGen.IconCrown, 84, Theme.Gold, new Vector2(0, 82));
             var brand = UIComponents.Text("BrandTitle", logoPanel.transform, "VKing", 88,
                 Theme.Gold, TextAlignmentOptions.Center, 600, 100, bold: true);
             brand.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 4);
@@ -291,18 +312,18 @@ namespace VKing.Editor.UIBuilder
         public static void BuildOnboarding(Transform parent)
         {
             BuildOnboardingOne(parent, ScreenIds.Onboarding1, 0,
-                "♛ ♔ ♞", "Play Chess Your Way",
-                "Offline, Online, or with Friends anytime.", "Next  →");
+                SpriteGen.IconKing, "Play Chess Your Way",
+                "Offline, Online, or with Friends anytime.", "Next  >");
             BuildOnboardingOne(parent, ScreenIds.Onboarding2, 1,
-                "🏆", "Compete & Rank Up",
-                "Climb the leaderboards and prove your skills.", "Next  →");
+                SpriteGen.IconTrophy, "Compete & Rank Up",
+                "Climb the leaderboards and prove your skills.", "Next  >");
             BuildOnboardingOne(parent, ScreenIds.Onboarding3, 2,
-                "🎁", "Earn Rewards",
-                "Win matches, complete tasks and collect exclusive items.", "Get Started  →");
+                SpriteGen.IconGift, "Earn Rewards",
+                "Win matches, complete tasks and collect exclusive items.", "Get Started  >");
         }
 
         static void BuildOnboardingOne(Transform parent, string screenId, int activeIdx,
-            string glyph, string title, string desc, string btnLabel)
+            Sprite iconSprite, string title, string desc, string btnLabel)
         {
             var s = BuildScreen<OnboardingScreen>(screenId, parent, screenId);
             var t = s.transform;
@@ -311,7 +332,7 @@ namespace VKing.Editor.UIBuilder
             MakeGlow("HeroGlow", t, 560, new Vector2(-340, 20), 0.7f);
             var heroCard = UIComponents.Card("HeroCard", t, 540, 540);
             Place(heroCard, new Vector2(-340, 20));
-            MakeGlyph("HeroGlyph", heroCard.transform, glyph, 140, Theme.Gold, Vector2.zero);
+            MakeIcon("HeroIcon", heroCard.transform, iconSprite, 240, Theme.Gold, Vector2.zero);
 
             // Right content column
             var titleTxt = UIComponents.Text("Title", t, title, 52, Theme.TextPrimary,
@@ -359,7 +380,7 @@ namespace VKing.Editor.UIBuilder
             tbrt.sizeDelta = new Vector2(0, 88);
             tbrt.anchoredPosition = Vector2.zero;
 
-            MakeCircleBadge("Avatar", topBar.transform, 56, "♟", 28, Theme.Gold, new Vector2(-860, 0));
+            MakeCircleBadge("Avatar", topBar.transform, 56, SpriteGen.IconKing, 30, Theme.Gold, new Vector2(-860, 0));
             var nameTxt = UIComponents.Text("PlayerName", topBar.transform, "Vignesh", Theme.FontH2,
                 Theme.TextPrimary, TextAlignmentOptions.Left, 240, 34, bold: true);
             nameTxt.GetComponent<RectTransform>().anchoredPosition = new Vector2(-700, 12);
@@ -367,29 +388,32 @@ namespace VKing.Editor.UIBuilder
                 Theme.Gold, TextAlignmentOptions.Left, 200, 26);
             lvlTxt.GetComponent<RectTransform>().anchoredPosition = new Vector2(-720, -14);
 
-            var coins = UIComponents.CoinBadge(topBar.transform, "🪙  12,540");
+            var coins = UIComponents.CoinBadge(topBar.transform, "12,540");
             Place(coins, new Vector2(720, 0));
 
-            var bell = MakeCircleBadge("NotifBtn", topBar.transform, 50, "🔔", 24, Theme.Gold, new Vector2(860, 0));
+            var bell = MakeCircleBadge("NotifBtn", topBar.transform, 50, SpriteGen.IconBell, 24, Theme.Gold, new Vector2(860, 0));
             bell.AddComponent<Button>().targetGraphic = bell.GetComponent<Image>();
 
             // Left column: Hero + Primary Play Chess CTA
             MakeGlow("HomeGlow", t, 560, new Vector2(-430, 40), 0.65f);
-            MakeGlyph("Crown", t, "👑", 76, Theme.Gold, new Vector2(-430, 230));
+            MakeIcon("Crown", t, SpriteGen.IconCrown, 78, Theme.Gold, new Vector2(-430, 230));
             var brand = UIComponents.Text("BrandTitle", t, "VKing", 74, Theme.Gold,
                 TextAlignmentOptions.Center, 520, 90, bold: true);
             brand.GetComponent<RectTransform>().anchoredPosition = new Vector2(-430, 145);
             var sub = UIComponents.Text("BrandSub", t, "C H E S S", 22, Theme.TextPrimary,
                 TextAlignmentOptions.Center, 400, 36, bold: true);
             sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(-430, 90);
-            MakeGlyph("HeroKing", t, "♚", 150, Theme.GoldLight, new Vector2(-430, -30));
+            MakeIcon("HeroKing", t, SpriteGen.IconKing, 150, Theme.GoldLight, new Vector2(-430, -30));
 
-            var playBtn = UIComponents.PrimaryButton("PlayChessBtn", t, "▶   Play Chess", 460, 72);
+            var playBtn = UIComponents.PrimaryButton("PlayChessBtn", t, "Play Chess", 460, 72);
             Place(playBtn.gameObject, new Vector2(-430, -215));
 
             // Right column: 3x2 quick action cards (Offline, Online, Scheduled, Friends, Rewards, Shop)
             string[] labels = { "Offline", "Online", "Scheduled", "Friends", "Rewards", "Shop" };
-            string[] icons  = { "♟", "🌐", "📅", "👥", "🎁", "🛒" };
+            Sprite[] icons  = {
+                SpriteGen.IconKing, SpriteGen.IconShield, SpriteGen.IconCalendar,
+                SpriteGen.IconUsers, SpriteGen.IconGift, SpriteGen.IconCoin
+            };
             for (int i = 0; i < 6; i++)
             {
                 int col = i % 3;
@@ -398,7 +422,7 @@ namespace VKing.Editor.UIBuilder
                 float cy = 95 - row * 225;
                 var card = UIComponents.Card($"Quick_{labels[i]}", t, 240, 195);
                 Place(card, new Vector2(cx, cy));
-                MakeCircleBadge("IconBg", card.transform, 82, icons[i], 38, Theme.Gold, new Vector2(0, 26));
+                MakeCircleBadge("IconBg", card.transform, 82, icons[i], 42, Theme.Gold, new Vector2(0, 26));
                 var lbl = UIComponents.Text("Label", card.transform, labels[i], Theme.FontH2,
                     Theme.TextPrimary, TextAlignmentOptions.Center, 210, 40, bold: true);
                 lbl.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -56);
@@ -420,11 +444,11 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Play Chess", t);
 
-            (string title, string sub, string icon)[] modes = {
-                ("Quick Match",    "Play with a random opponent", "⚡"),
-                ("Create Room",    "Create a private match",      "🔑"),
-                ("Join Room",      "Enter a room code",           "➕"),
-                ("Scheduled Play", "Set a time and play later",   "📅")
+            (string title, string sub, Sprite icon)[] modes = {
+                ("Quick Match",    "Play with a random opponent", SpriteGen.IconPlay),
+                ("Create Room",    "Create a private match",      SpriteGen.IconCrown),
+                ("Join Room",      "Enter a room code",           SpriteGen.IconUsers),
+                ("Scheduled Play", "Set a time and play later",   SpriteGen.IconCalendar)
             };
 
             for (int i = 0; i < modes.Length; i++)
@@ -457,7 +481,7 @@ namespace VKing.Editor.UIBuilder
                 int col = i % 2, row = i / 2;
                 var pos = new Vector2(col == 0 ? -380 : 380, row == 0 ? 110 : -150);
                 MakeListCard(t, $"Diff_{i}", 700, 180, pos,
-                    "🛡", bots[i].badge, bots[i].title, bots[i].sub);
+                    SpriteGen.IconShield, bots[i].badge, bots[i].title, bots[i].sub);
             }
         }
 
@@ -471,7 +495,7 @@ namespace VKing.Editor.UIBuilder
             UIComponents.Header("Finding Opponent", t);
 
             MakeGlow("RingGlow", t, 460, new Vector2(0, 60), 0.75f);
-            MakeCircleBadge("KnightRing", t, 220, "♞", 104, Theme.Gold, new Vector2(0, 60));
+            MakeCircleBadge("KnightRing", t, 220, SpriteGen.IconKnight, 114, Theme.Gold, new Vector2(0, 60));
 
             var msg = UIComponents.Text("MatchingMsg", t, "Matching you with a suitable player...",
                 Theme.FontH2, Theme.TextPrimary, TextAlignmentOptions.Center, 720, 60);
@@ -490,7 +514,7 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
 
             MakeGlow("WinGlow", t, 520, new Vector2(0, 260), 0.65f);
-            MakeGlyph("Crown", t, "👑", 84, Theme.Gold, new Vector2(0, 360));
+            MakeIcon("Crown", t, SpriteGen.IconCrown, 86, Theme.Gold, new Vector2(0, 360));
             var heading = UIComponents.Text("Heading", t, "You Won!", 56, Theme.Gold,
                 TextAlignmentOptions.Center, 600, 72, bold: true);
             heading.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 265);
@@ -500,22 +524,22 @@ namespace VKing.Editor.UIBuilder
 
             var vsCard = UIComponents.Card("VSCard", t, 820, 210);
             Place(vsCard, new Vector2(0, 45));
-            MakeCircleBadge("P1Avatar", vsCard.transform, 96, "♟", 44, Theme.Gold, new Vector2(-240, 20));
-            UIComponents.Text("P1Name", vsCard.transform, "Vignesh  ★ 1450", Theme.FontBody,
+            MakeCircleBadge("P1Avatar", vsCard.transform, 96, SpriteGen.IconKing, 48, Theme.Gold, new Vector2(-240, 20));
+            UIComponents.Text("P1Name", vsCard.transform, "Vignesh  1450", Theme.FontBody,
                 Theme.TextPrimary, TextAlignmentOptions.Center, 240, 36, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(-240, -56);
 
             UIComponents.Text("VS", vsCard.transform, "VS", 38, Theme.Gold,
                 TextAlignmentOptions.Center, 100, 50, bold: true);
 
-            MakeCircleBadge("P2Avatar", vsCard.transform, 96, "♞", 44, Theme.TextSecondary, new Vector2(240, 20));
-            UIComponents.Text("P2Name", vsCard.transform, "Arjun K.  ★ 1420", Theme.FontBody,
+            MakeCircleBadge("P2Avatar", vsCard.transform, 96, SpriteGen.IconKnight, 48, Theme.TextSecondary, new Vector2(240, 20));
+            UIComponents.Text("P2Name", vsCard.transform, "Arjun K.  1420", Theme.FontBody,
                 Theme.TextPrimary, TextAlignmentOptions.Center, 240, 36, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(240, -56);
 
-            var rematch = UIComponents.PrimaryButton("RematchBtn", t, "↻  Rematch", 380, 62);
+            var rematch = UIComponents.PrimaryButton("RematchBtn", t, "Rematch", 380, 62);
             Place(rematch.gameObject, new Vector2(0, -140));
-            var replay = UIComponents.SecondaryButton("ViewReplayBtn", t, "→  View Replay", 380, 56);
+            var replay = UIComponents.SecondaryButton("ViewReplayBtn", t, "View Replay", 380, 56);
             Place(replay.gameObject, new Vector2(0, -218));
             var home = UIComponents.SecondaryButton("HomeBtn", t, "Back to Home", 380, 56);
             Place(home.gameObject, new Vector2(0, -292));
@@ -537,15 +561,15 @@ namespace VKing.Editor.UIBuilder
                 Theme.TextPrimary, TextAlignmentOptions.Center, 440, 56, bold: true);
             title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 245);
 
-            var resume = UIComponents.PrimaryButton("ResumeBtn", card.transform, "▲  Resume", 420, 58);
+            var resume = UIComponents.PrimaryButton("ResumeBtn", card.transform, "Resume", 420, 58);
             Place(resume.gameObject, new Vector2(0, 155));
 
             (string label, Color txtColor)[] items = {
-                ("↻  Restart",       Theme.TextPrimary),
-                ("⚙  Game Settings", Theme.TextPrimary),
-                ("⟲  Replay",        Theme.TextPrimary),
-                ("⚑  Surrender",     Theme.Error),
-                ("⌂  Exit to Home",  Theme.TextPrimary)
+                ("Restart",       Theme.TextPrimary),
+                ("Game Settings", Theme.TextPrimary),
+                ("Replay",        Theme.TextPrimary),
+                ("Surrender",     Theme.Error),
+                ("Exit to Home",  Theme.TextPrimary)
             };
             for (int i = 0; i < items.Length; i++)
             {
@@ -572,7 +596,7 @@ namespace VKing.Editor.UIBuilder
                 Theme.Gold, TextAlignmentOptions.Center, 220, 40, bold: true);
             counter.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -280);
 
-            string[] ctrls = { "⏮", "◀", "▶", "▶|", "⏭" };
+            string[] ctrls = { "<<", "<", ">", ">|", ">>" };
             for (int i = 0; i < ctrls.Length; i++)
             {
                 bool isPlay = i == 2;
@@ -593,16 +617,16 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Game History", t);
 
-            (string res, Color col, string opp)[] rows = {
-                ("Won",  Theme.Success, "vs Arjun K.  •  2 min ago"),
-                ("Lost", Theme.Error,   "vs Rakesh  •  28 min ago"),
-                ("Won",  Theme.Success, "vs Priya S.  •  1 hr ago"),
-                ("Draw", Theme.TextSecondary, "vs Karthik  •  2 hr ago")
+            (string res, Color col, string opp, Sprite ic)[] rows = {
+                ("Won",  Theme.Success,       "vs Arjun K.  -  2 min ago",  SpriteGen.IconCheck),
+                ("Lost", Theme.Error,         "vs Rakesh  -  28 min ago",   SpriteGen.IconShield),
+                ("Won",  Theme.Success,       "vs Priya S.  -  1 hr ago",   SpriteGen.IconCheck),
+                ("Draw", Theme.TextSecondary, "vs Karthik  -  2 hr ago",    SpriteGen.IconKing)
             };
             for (int i = 0; i < rows.Length; i++)
             {
                 MakeListCard(t, $"Hist_{i}", 1180, 128, new Vector2(0, 220 - i * 150),
-                    "●", rows[i].col, rows[i].res, rows[i].opp);
+                    rows[i].ic, rows[i].col, rows[i].res, rows[i].opp);
             }
         }
 
@@ -617,7 +641,7 @@ namespace VKing.Editor.UIBuilder
 
             var leftCard = UIComponents.Card("ProfileCard", t, 580, 580);
             Place(leftCard, new Vector2(-420, -20));
-            MakeCircleBadge("Avatar", leftCard.transform, 170, "♟", 76, Theme.Gold, new Vector2(0, 140));
+            MakeCircleBadge("Avatar", leftCard.transform, 170, SpriteGen.IconKing, 86, Theme.Gold, new Vector2(0, 140));
             UIComponents.Text("Name", leftCard.transform, "Vignesh", 40, Theme.TextPrimary,
                 TextAlignmentOptions.Center, 400, 52, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 10);
@@ -666,14 +690,14 @@ namespace VKing.Editor.UIBuilder
             Place(tabs, new Vector2(0, 330));
 
             (string name, string rating, string status, Color col)[] friends = {
-                ("Arjun K.",  "★ 1410", "Online",  Theme.Success),
-                ("Priya S.",  "★ 1390", "Online",  Theme.Success),
-                ("Karthik R.","★ 1330", "Offline", Theme.TextDisabled)
+                ("Arjun K.",  "1410 ELO", "Online",  Theme.Success),
+                ("Priya S.",  "1390 ELO", "Online",  Theme.Success),
+                ("Karthik R.","1330 ELO", "Offline", Theme.TextDisabled)
             };
             for (int i = 0; i < friends.Length; i++)
             {
                 MakeListCard(t, $"Friend_{i}", 1180, 128, new Vector2(0, 175 - i * 150),
-                    "♟", Theme.Gold, friends[i].name, friends[i].rating, friends[i].status, friends[i].col);
+                    SpriteGen.IconUsers, Theme.Gold, friends[i].name, friends[i].rating, friends[i].status, friends[i].col);
             }
 
             var add = UIComponents.PrimaryButton("AddFriendBtn", t, "Add Friend", 380, 62);
@@ -693,18 +717,27 @@ namespace VKing.Editor.UIBuilder
             Place(tabs, new Vector2(0, 335));
 
             (string rank, string name, string elo, bool highlight)[] rows = {
-                ("1", "Rahul M.",  "★ 1930", false),
-                ("2", "Ananya S.", "★ 1925", false),
-                ("3", "Karthik R.","★ 1890", false),
-                ("4", "Vignesh",   "★ 1450", true),
-                ("5", "Deepak V.", "★ 1428", false)
+                ("1", "Rahul M.",  "1930", false),
+                ("2", "Ananya S.", "1925", false),
+                ("3", "Karthik R.","1890", false),
+                ("4", "Vignesh",   "1450", true),
+                ("5", "Deepak V.", "1428", false)
             };
             for (int i = 0; i < rows.Length; i++)
             {
-                MakeListCard(t, $"LB_{i}", 1180, 108, new Vector2(0, 210 - i * 124),
-                    rows[i].rank, rows[i].highlight ? Theme.Gold : Theme.TextPrimary,
-                    rows[i].name, rows[i].highlight ? "You" : "Ranked Player",
-                    rows[i].elo, Theme.Gold, goldBorder: rows[i].highlight || i < 3);
+                var card = UIComponents.Card($"LB_{i}", t, 1180, 108, rows[i].highlight || i < 3);
+                Place(card, new Vector2(0, 210 - i * 124));
+                MakeCircleLabel("Rank", card.transform, 78, rows[i].rank, 32,
+                    rows[i].highlight ? Theme.Gold : Theme.TextPrimary, new Vector2(-530, 0));
+                UIComponents.Text("Title", card.transform, rows[i].name, Theme.FontH2,
+                    Theme.TextPrimary, TextAlignmentOptions.Left, 500, 36, bold: true)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(-210, 12);
+                UIComponents.Text("Sub", card.transform, rows[i].highlight ? "You" : "Ranked Player", Theme.FontSm,
+                    Theme.TextSecondary, TextAlignmentOptions.Left, 400, 28)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(-260, -16);
+                UIComponents.Text("Elo", card.transform, rows[i].elo, Theme.FontH2,
+                    Theme.Gold, TextAlignmentOptions.Right, 140, 40, bold: true)
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(500, 0);
             }
         }
 
@@ -727,19 +760,19 @@ namespace VKing.Editor.UIBuilder
 
                 UIComponents.Text("DayLbl", card.transform, $"Day {i + 1}", Theme.FontH2,
                     Theme.TextPrimary, TextAlignmentOptions.Center, 260, 36, bold: true)
-                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 48);
-                UIComponents.Text("Status", card.transform, claimed ? "✓" : "🪙", 36,
-                    claimed ? Theme.Success : Theme.Gold, TextAlignmentOptions.Center, 120, 46, bold: true)
-                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 0);
-                UIComponents.Text("Amt", card.transform, $"★ {coins[i]}", Theme.FontH2,
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 50);
+                MakeIcon("StatusIcon", card.transform, claimed ? SpriteGen.IconCheck : SpriteGen.IconCoin,
+                    44, claimed ? Theme.Success : Theme.Gold, Vector2.zero);
+                UIComponents.Text("Amt", card.transform, $"+{coins[i]}", Theme.FontH2,
                     Theme.Gold, TextAlignmentOptions.Center, 220, 36, bold: true)
-                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -48);
+                    .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -50);
             }
 
             var day7 = UIComponents.Card("Day_7", t, 1010, 130);
             Place(day7, new Vector2(0, -210));
-            UIComponents.Text("D7Title", day7.transform, "Day 7 — Special Reward  🎁", Theme.FontTitle,
-                Theme.Gold, TextAlignmentOptions.Center, 800, 50, bold: true);
+            MakeIcon("D7Gift", day7.transform, SpriteGen.IconGift, 64, Theme.Gold, new Vector2(-340, 0));
+            UIComponents.Text("D7Title", day7.transform, "Day 7 — Special Reward", Theme.FontTitle,
+                Theme.Gold, TextAlignmentOptions.Center, 600, 50, bold: true);
 
             var claim = UIComponents.PrimaryButton("ClaimBtn", t, "Claim Reward", 420, 62);
             Place(claim.gameObject, new Vector2(0, -350));
@@ -757,16 +790,17 @@ namespace VKing.Editor.UIBuilder
             UIComponents.Text("BalanceLbl", t, "Your Coins", Theme.FontH2,
                 Theme.TextSecondary, TextAlignmentOptions.Center, 400, 36)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 290);
-            UIComponents.Text("BalanceVal", t, "🪙  12,540", 56,
-                Theme.Gold, TextAlignmentOptions.Center, 520, 72, bold: true)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 225);
+            MakeIcon("CoinHero", t, SpriteGen.IconCoin, 64, Theme.Gold, new Vector2(-180, 225));
+            UIComponents.Text("BalanceVal", t, "12,540", 56,
+                Theme.Gold, TextAlignmentOptions.Left, 340, 72, bold: true)
+                .GetComponent<RectTransform>().anchoredPosition = new Vector2(60, 225);
 
             MakeListCard(t, "WatchAdCard", 1100, 140, new Vector2(0, 60),
-                "▶", Theme.Gold, "Watch Ad & Get", "+500 Coins");
+                SpriteGen.IconPlay, Theme.Gold, "Watch Ad & Get", "+500 Coins");
             MakeListCard(t, "DailyBonusCard", 1100, 140, new Vector2(0, -105),
-                "🏆", Theme.Gold, "Daily Bonus", "Claim Now!");
+                SpriteGen.IconTrophy, Theme.Gold, "Daily Bonus", "Claim Now!");
             MakeListCard(t, "InviteCard", 1100, 140, new Vector2(0, -270),
-                "👥", Theme.Gold, "Invite Friends", "+1,000 Coins");
+                SpriteGen.IconUsers, Theme.Gold, "Invite Friends", "+1,000 Coins");
         }
 
         // ════════════════════════════════════════════════════════════════════
@@ -782,10 +816,10 @@ namespace VKing.Editor.UIBuilder
             Place(tabs, new Vector2(0, 340));
 
             (string name, string price, Sprite sprite, Color pCol)[] items = {
-                ("Classic", "✓ Owned",  SpriteGen.BoardClassic, Theme.Success),
-                ("Marble",  "🪙 500",   SpriteGen.BoardMarble,  Theme.TextPrimary),
-                ("Royal",   "🪙 1,000", SpriteGen.BoardRoyal,   Theme.Gold),
-                ("Galaxy",  "▶ Watch Ad", SpriteGen.BoardGalaxy, Theme.GoldLight)
+                ("Classic", "Owned",    SpriteGen.BoardClassic, Theme.Success),
+                ("Marble",  "500",      SpriteGen.BoardMarble,  Theme.TextPrimary),
+                ("Royal",   "1,000",    SpriteGen.BoardRoyal,   Theme.Gold),
+                ("Galaxy",  "Watch Ad", SpriteGen.BoardGalaxy,  Theme.GoldLight)
             };
             for (int i = 0; i < 4; i++)
             {
@@ -820,10 +854,10 @@ namespace VKing.Editor.UIBuilder
             Place(tabs, new Vector2(0, 340));
 
             (string name, string price, Color tint, Color pCol)[] items = {
-                ("Classic", "✓ Owned",    Theme.GoldLight,     Theme.Success),
-                ("Royal",   "🪙 800",     Theme.Gold,          Theme.TextPrimary),
-                ("Crystal", "🪙 1,200",   Theme.Info,          Theme.Gold),
-                ("Steel",   "▶ Watch Ad", Theme.TextSecondary, Theme.GoldLight)
+                ("Classic", "Owned",    Theme.GoldLight,     Theme.Success),
+                ("Royal",   "800",      Theme.Gold,          Theme.TextPrimary),
+                ("Crystal", "1,200",    Theme.Info,          Theme.Gold),
+                ("Steel",   "Watch Ad", Theme.TextSecondary, Theme.GoldLight)
             };
             for (int i = 0; i < 4; i++)
             {
@@ -831,7 +865,8 @@ namespace VKing.Editor.UIBuilder
                 var card = UIComponents.Card($"Piece_{items[i].name}", t, 560, 280);
                 Place(card, new Vector2(col == 0 ? -310 : 310, row == 0 ? 110 : -200));
 
-                MakeGlyph("Pieces", card.transform, "♚ ♛", 92, items[i].tint, new Vector2(-130, 0));
+                MakeIcon("PieceKing", card.transform, SpriteGen.IconKing, 120, items[i].tint, new Vector2(-160, 0));
+                MakeIcon("PieceKnight", card.transform, SpriteGen.IconKnight, 96, items[i].tint, new Vector2(-75, -10));
                 UIComponents.Text("Title", card.transform, items[i].name, Theme.FontTitle,
                     Theme.TextPrimary, TextAlignmentOptions.Left, 240, 48, bold: true)
                     .GetComponent<RectTransform>().anchoredPosition = new Vector2(120, 30);
@@ -854,9 +889,9 @@ namespace VKing.Editor.UIBuilder
             (string label, string val, bool toggle)[] rows = {
                 ("Sound & Music", "",        true),
                 ("Vibration",     "",        true),
-                ("Graphics",      "High ›",  false),
-                ("Controls",      "Touch ›", false),
-                ("Language",      "English ›", false),
+                ("Graphics",      "High >",  false),
+                ("Controls",      "Touch >", false),
+                ("Language",      "English >", false),
                 ("Notifications", "",        true)
             };
             for (int i = 0; i < rows.Length; i++)
@@ -864,8 +899,8 @@ namespace VKing.Editor.UIBuilder
                 int col = i % 2, row = i / 2;
                 var pos = new Vector2(col == 0 ? -380 : 380, 175 - row * 155);
                 MakeListCard(t, $"Set_{rows[i].label}", 700, 128, pos,
-                    "⚙", Theme.Gold, rows[i].label, rows[i].toggle ? "Enabled" : "Tap to change",
-                    rows[i].toggle ? "● ON" : rows[i].val,
+                    SpriteGen.IconSettings, Theme.Gold, rows[i].label, rows[i].toggle ? "Enabled" : "Tap to change",
+                    rows[i].toggle ? "ON" : rows[i].val,
                     rows[i].toggle ? Theme.Gold : Theme.TextSecondary);
             }
         }
@@ -884,16 +919,16 @@ namespace VKing.Editor.UIBuilder
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 340);
             MakeProgressBar("AchProgress", t, 880, 18, 12f / 36f, new Vector2(0, 290));
 
-            (string title, string sub, string status, Color col)[] items = {
-                ("First Win",       "Win your first match",    "✓",   Theme.Success),
-                ("Win Streak",      "Win 5 matches in a row",  "3/5", Theme.Gold),
-                ("Online Champion", "Win 10 online matches",   "🔒",  Theme.TextDisabled),
-                ("Rank Up",         "Reach Level 20",          "🔒",  Theme.TextDisabled)
+            (string title, string sub, string status, Color col, Sprite ic)[] items = {
+                ("First Win",       "Win your first match",    "Done", Theme.Success,      SpriteGen.IconCheck),
+                ("Win Streak",      "Win 5 matches in a row",  "3/5",  Theme.Gold,         SpriteGen.IconTrophy),
+                ("Online Champion", "Win 10 online matches",   "Locked", Theme.TextDisabled, SpriteGen.IconLock),
+                ("Rank Up",         "Reach Level 20",          "Locked", Theme.TextDisabled, SpriteGen.IconLock)
             };
             for (int i = 0; i < items.Length; i++)
             {
                 MakeListCard(t, $"Ach_{i}", 1180, 124, new Vector2(0, 150 - i * 145),
-                    "🏆", items[i].col, items[i].title, items[i].sub, items[i].status, items[i].col);
+                    items[i].ic, items[i].col, items[i].title, items[i].sub, items[i].status, items[i].col);
             }
         }
 
@@ -906,7 +941,7 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Scheduled Play", t);
 
-            MakeCircleBadge("CalIcon", t, 110, "📅", 52, Theme.Gold, new Vector2(0, 290));
+            MakeCircleBadge("CalIcon", t, 110, SpriteGen.IconCalendar, 56, Theme.Gold, new Vector2(0, 290));
             UIComponents.Text("SubTitle", t, "Set Match Date & Time", Theme.FontH2,
                 Theme.TextPrimary, TextAlignmentOptions.Center, 500, 40, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 200);
@@ -932,8 +967,8 @@ namespace VKing.Editor.UIBuilder
                     .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -20);
             }
 
-            MakeListCard(t, "TimeRow", 740, 96, new Vector2(0, -70), "🕒", Theme.Gold, "Time", "06:00 PM", "▾");
-            MakeListCard(t, "ModeRow", 740, 96, new Vector2(0, -185), "🌐", Theme.Gold, "Mode", "Online Match", "▾");
+            MakeListCard(t, "TimeRow", 740, 96, new Vector2(0, -70), SpriteGen.IconCalendar, Theme.Gold, "Time", "06:00 PM", "v");
+            MakeListCard(t, "ModeRow", 740, 96, new Vector2(0, -185), SpriteGen.IconShield, Theme.Gold, "Mode", "Online Match", "v");
 
             var btn = UIComponents.PrimaryButton("ScheduleBtn", t, "Schedule Match", 420, 62);
             Place(btn.gameObject, new Vector2(0, -330));
@@ -948,11 +983,11 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             UIComponents.Header("Notifications", t);
 
-            (string icon, Color col, string title, string sub, string time)[] items = {
-                ("👥", Theme.Info,    "Match Invite",   "Arjun K. invited you to play.",     "Now"),
-                ("🪙", Theme.Gold,    "Reward Claimed", "You received 200 coins.",           "11 min ago"),
-                ("🔔", Theme.Info,    "Game Update",    "New features are available!",       "1 hr ago"),
-                ("✓",  Theme.Success, "Support Update", "Your ticket has been resolved.",    "2 hr ago")
+            (Sprite icon, Color col, string title, string sub, string time)[] items = {
+                (SpriteGen.IconUsers, Theme.Info,    "Match Invite",   "Arjun K. invited you to play.",     "Now"),
+                (SpriteGen.IconCoin,  Theme.Gold,    "Reward Claimed", "You received 200 coins.",           "11 min ago"),
+                (SpriteGen.IconBell,  Theme.Info,    "Game Update",    "New features are available!",       "1 hr ago"),
+                (SpriteGen.IconCheck, Theme.Success, "Support Update", "Your ticket has been resolved.",    "2 hr ago")
             };
             for (int i = 0; i < items.Length; i++)
             {
@@ -993,7 +1028,7 @@ namespace VKing.Editor.UIBuilder
             Place(desc.gameObject, new Vector2(0, -70));
 
             var attach = UIComponents.SecondaryButton("AttachBtn", card.transform,
-                "📷  Attach Screenshot (Optional)", 440, 52);
+                "Attach Screenshot (Optional)", 440, 52);
             Place(attach.gameObject, new Vector2(-270, -195));
 
             var submit = UIComponents.PrimaryButton("SubmitBtn", card.transform, "+  Submit Ticket", 440, 58);
@@ -1042,9 +1077,9 @@ namespace VKing.Editor.UIBuilder
             Place(card, new Vector2(0, -20));
 
             string[] bullets = {
-                "✓  Your profile and account information will be deleted.",
-                "✓  Your game progress, settings, and preferences will be removed.",
-                "✓  Your online match history and related data will be deleted."
+                "-  Your profile and account information will be deleted.",
+                "-  Your game progress, settings, and preferences will be removed.",
+                "-  Your online match history and related data will be deleted."
             };
             for (int i = 0; i < bullets.Length; i++)
             {
@@ -1054,7 +1089,7 @@ namespace VKing.Editor.UIBuilder
             }
 
             var confirm = UIComponents.Text("ConfirmCheck", card.transform,
-                "☐  I understand that this action is permanent and cannot be undone.",
+                "[ ]  I understand that this action is permanent and cannot be undone.",
                 Theme.FontBody, Theme.TextSecondary, TextAlignmentOptions.Left, 940, 54);
             confirm.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -75);
 
@@ -1071,7 +1106,7 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<ConnectionErrorScreen>("ConnectionErrorScreen", parent, ScreenIds.ConnectionError);
             var t = s.transform;
 
-            MakeCircleBadge("ErrRing", t, 180, "📡", 76, Theme.Error, new Vector2(0, 140));
+            MakeCircleBadge("ErrRing", t, 180, SpriteGen.IconWifiErr, 86, Theme.Error, new Vector2(0, 140));
             UIComponents.Text("Title", t, "Connection Error", 48, Theme.TextPrimary,
                 TextAlignmentOptions.Center, 700, 60, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -10);
@@ -1093,7 +1128,7 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
 
             MakeGlow("UpdateGlow", t, 420, new Vector2(0, 140), 0.7f);
-            MakeCircleBadge("UpdateIcon", t, 170, "⬇", 76, Theme.Gold, new Vector2(0, 140));
+            MakeCircleBadge("UpdateIcon", t, 170, SpriteGen.IconDownload, 82, Theme.Gold, new Vector2(0, 140));
 
             UIComponents.Text("Title", t, "Update Available", 48, Theme.TextPrimary,
                 TextAlignmentOptions.Center, 700, 60, bold: true)
@@ -1119,8 +1154,8 @@ namespace VKing.Editor.UIBuilder
             // Opponent card (top-left)
             var oppBar = UIComponents.Card("OpponentBar", t, 460, 86);
             Place(oppBar, new Vector2(-690, 465));
-            MakeCircleBadge("OppAvatar", oppBar.transform, 58, "♞", 26, Theme.Gold, new Vector2(-185, 0));
-            UIComponents.Text("OppName", oppBar.transform, "Arjun K.  ★ 1420", Theme.FontBody,
+            MakeCircleBadge("OppAvatar", oppBar.transform, 58, SpriteGen.IconKnight, 30, Theme.Gold, new Vector2(-185, 0));
+            UIComponents.Text("OppName", oppBar.transform, "Arjun K.  1420", Theme.FontBody,
                 Theme.TextPrimary, TextAlignmentOptions.Left, 220, 34, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(-20, 0);
             UIComponents.Text("OppClock", oppBar.transform, "09:58", Theme.FontH2,
@@ -1130,8 +1165,8 @@ namespace VKing.Editor.UIBuilder
             // Player card (bottom-left)
             var plyBar = UIComponents.Card("PlayerBar", t, 460, 86);
             Place(plyBar, new Vector2(-690, -465));
-            MakeCircleBadge("PlyAvatar", plyBar.transform, 58, "♟", 26, Theme.Gold, new Vector2(-185, 0));
-            UIComponents.Text("PlyName", plyBar.transform, "Vignesh  ★ 1450", Theme.FontBody,
+            MakeCircleBadge("PlyAvatar", plyBar.transform, 58, SpriteGen.IconKing, 30, Theme.Gold, new Vector2(-185, 0));
+            UIComponents.Text("PlyName", plyBar.transform, "Vignesh  1450", Theme.FontBody,
                 Theme.TextPrimary, TextAlignmentOptions.Left, 220, 34, bold: true)
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(-20, 0);
             UIComponents.Text("PlyClock", plyBar.transform, "09:36", Theme.FontH2,
@@ -1139,7 +1174,7 @@ namespace VKing.Editor.UIBuilder
                 .GetComponent<RectTransform>().anchoredPosition = new Vector2(155, 0);
 
             // Pause button (top-right)
-            var pause = MakeCircleBadge("PauseBtn", t, 64, "⏸", 28, Theme.Gold, new Vector2(880, 465));
+            var pause = MakeCircleLabel("PauseBtn", t, 64, "||", 26, Theme.Gold, new Vector2(880, 465));
             pause.AddComponent<Button>().targetGraphic = pause.GetComponent<Image>();
         }
 

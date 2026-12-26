@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -27,6 +27,25 @@ namespace VKing.Editor.UIBuilder
         public static Sprite BoardMarble      { get; private set; }
         public static Sprite BoardRoyal       { get; private set; }
         public static Sprite BoardGalaxy      { get; private set; }
+
+        // Procedural vector-style white icons (tintable via Image.color)
+        public static Sprite IconCrown        { get; private set; }
+        public static Sprite IconKing         { get; private set; }
+        public static Sprite IconKnight       { get; private set; }
+        public static Sprite IconTrophy       { get; private set; }
+        public static Sprite IconGift         { get; private set; }
+        public static Sprite IconCoin         { get; private set; }
+        public static Sprite IconBell         { get; private set; }
+        public static Sprite IconSettings     { get; private set; }
+        public static Sprite IconCheck        { get; private set; }
+        public static Sprite IconLock         { get; private set; }
+        public static Sprite IconBack         { get; private set; }
+        public static Sprite IconPlay         { get; private set; }
+        public static Sprite IconWifiErr      { get; private set; }
+        public static Sprite IconDownload     { get; private set; }
+        public static Sprite IconCalendar     { get; private set; }
+        public static Sprite IconUsers        { get; private set; }
+        public static Sprite IconShield       { get; private set; }
 
         public static void EnsureAll()
         {
@@ -78,10 +97,28 @@ namespace VKing.Editor.UIBuilder
                 new Color(0.24f, 0.28f, 0.48f, 1f), new Color(0.08f, 0.09f, 0.18f, 1f),
                 new Color(0.55f, 0.45f, 0.92f, 1f));
 
+            IconCrown      = EnsureIcon("Icon_Crown.png",    DrawCrown);
+            IconKing       = EnsureIcon("Icon_King.png",     DrawKing);
+            IconKnight     = EnsureIcon("Icon_Knight.png",   DrawKnight);
+            IconTrophy     = EnsureIcon("Icon_Trophy.png",   DrawTrophy);
+            IconGift       = EnsureIcon("Icon_Gift.png",     DrawGift);
+            IconCoin       = EnsureIcon("Icon_Coin.png",     DrawCoin);
+            IconBell       = EnsureIcon("Icon_Bell.png",     DrawBell);
+            IconSettings   = EnsureIcon("Icon_Settings.png", DrawSettings);
+            IconCheck      = EnsureIcon("Icon_Check.png",    DrawCheck);
+            IconLock       = EnsureIcon("Icon_Lock.png",     DrawLock);
+            IconBack       = EnsureIcon("Icon_Back.png",     DrawBack);
+            IconPlay       = EnsureIcon("Icon_Play.png",     DrawPlay);
+            IconWifiErr    = EnsureIcon("Icon_WifiErr.png",  DrawWifiErr);
+            IconDownload   = EnsureIcon("Icon_Download.png", DrawDownload);
+            IconCalendar   = EnsureIcon("Icon_Calendar.png", DrawCalendar);
+            IconUsers      = EnsureIcon("Icon_Users.png",    DrawUsers);
+            IconShield     = EnsureIcon("Icon_Shield.png",   DrawShield);
+
             AssetDatabase.Refresh();
         }
 
-        // ── Procedural Texture Builders ──────────────────────────────────────
+        // â”€â”€ Procedural Texture Builders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static Sprite EnsureRoundedRect(string fileName, int w, int h, float radius, float borderPx,
             Color fill, Color border, Vector4 sliceBorder)
@@ -196,6 +233,214 @@ namespace VKing.Editor.UIBuilder
             return ImportSprite(path, Vector4.zero);
         }
 
+        // â”€â”€ Procedural Icon Silhouette Builders (128x128 normalized [-1,1]) â”€â”€
+
+        delegate float IconSdf(float x, float y);
+
+        static Sprite EnsureIcon(string fileName, IconSdf sdf)
+        {
+            string path = $"{OutputDir}/{fileName}";
+            if (!File.Exists(path))
+            {
+                const int sz = 128;
+                var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+                var pixels = new Color[sz * sz];
+                for (int py = 0; py < sz; py++)
+                {
+                    float y = ((py + 0.5f) / sz) * 2f - 1f;
+                    for (int px = 0; px < sz; px++)
+                    {
+                        float x = ((px + 0.5f) / sz) * 2f - 1f;
+                        float d = sdf(x, y);
+                        float a = Mathf.Clamp01(0.5f - d * (sz * 0.42f));
+                        pixels[py * sz + px] = new Color(1f, 1f, 1f, a);
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+            return ImportSprite(path, Vector4.zero);
+        }
+
+        static float SdCircle(float x, float y, float cx, float cy, float r)
+            => Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
+
+        static float SdBox(float x, float y, float cx, float cy, float hw, float hh, float r = 0f)
+            => SignedDistRoundedBox(x - cx, y - cy, hw, hh, r);
+
+        static float SdSegment(float x, float y, float ax, float ay, float bx, float by, float r)
+        {
+            float pax = x - ax, pay = y - ay, bax = bx - ax, bay = by - ay;
+            float h = Mathf.Clamp01((pax * bax + pay * bay) / (bax * bax + bay * bay + 1e-6f));
+            return Mathf.Sqrt((pax - bax * h) * (pax - bax * h) + (pay - bay * h) * (pay - bay * h)) - r;
+        }
+
+        static float SdTri(float x, float y, float ax, float ay, float bx, float by, float cx, float cy)
+        {
+            float d1 = SdEdge(x, y, ax, ay, bx, by);
+            float d2 = SdEdge(x, y, bx, by, cx, cy);
+            float d3 = SdEdge(x, y, cx, cy, ax, ay);
+            bool inside = (d1 <= 0 && d2 <= 0 && d3 <= 0) || (d1 >= 0 && d2 >= 0 && d3 >= 0);
+            float minDist = Mathf.Min(SdSegment(x, y, ax, ay, bx, by, 0f),
+                Mathf.Min(SdSegment(x, y, bx, by, cx, cy, 0f), SdSegment(x, y, cx, cy, ax, ay, 0f)));
+            return inside ? -minDist : minDist;
+        }
+
+        static float SdEdge(float px, float py, float ax, float ay, float bx, float by)
+            => (px - ax) * (by - ay) - (py - ay) * (bx - ax);
+
+        static float DrawCrown(float x, float y)
+        {
+            float band = SdBox(x, y, 0f, -0.34f, 0.54f, 0.11f, 0.04f);
+            float baseBody = SdBox(x, y, 0f, -0.10f, 0.48f, 0.16f, 0.02f);
+            float pL = SdTri(x, y, -0.52f, -0.05f, -0.64f, 0.36f, -0.16f, 0.02f);
+            float pM = SdTri(x, y, -0.22f, -0.05f, 0f, 0.48f, 0.22f, -0.05f);
+            float pR = SdTri(x, y, 0.16f, 0.02f, 0.64f, 0.36f, 0.52f, -0.05f);
+            float jL = SdCircle(x, y, -0.64f, 0.38f, 0.07f);
+            float jM = SdCircle(x, y, 0f, 0.52f, 0.08f);
+            float jR = SdCircle(x, y, 0.64f, 0.38f, 0.07f);
+            return Mathf.Min(Mathf.Min(band, baseBody), Mathf.Min(Mathf.Min(pL, pM), Mathf.Min(pR, Mathf.Min(jL, Mathf.Min(jM, jR)))));
+        }
+
+        static float DrawKing(float x, float y)
+        {
+            float base1 = SdBox(x, y, 0f, -0.66f, 0.46f, 0.10f, 0.05f);
+            float base2 = SdBox(x, y, 0f, -0.50f, 0.36f, 0.08f, 0.04f);
+            float stem  = SdBox(x, y, 0f, -0.10f, 0.20f, 0.34f, 0.06f);
+            float collar = SdBox(x, y, 0f, 0.22f, 0.30f, 0.06f, 0.03f);
+            float head  = SdCircle(x, y, 0f, 0.38f, 0.22f);
+            float crossV = SdBox(x, y, 0f, 0.68f, 0.05f, 0.16f, 0.02f);
+            float crossH = SdBox(x, y, 0f, 0.72f, 0.14f, 0.05f, 0.02f);
+            return Mathf.Min(Mathf.Min(base1, base2), Mathf.Min(Mathf.Min(stem, collar), Mathf.Min(head, Mathf.Min(crossV, crossH))));
+        }
+
+        static float DrawKnight(float x, float y)
+        {
+            float base1 = SdBox(x, y, 0f, -0.64f, 0.44f, 0.10f, 0.05f);
+            float neck  = SdSegment(x, y, -0.08f, -0.48f, 0.10f, 0.26f, 0.22f);
+            float head  = SdSegment(x, y, 0.10f, 0.34f, -0.32f, 0.12f, 0.15f);
+            float ear   = SdTri(x, y, 0.04f, 0.40f, 0.22f, 0.68f, 0.26f, 0.34f);
+            return Mathf.Min(Mathf.Min(base1, neck), Mathf.Min(head, ear));
+        }
+
+        static float DrawTrophy(float x, float y)
+        {
+            float base1 = SdBox(x, y, 0f, -0.64f, 0.36f, 0.09f, 0.04f);
+            float stem  = SdBox(x, y, 0f, -0.38f, 0.09f, 0.20f, 0.02f);
+            float cup   = SdBox(x, y, 0f, 0.20f, 0.38f, 0.34f, 0.16f);
+            float hL    = Mathf.Abs(SdCircle(x, y, -0.42f, 0.24f, 0.18f)) - 0.05f;
+            float hR    = Mathf.Abs(SdCircle(x, y, 0.42f, 0.24f, 0.18f)) - 0.05f;
+            return Mathf.Min(Mathf.Min(base1, stem), Mathf.Min(cup, Mathf.Min(hL, hR)));
+        }
+
+        static float DrawGift(float x, float y)
+        {
+            float box = SdBox(x, y, 0f, -0.16f, 0.50f, 0.40f, 0.06f);
+            float lid = SdBox(x, y, 0f, 0.32f, 0.56f, 0.12f, 0.05f);
+            float bL  = Mathf.Abs(SdCircle(x, y, -0.18f, 0.56f, 0.14f)) - 0.05f;
+            float bR  = Mathf.Abs(SdCircle(x, y, 0.18f, 0.56f, 0.14f)) - 0.05f;
+            return Mathf.Min(Mathf.Min(box, lid), Mathf.Min(bL, bR));
+        }
+
+        static float DrawCoin(float x, float y)
+        {
+            float outer = SdCircle(x, y, 0f, 0f, 0.64f);
+            float ring  = Mathf.Abs(SdCircle(x, y, 0f, 0f, 0.46f)) - 0.03f;
+            return Mathf.Max(outer, -ring);
+        }
+
+        static float DrawBell(float x, float y)
+        {
+            float dome = SdCircle(x, y, 0f, 0.14f, 0.38f);
+            float body = SdBox(x, y, 0f, -0.06f, 0.38f, 0.28f, 0.04f);
+            float rim  = SdBox(x, y, 0f, -0.34f, 0.52f, 0.08f, 0.04f);
+            float clap = SdCircle(x, y, 0f, -0.50f, 0.12f);
+            return Mathf.Min(Mathf.Min(dome, body), Mathf.Min(rim, clap));
+        }
+
+        static float DrawSettings(float x, float y)
+        {
+            float ring = Mathf.Max(SdCircle(x, y, 0f, 0f, 0.52f), -SdCircle(x, y, 0f, 0f, 0.22f));
+            float teeth = 1e6f;
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * Mathf.PI / 4f;
+                teeth = Mathf.Min(teeth, SdCircle(x, y, Mathf.Cos(ang) * 0.56f, Mathf.Sin(ang) * 0.56f, 0.13f));
+            }
+            return Mathf.Min(ring, teeth);
+        }
+
+        static float DrawCheck(float x, float y)
+        {
+            float s1 = SdSegment(x, y, -0.45f, -0.02f, -0.12f, -0.36f, 0.09f);
+            float s2 = SdSegment(x, y, -0.12f, -0.36f, 0.50f, 0.38f, 0.09f);
+            return Mathf.Min(s1, s2);
+        }
+
+        static float DrawLock(float x, float y)
+        {
+            float body = SdBox(x, y, 0f, -0.22f, 0.44f, 0.34f, 0.08f);
+            float arc  = Mathf.Max(Mathf.Abs(SdCircle(x, y, 0f, 0.22f, 0.28f)) - 0.08f, -y + 0.10f);
+            return Mathf.Min(body, arc);
+        }
+
+        static float DrawBack(float x, float y)
+        {
+            float shaft = SdSegment(x, y, -0.42f, 0f, 0.46f, 0f, 0.08f);
+            float top   = SdSegment(x, y, -0.44f, 0f, -0.06f, 0.38f, 0.08f);
+            float bot   = SdSegment(x, y, -0.44f, 0f, -0.06f, -0.38f, 0.08f);
+            return Mathf.Min(shaft, Mathf.Min(top, bot));
+        }
+
+        static float DrawPlay(float x, float y)
+            => SdTri(x, y, -0.34f, 0.48f, -0.34f, -0.48f, 0.52f, 0f);
+
+        static float DrawWifiErr(float x, float y)
+        {
+            float a1 = Mathf.Max(Mathf.Abs(SdCircle(x, y, 0f, -0.35f, 0.72f)) - 0.06f, -y - 0.05f);
+            float a2 = Mathf.Max(Mathf.Abs(SdCircle(x, y, 0f, -0.35f, 0.46f)) - 0.06f, -y - 0.10f);
+            float dot = SdCircle(x, y, 0f, -0.38f, 0.10f);
+            float slash = SdSegment(x, y, -0.52f, -0.48f, 0.52f, 0.52f, 0.07f);
+            return Mathf.Min(Mathf.Min(a1, a2), Mathf.Min(dot, slash));
+        }
+
+        static float DrawDownload(float x, float y)
+        {
+            float shaft = SdSegment(x, y, 0f, 0.52f, 0f, -0.24f, 0.08f);
+            float l = SdSegment(x, y, 0f, -0.26f, -0.30f, 0.06f, 0.08f);
+            float r = SdSegment(x, y, 0f, -0.26f, 0.30f, 0.06f, 0.08f);
+            float tray = SdBox(x, y, 0f, -0.50f, 0.50f, 0.07f, 0.03f);
+            return Mathf.Min(Mathf.Min(shaft, tray), Mathf.Min(l, r));
+        }
+
+        static float DrawCalendar(float x, float y)
+        {
+            float frame = Mathf.Max(SdBox(x, y, 0f, -0.06f, 0.52f, 0.46f, 0.08f),
+                -SdBox(x, y, 0f, -0.14f, 0.38f, 0.28f, 0.03f));
+            float top = SdBox(x, y, 0f, 0.26f, 0.52f, 0.12f, 0.05f);
+            float pL = SdBox(x, y, -0.26f, 0.46f, 0.06f, 0.12f, 0.03f);
+            float pR = SdBox(x, y, 0.26f, 0.46f, 0.06f, 0.12f, 0.03f);
+            return Mathf.Min(Mathf.Min(frame, top), Mathf.Min(pL, pR));
+        }
+
+        static float DrawUsers(float x, float y)
+        {
+            float h1 = SdCircle(x, y, -0.16f, 0.24f, 0.20f);
+            float b1 = SdBox(x, y, -0.16f, -0.26f, 0.30f, 0.20f, 0.14f);
+            float h2 = SdCircle(x, y, 0.28f, 0.18f, 0.15f);
+            float b2 = SdBox(x, y, 0.28f, -0.24f, 0.22f, 0.16f, 0.10f);
+            return Mathf.Min(Mathf.Min(h1, b1), Mathf.Min(h2, b2));
+        }
+
+        static float DrawShield(float x, float y)
+        {
+            float top = SdBox(x, y, 0f, 0.16f, 0.44f, 0.34f, 0.08f);
+            float bot = SdTri(x, y, -0.44f, -0.06f, 0f, -0.62f, 0.44f, -0.06f);
+            return Mathf.Min(top, bot);
+        }
+
         static Sprite EnsureRadialGlow(string fileName, int size, Color color)
         {
             string path = $"{OutputDir}/{fileName}";
@@ -222,6 +467,7 @@ namespace VKing.Editor.UIBuilder
             }
             return ImportSprite(path, Vector4.zero);
         }
+
 
         static Sprite EnsureChessBoard(string fileName, int size, Color lightSq, Color darkSq, Color frame)
         {

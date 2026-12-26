@@ -329,14 +329,14 @@ namespace VKing.Editor.UIBuilder
             rrt.anchoredPosition = new Vector2(0, 48);
             ringGO.GetComponent<Image>().sprite = SpriteGen.CircleDarkGold;
 
-            var knightGO = new GameObject("KnightIcon", typeof(RectTransform));
+            var knightGO = new GameObject("KnightIcon", typeof(RectTransform), typeof(Image));
             knightGO.transform.SetParent(ringGO.transform, false);
-            SetStretch(knightGO);
-            var ktmp = knightGO.AddComponent<TextMeshProUGUI>();
-            ktmp.text      = "♞";
-            ktmp.fontSize  = 78;
-            ktmp.color     = Theme.Gold;
-            ktmp.alignment = TextAlignmentOptions.Center;
+            var krt = knightGO.GetComponent<RectTransform>();
+            krt.sizeDelta = new Vector2(88, 88);
+            krt.anchoredPosition = Vector2.zero;
+            var kimg = knightGO.GetComponent<Image>();
+            kimg.sprite = SpriteGen.IconKnight;
+            kimg.color  = Theme.Gold;
 
             var textGO = new GameObject("LoadingText", typeof(RectTransform));
             textGO.transform.SetParent(panel.transform, false);

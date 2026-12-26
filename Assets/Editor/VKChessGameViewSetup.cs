@@ -58,10 +58,10 @@ namespace VKing.Editor
                 ?.GetValue(null);
             if (instance == null) return;
 
-            // Resolve the active GameViewSizeGroupType so Scene View / Game View
-            // always use 1920x1080 regardless of whether Standalone or Android is active.
+            // Resolve the active GameViewSizeGroupType (declared on PlayModeView base class in Unity 6)
+            const BindingFlags anyInstance = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.FlattenHierarchy;
             object activeGroupType = gameViewType
-                .GetProperty("currentSizeGroupType", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                .GetProperty("currentSizeGroupType", anyInstance)
                 ?.GetValue(gameView);
 
             int activeGroupIndex = activeGroupType != null
@@ -77,13 +77,16 @@ namespace VKing.Editor
             int existingIndex = EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, activeGroupIndex);
             if (existingIndex < 0) return;
 
-            // Select this size in the Game view
-            gameViewType.GetMethod("SizeSelectionCallback",
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            // Select this size in the Game view (selectedSizeIndex + SizeSelectionCallback)
+            gameViewType.GetMethod("SizeSelectionCallback", anyInstance)
                 ?.Invoke(gameView, new object[]{ existingIndex, null });
 
+            var selProp = gameViewType.GetProperty("selectedSizeIndex", anyInstance);
+            if (selProp != null && selProp.CanWrite)
+                selProp.SetValue(gameView, existingIndex);
+
             gameView.Repaint();
-            Debug.Log($"[GameViewSetup] Game view set to {TARGET_W}×{TARGET_H} Landscape.");
+            Debug.Log($"[GameViewSetup] Game view set to {TARGET_W}×{TARGET_H} Landscape (group={activeGroupIndex}, index={existingIndex}).");
         }
 
         static int EnsureLandscapeSizeInGroup(
