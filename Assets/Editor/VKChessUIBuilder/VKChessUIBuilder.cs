@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -9,12 +9,12 @@ using VKing.UI;
 namespace VKing.Editor.UIBuilder
 {
     /// <summary>
-    /// VK Chess UI Auto-Generator — Unity Editor Tool
+    /// VK Chess UI Auto-Generator â€” Unity Editor Tool
     ///
-    /// Menu: Tools → VK Chess → Generate Complete UI
+    /// Menu: Tools â†’ VK Chess â†’ Generate Complete UI
     ///
     /// Generates all 29 screens with premium black-and-gold styling.
-    /// Safe to run multiple times — detects and replaces existing generated root.
+    /// Safe to run multiple times â€” detects and replaces existing generated root.
     /// Never touches non-generated scene objects.
     /// </summary>
     public static class VKChessUIBuilder
@@ -25,7 +25,7 @@ namespace VKing.Editor.UIBuilder
         private const string CanvasName        = "VKing_Canvas";
         private const string NavigatorName     = "VKing_ScreenNavigator";
 
-        // ── Menu items ────────────────────────────────────────────────────────
+        // â”€â”€ Menu items â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         [MenuItem("Tools/VK Chess/Generate Complete UI", priority = 1)]
         public static void GenerateCompleteUI()
@@ -47,34 +47,34 @@ namespace VKing.Editor.UIBuilder
         [MenuItem("Tools/VK Chess/Cleanup Generated UI", priority = 4)]
         public static void CleanupUI()
         {
-            if (!EditorUtility.DisplayDialog("VK Chess — Cleanup",
+            if (!EditorUtility.DisplayDialog("VK Chess â€” Cleanup",
                     "Remove all generated UI objects from the scene?", "Remove", "Cancel")) return;
             DestroyAllGenerated();
             Debug.Log("[UIBuilder] Generated UI removed.");
         }
 
-        // ── Core generation ───────────────────────────────────────────────────
+        // â”€â”€ Core generation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static void Run()
         {
-            Debug.Log("[UIBuilder] ══════════════════════════════════════════");
+            Debug.Log("[UIBuilder] â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•");
             Debug.Log("[UIBuilder] Starting VK Chess UI Generation...");
 
-            // ── 1. Root container (screens + navigator live here) ──────────
+            // â”€â”€ 1. Root container (screens + navigator live here) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var root = new GameObject(GeneratedRootName);
             UnityEditor.Undo.RegisterCreatedObjectUndo(root, "Generate VKing UI");
 
-            // ── 2. UI Camera — scene root, NOT under [VKing_GeneratedUI] ───
+            // â”€â”€ 2. UI Camera â€” scene root, NOT under [VKing_GeneratedUI] â”€â”€â”€
             // Camera must be a scene-root object so the singleton deduplication
             // pattern in ScreenNavigator/LoadingOverlay/ToastNotification
             // (which Destroy()s their own GameObjects) cannot accidentally
             // destroy the camera along with its parent.
             BuildUICamera();
 
-            // ── 3. EventSystem — also scene root ───────────────────────────
+            // â”€â”€ 3. EventSystem â€” also scene root â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             BuildEventSystem();
 
-            // ── 4. Canvas ──────────────────────────────────────────────────
+            // â”€â”€ 4. Canvas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var canvas = BuildCanvas(root.transform);
             if (canvas == null)
             {
@@ -83,16 +83,17 @@ namespace VKing.Editor.UIBuilder
                 return;
             }
 
-            // ── 5. Modal blocker ───────────────────────────────────────────
+            // â”€â”€ 5. Modal blocker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var modalBlocker = BuildModalBlocker(canvas.transform);
 
-            // ── 6. ScreenNavigator ─────────────────────────────────────────
+            // â”€â”€ 6. ScreenNavigator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var navigatorGO = new GameObject(NavigatorName);
             navigatorGO.transform.SetParent(root.transform, false);
             var navigator = navigatorGO.AddComponent<ScreenNavigator>();
             SetField(navigator, "_modalBlocker", modalBlocker);
+            SetField(navigator, "_startScreenId", "SplashScreen");
 
-            // ── 7. Build all 29 screens ────────────────────────────────────
+            // â”€â”€ 7. Build all 29 screens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var screensRoot = new GameObject("Screens");
             screensRoot.transform.SetParent(canvas.transform, false);
             SetStretch(screensRoot);
@@ -126,36 +127,36 @@ namespace VKing.Editor.UIBuilder
             ScreenFactory.BuildGameplayHUD(screensRoot.transform);
             ScreenFactory.BuildConfirmModal(screensRoot.transform);
 
-            // ── 8. Wire navigator's screen array ──────────────────────────
+            // â”€â”€ 8. Wire navigator's screen array â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var allScreens = screensRoot.GetComponentsInChildren<UIScreen>(includeInactive: true);
             SetField(navigator, "_allScreens", allScreens);
 
-            // ── 9. Toast and Loading overlays ──────────────────────────────
+            // â”€â”€ 9. Toast and Loading overlays â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             BuildToastOverlay(canvas.transform);
             BuildLoadingOverlay(canvas.transform);
 
-            // ── 10. Show splash screen ─────────────────────────────────────
+            // â”€â”€ 10. Show splash screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             var splash = screensRoot.transform.Find("SplashScreen")?.gameObject;
             splash?.SetActive(true);
 
-            // ── 11. Mark scene dirty ───────────────────────────────────────
+            // â”€â”€ 11. Mark scene dirty â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
 
-            Debug.Log($"[UIBuilder] ✅ Done! {allScreens.Length} screens generated.");
-            Debug.Log("[UIBuilder] ══════════════════════════════════════════");
+            Debug.Log($"[UIBuilder] âœ… Done! {allScreens.Length} screens generated.");
+            Debug.Log("[UIBuilder] â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•");
 
             EditorUtility.DisplayDialog(
-                "VK Chess UI Generated ✅",
+                "VK Chess UI Generated âœ…",
                 $"All 29 screens generated successfully.\n\n" +
                 $"Screens: {allScreens.Length}\n" +
                 $"Root:    {GeneratedRootName}\n\n" +
                 "Press Play to test navigation.\n" +
-                "Run  Tools → VK Chess → Validate UI  to check for issues.",
+                "Run  Tools â†’ VK Chess â†’ Validate UI  to check for issues.",
                 "OK");
         }
 
-        // ── UI Camera ─────────────────────────────────────────────────────────
+        // â”€â”€ UI Camera â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Lives at scene root (NOT under [VKing_GeneratedUI]) so it survives the
         // singleton deduplication Destroy() calls that fire on Play Mode entry.
         // ScreenSpaceOverlay canvases don't need a camera to render, but Unity
@@ -170,17 +171,17 @@ namespace VKing.Editor.UIBuilder
             // If a different camera already exists (e.g. Main Camera), leave it
             if (Object.FindAnyObjectByType<Camera>() != null)
             {
-                Debug.Log("[UIBuilder] Existing camera found — skipping UICamera creation.");
+                Debug.Log("[UIBuilder] Existing camera found â€” skipping UICamera creation.");
                 return;
             }
 
             var camGO = new GameObject(CameraName, typeof(Camera), typeof(AudioListener));
-            // Scene root — NOT parented to [VKing_GeneratedUI]
+            // Scene root â€” NOT parented to [VKing_GeneratedUI]
 
             var cam = camGO.GetComponent<Camera>();
             cam.clearFlags       = CameraClearFlags.SolidColor;
             cam.backgroundColor  = new Color(0.063f, 0.075f, 0.11f, 1f); // #10131C
-            cam.cullingMask      = 0;      // render no geometry — UI is ScreenSpaceOverlay
+            cam.cullingMask      = 0;      // render no geometry â€” UI is ScreenSpaceOverlay
             cam.orthographic     = true;
             cam.orthographicSize = 5f;
             cam.nearClipPlane    = -1f;
@@ -190,7 +191,7 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] UICamera created at scene root.");
         }
 
-        // ── EventSystem ───────────────────────────────────────────────────────
+        // â”€â”€ EventSystem â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         // Also at scene root so it can't be parented-destroyed.
 
         static void BuildEventSystem()
@@ -201,7 +202,7 @@ namespace VKing.Editor.UIBuilder
 
             if (Object.FindAnyObjectByType<EventSystem>() != null)
             {
-                Debug.Log("[UIBuilder] Existing EventSystem found — skipping creation.");
+                Debug.Log("[UIBuilder] Existing EventSystem found â€” skipping creation.");
                 return;
             }
 
@@ -211,7 +212,7 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] EventSystem created at scene root.");
         }
 
-        // ── Canvas ───────────────────────────────────────────────────────────
+        // â”€â”€ Canvas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static GameObject BuildCanvas(Transform parent)
         {
@@ -225,16 +226,16 @@ namespace VKing.Editor.UIBuilder
 
             var cs = go.GetComponent<CanvasScaler>();
             cs.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1080 × 1920
+            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1080 Ã— 1920
             cs.matchWidthOrHeight  = 1f;
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
-            Debug.Log("[UIBuilder] Canvas configured (1080×1920 Portrait).");
+            Debug.Log("[UIBuilder] Canvas configured (1080Ã—1920 Portrait).");
             return go;
         }
 
-        // ── Modal blocker ─────────────────────────────────────────────────────
+        // â”€â”€ Modal blocker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static GameObject BuildModalBlocker(Transform parent)
         {
@@ -252,7 +253,7 @@ namespace VKing.Editor.UIBuilder
             return go;
         }
 
-        // ── Toast overlay ─────────────────────────────────────────────────────
+        // â”€â”€ Toast overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static void BuildToastOverlay(Transform parent)
         {
@@ -289,7 +290,7 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] ToastOverlay created.");
         }
 
-        // ── Loading overlay ───────────────────────────────────────────────────
+        // â”€â”€ Loading overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static void BuildLoadingOverlay(Transform parent)
         {
@@ -320,7 +321,7 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] LoadingOverlay created.");
         }
 
-        // ── Helpers ───────────────────────────────────────────────────────────
+        // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
         static void SetStretch(GameObject go)
         {
@@ -359,7 +360,7 @@ namespace VKing.Editor.UIBuilder
             var existing = GameObject.Find(GeneratedRootName);
             if (existing == null) return true;
             return EditorUtility.DisplayDialog(
-                "VK Chess — UI Already Exists",
+                "VK Chess â€” UI Already Exists",
                 "Generated UI already exists in this scene.\nReplace it?",
                 "Replace", "Cancel");
         }
@@ -398,3 +399,4 @@ namespace VKing.Editor.UIBuilder
     }
 }
 #endif
+
