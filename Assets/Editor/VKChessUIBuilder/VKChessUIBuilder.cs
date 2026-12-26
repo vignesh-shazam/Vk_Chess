@@ -63,10 +63,15 @@ namespace VKing.Editor.UIBuilder
             UnityEditor.Undo.RegisterCreatedObjectUndo(root, "Generate VKing UI");
             Debug.Log($"[UIBuilder] Created root: {GeneratedRootName}");
 
-            // ── 2. EventSystem ─────────────────────────────────────────────
+            // ── 2. UI Camera ───────────────────────────────────────────────
+            // ScreenSpaceOverlay canvases don't technically need a camera,
+            // but Unity shows "No cameras rendering" in Game view without one.
+            EnsureUICamera(root.transform);
+
+            // ── 3. EventSystem ─────────────────────────────────────────────
             EnsureEventSystem();
 
-            // ── 3. Canvas ──────────────────────────────────────────────────
+            // ── 4. Canvas ──────────────────────────────────────────────────
             var canvas = BuildCanvas(root.transform);
             if (canvas == null)
             {
@@ -75,16 +80,16 @@ namespace VKing.Editor.UIBuilder
                 return;
             }
 
-            // ── 4. Modal blocker layer ─────────────────────────────────────
+            // ── 5. Modal blocker layer ─────────────────────────────────────
             var modalBlocker = BuildModalBlocker(canvas.transform);
 
-            // ── 5. ScreenNavigator ─────────────────────────────────────────
+            // ── 6. ScreenNavigator ─────────────────────────────────────────
             var navigatorGO = new GameObject(NavigatorName);
             navigatorGO.transform.SetParent(root.transform, false);
             var navigator = navigatorGO.AddComponent<ScreenNavigator>();
             SetField(navigator, "_modalBlocker", modalBlocker);
 
-            // ── 6. Build all screens ───────────────────────────────────────
+            // ── 7. Build all screens ───────────────────────────────────────
             var screensRoot = new GameObject("Screens");
             screensRoot.transform.SetParent(canvas.transform, false);
             SetStretch(screensRoot);
@@ -118,19 +123,19 @@ namespace VKing.Editor.UIBuilder
             ScreenFactory.BuildGameplayHUD(screensRoot.transform);
             ScreenFactory.BuildConfirmModal(screensRoot.transform);
 
-            // ── 7. Wire navigator's screen array ──────────────────────────
+            // ── 8. Wire navigator's screen array ──────────────────────────
             var allScreens = screensRoot.GetComponentsInChildren<UIScreen>(includeInactive: true);
             SetField(navigator, "_allScreens", allScreens);
 
-            // ── 8. Toast and Loading overlays ──────────────────────────────
+            // ── 9. Toast and Loading overlays ──────────────────────────────
             BuildToastOverlay(canvas.transform);
             BuildLoadingOverlay(canvas.transform);
 
-            // ── 9. Show first screen ───────────────────────────────────────
+            // ── 10. Show first screen ──────────────────────────────────────
             var splash = screensRoot.transform.Find("SplashScreen")?.gameObject;
             splash?.SetActive(true);
 
-            // ── 10. Mark scene dirty ───────────────────────────────────────
+            // ── 11. Mark scene dirty ───────────────────────────────────────
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
 
@@ -148,6 +153,32 @@ namespace VKing.Editor.UIBuilder
                 "OK");
         }
 
+        // ── UI Camera ────────────────────────────────────────────────────────
+        // ScreenSpaceOverlay canvases do not need a camera to render, but the
+        // Unity Editor Game view shows "No cameras rendering" when the scene
+        // has zero Camera components. We add a minimal background camera that
+        // renders nothing (cullingMask = 0) except the solid background colour.
+
+        static void EnsureUICamera(Transform parent)
+        {
+            if (Object.FindAnyObjectByType<Camera>() != null) return;
+
+            var camGO = new GameObject("UICamera", typeof(Camera), typeof(AudioListener));
+            camGO.transform.SetParent(parent, false);
+
+            var cam = camGO.GetComponent<Camera>();
+            cam.clearFlags       = CameraClearFlags.SolidColor;
+            cam.backgroundColor  = new Color(0.063f, 0.075f, 0.11f, 1f); // #10131C (Theme.BgPrimary)
+            cam.cullingMask      = 0;      // render no 3D geometry — UI is ScreenSpaceOverlay
+            cam.orthographic     = true;
+            cam.orthographicSize = 5f;
+            cam.nearClipPlane    = -1f;
+            cam.farClipPlane     = 1f;
+            cam.depth            = -1;
+
+            Debug.Log("[UIBuilder] UICamera created.");
+        }
+
         // ── Canvas ───────────────────────────────────────────────────────────
 
         static GameObject BuildCanvas(Transform parent)
@@ -162,8 +193,8 @@ namespace VKing.Editor.UIBuilder
 
             var cs = go.GetComponent<CanvasScaler>();
             cs.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);
-            cs.matchWidthOrHeight  = 1f;
+            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1080 x 1920
+            cs.matchWidthOrHeight  = 1f;   // match height — correct for portrait
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
@@ -190,24 +221,20 @@ namespace VKing.Editor.UIBuilder
         }
 
         // ── Toast overlay ─────────────────────────────────────────────────────
-        // FIX: Image and TextMeshProUGUI cannot both be on the same GameObject
-        // (both inherit MaskableGraphic). The text must be on a child GameObject.
 
         static void BuildToastOverlay(Transform parent)
         {
-            // Panel GameObject — Image only
             var panel = new GameObject("ToastOverlay", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(parent, false);
 
             var rt = panel.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.2f, 0.08f);
-            rt.anchorMax = new Vector2(0.8f, 0.08f);
+            rt.anchorMin = new Vector2(0.1f, 0.06f);
+            rt.anchorMax = new Vector2(0.9f, 0.06f);
             rt.pivot     = new Vector2(0.5f, 0);
-            rt.sizeDelta = new Vector2(0, 60);
+            rt.sizeDelta = new Vector2(0, 70);
 
             panel.GetComponent<Image>().color = Theme.BgElevated;
 
-            // Text child — TextMeshProUGUI on separate GameObject
             var textGO = new GameObject("ToastText", typeof(RectTransform));
             textGO.transform.SetParent(panel.transform, false);
             SetStretch(textGO);
@@ -215,17 +242,15 @@ namespace VKing.Editor.UIBuilder
             var tmp = textGO.AddComponent<TextMeshProUGUI>();
             if (tmp == null)
             {
-                Debug.LogError("[UIBuilder] FAILED: Could not add TextMeshProUGUI to ToastText. " +
-                               "Ensure Unity.TextMeshPro package is installed.");
+                Debug.LogError("[UIBuilder] FAILED: Could not add TextMeshProUGUI to ToastText.");
                 return;
             }
-            tmp.text      = "";
-            tmp.fontSize  = Theme.FontSm;
-            tmp.color     = Theme.TextPrimary;
-            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.text               = "";
+            tmp.fontSize           = Theme.FontSm;
+            tmp.color              = Theme.TextPrimary;
+            tmp.alignment          = TextAlignmentOptions.Center;
             tmp.enableWordWrapping = false;
 
-            // ToastNotification component and canvas override on the panel
             var toast = panel.AddComponent<VKing.UI.ToastNotification>();
             SetField(toast, "_panel",       panel);
             SetField(toast, "_messageText", tmp);
@@ -234,23 +259,19 @@ namespace VKing.Editor.UIBuilder
             oc.overrideSorting = true;
             oc.sortingOrder    = 100;
             panel.AddComponent<GraphicRaycaster>();
-
             panel.SetActive(false);
             Debug.Log("[UIBuilder] ToastOverlay created.");
         }
 
         // ── Loading overlay ───────────────────────────────────────────────────
-        // FIX: same issue — loading text must be a child, not on the same GO as Image.
 
         static void BuildLoadingOverlay(Transform parent)
         {
-            // Panel — Image only
             var panel = new GameObject("LoadingOverlay", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(parent, false);
             SetStretch(panel);
             panel.GetComponent<Image>().color = Theme.Alpha(Theme.BgPrimary, 0.92f);
 
-            // Text child — TextMeshProUGUI on separate GameObject
             var textGO = new GameObject("LoadingText", typeof(RectTransform));
             textGO.transform.SetParent(panel.transform, false);
             SetStretch(textGO);
@@ -274,7 +295,6 @@ namespace VKing.Editor.UIBuilder
             oc.overrideSorting = true;
             oc.sortingOrder    = 95;
             panel.AddComponent<GraphicRaycaster>();
-
             panel.SetActive(false);
             Debug.Log("[UIBuilder] LoadingOverlay created.");
         }
@@ -309,13 +329,12 @@ namespace VKing.Editor.UIBuilder
 
             var type  = obj.GetType();
             var flags = System.Reflection.BindingFlags.NonPublic |
-                        System.Reflection.BindingFlags.Public   |
+                        System.Reflection.BindingFlags.Public    |
                         System.Reflection.BindingFlags.Instance;
 
             var field = type.GetField(fieldName, flags);
             if (field == null)
             {
-                // Walk base types (e.g. ToastNotification inherits from MonoBehaviour)
                 var baseType = type.BaseType;
                 while (field == null && baseType != null)
                 {
@@ -325,8 +344,7 @@ namespace VKing.Editor.UIBuilder
             }
 
             if (field == null)
-                Debug.LogWarning($"[UIBuilder] SetField: field '{fieldName}' not found on {type.Name}. " +
-                                 "Check that the serialized field name matches exactly.");
+                Debug.LogWarning($"[UIBuilder] SetField: field '{fieldName}' not found on {type.Name}.");
             else
                 field.SetValue(obj, value);
         }
