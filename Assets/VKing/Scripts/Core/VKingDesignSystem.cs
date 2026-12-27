@@ -98,8 +98,8 @@ namespace VKing.UI
 
         // ── Reference resolution (canvas scaler) ────────────────────────────
 
-        public const float RefWidth  = 1920f;
-        public const float RefHeight = 1080f;
+        public const float RefWidth  = 1080f;
+        public const float RefHeight = 1920f;
 
         // ── Helpers ──────────────────────────────────────────────────────────
 

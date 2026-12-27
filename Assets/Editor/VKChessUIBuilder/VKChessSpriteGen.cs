@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -54,6 +54,21 @@ namespace VKing.Editor.UIBuilder
         public static Sprite SplashKing       { get; private set; }
         public static Sprite SplashQueen      { get; private set; }
         public static Sprite SplashKnight     { get; private set; }
+
+        // Home Dashboard artwork & icons
+        public static Sprite HomeHeroBackdrop     { get; private set; }
+        public static Sprite CardCarouselSelected { get; private set; }
+        public static Sprite CardQuickBtn         { get; private set; }
+        public static Sprite PillPopular          { get; private set; }
+        public static Sprite CircleGoldSolid      { get; private set; }
+        public static Sprite BadgeRed             { get; private set; }
+        public static Sprite IconGlobe            { get; private set; }
+        public static Sprite IconLaptop           { get; private set; }
+        public static Sprite IconCart             { get; private set; }
+        public static Sprite IconCube3D           { get; private set; }
+        public static Sprite IconPlus             { get; private set; }
+        public static Sprite IconStar             { get; private set; }
+        public static Sprite IconLaurel           { get; private set; }
 
         public static void EnsureAll()
         {
@@ -129,6 +144,29 @@ namespace VKing.Editor.UIBuilder
             SplashKing     = EnsureMetallicGold("Splash_King.png",   256, DrawKing);
             SplashQueen    = EnsureMetallicGold("Splash_Queen.png",  256, DrawQueen);
             SplashKnight   = EnsureMetallicGold("Splash_Knight.png", 256, DrawKnight);
+
+            HomeHeroBackdrop     = EnsureHomePortraitBackdrop("Home_ChessHero.png", 1080, 1920);
+            CardCarouselSelected = EnsureRoundedRect("Card_CarouselSelected.png", 128, 128, 24, 4,
+                new Color(0.11f, 0.06f, 0.19f, 0.94f), new Color(1.00f, 0.80f, 0.28f, 1.00f),
+                new Vector4(30, 30, 30, 30));
+            CardQuickBtn         = EnsureRoundedRect("Card_QuickBtn.png", 128, 128, 22, 3,
+                new Color(0.14f, 0.07f, 0.14f, 0.94f), new Color(0.92f, 0.68f, 0.24f, 0.95f),
+                new Vector4(28, 28, 28, 28));
+            PillPopular          = EnsureRoundedGradientPill("Pill_Popular.png", 128, 48,
+                new Color(0.24f, 0.74f, 0.28f, 1f), new Color(0.12f, 0.48f, 0.16f, 1f),
+                new Vector4(22, 12, 22, 12));
+            CircleGoldSolid      = EnsureCircle("Circle_GoldSolid.png", 128, 2,
+                new Color(0.96f, 0.74f, 0.24f, 1f), new Color(1.0f, 0.90f, 0.55f, 1f));
+            BadgeRed             = EnsureCircle("Badge_Red.png", 64, 2,
+                new Color(0.90f, 0.18f, 0.18f, 1f), new Color(1f, 0.6f, 0.6f, 0.9f));
+
+            IconGlobe   = EnsureIcon("Icon_Globe.png",   DrawGlobe);
+            IconLaptop  = EnsureIcon("Icon_Laptop.png",  DrawLaptop);
+            IconCart    = EnsureIcon("Icon_Cart.png",    DrawCart);
+            IconCube3D  = EnsureIcon("Icon_Cube3D.png",  DrawCube3D);
+            IconPlus    = EnsureIcon("Icon_Plus.png",    DrawPlus);
+            IconStar    = EnsureIcon("Icon_Star.png",    DrawStar);
+            IconLaurel  = EnsureIcon("Icon_Laurel.png",  DrawLaurel);
 
             AssetDatabase.Refresh();
         }
@@ -466,6 +504,75 @@ namespace VKing.Editor.UIBuilder
             return Mathf.Min(Mathf.Min(base1, base2), Mathf.Min(Mathf.Min(stem, collar), crown));
         }
 
+        static float DrawGlobe(float x, float y)
+        {
+            float outer = Mathf.Abs(SdCircle(x, y, 0f, 0f, 0.64f)) - 0.055f;
+            float eq    = SdBox(x, y, 0f, 0f, 0.64f, 0.04f);
+            float lat1  = SdBox(x, y, 0f, 0.32f, 0.54f, 0.035f);
+            float lat2  = SdBox(x, y, 0f, -0.32f, 0.54f, 0.035f);
+            float mer0  = SdBox(x, y, 0f, 0f, 0.04f, 0.64f);
+            float mer1  = Mathf.Max(Mathf.Abs(SdCircle(x * 1.75f, y, 0f, 0f, 0.64f)) - 0.055f, SdCircle(x, y, 0f, 0f, 0.66f));
+            return Mathf.Min(Mathf.Min(outer, eq), Mathf.Min(Mathf.Min(lat1, lat2), Mathf.Min(mer0, mer1)));
+        }
+
+        static float DrawLaptop(float x, float y)
+        {
+            float screenOuter = SdBox(x, y, 0f, 0.16f, 0.54f, 0.36f, 0.06f);
+            float screenInner = SdBox(x, y, 0f, 0.16f, 0.42f, 0.25f, 0.02f);
+            float frame       = Mathf.Max(screenOuter, -screenInner);
+            float baseDeck    = SdBox(x, y, 0f, -0.30f, 0.68f, 0.07f, 0.035f);
+            return Mathf.Min(frame, baseDeck);
+        }
+
+        static float DrawCart(float x, float y)
+        {
+            float basket = SdBox(x, y, 0.06f, 0.12f, 0.46f, 0.24f, 0.05f);
+            float handle = SdSegment(x, y, -0.62f, 0.48f, -0.40f, 0.34f, 0.06f);
+            float stem   = SdSegment(x, y, -0.40f, 0.34f, -0.32f, -0.14f, 0.06f);
+            float bar    = SdBox(x, y, 0.04f, -0.22f, 0.42f, 0.05f, 0.02f);
+            float w1     = SdCircle(x, y, -0.24f, -0.44f, 0.11f);
+            float w2     = SdCircle(x, y, 0.32f, -0.44f, 0.11f);
+            return Mathf.Min(Mathf.Min(basket, handle), Mathf.Min(Mathf.Min(stem, bar), Mathf.Min(w1, w2)));
+        }
+
+        static float DrawCube3D(float x, float y)
+        {
+            float board = SdBox(x, y, 0f, -0.10f, 0.56f, 0.44f, 0.06f);
+            float cut1  = SdBox(x, y, -0.26f, -0.26f, 0.14f, 0.12f, 0.02f);
+            float cut2  = SdBox(x, y, 0.26f, 0.06f, 0.14f, 0.12f, 0.02f);
+            float top   = SdBox(x, y, 0f, 0.44f, 0.22f, 0.12f, 0.04f);
+            return Mathf.Min(Mathf.Max(board, -Mathf.Min(cut1, cut2)), top);
+        }
+
+        static float DrawPlus(float x, float y)
+        {
+            float h = SdBox(x, y, 0f, 0f, 0.46f, 0.10f, 0.04f);
+            float v = SdBox(x, y, 0f, 0f, 0.10f, 0.46f, 0.04f);
+            return Mathf.Min(h, v);
+        }
+
+        static float DrawStar(float x, float y)
+        {
+            float t1 = SdTri(x, y, 0f, 0.62f, -0.48f, -0.36f, 0.48f, -0.36f);
+            float t2 = SdTri(x, y, 0f, -0.56f, -0.54f, 0.24f, 0.54f, 0.24f);
+            return Mathf.Min(t1, t2);
+        }
+
+        static float DrawLaurel(float x, float y)
+        {
+            float stem = Mathf.Abs(SdCircle(x, y, 0.35f, 0.1f, 0.65f)) - 0.035f;
+            stem = Mathf.Max(stem, x - 0.15f);
+            float leaves = 1e6f;
+            for (int i = 0; i < 5; i++)
+            {
+                float t = i / 4f;
+                float ly = -0.45f + t * 0.90f;
+                float lx = -0.22f + Mathf.Sin(t * Mathf.PI) * 0.10f;
+                leaves = Mathf.Min(leaves, SdCircle(x * 1.4f, y, lx * 1.4f, ly, 0.13f));
+            }
+            return Mathf.Min(stem, leaves);
+        }
+
         static Sprite EnsureMetallicGold(string fileName, int sz, IconSdf sdf)
         {
             string path = $"{OutputDir}/{fileName}";
@@ -529,6 +636,64 @@ namespace VKing.Editor.UIBuilder
                         float rays = 0.55f + 0.45f * Mathf.Sin(ang * 12f) * Mathf.Cos(ang * 5f);
                         float a = radial * rays * tint.a;
                         pixels[py * sz + px] = new Color(tint.r, tint.g, tint.b, a);
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+            return ImportSprite(path, Vector4.zero);
+        }
+
+        static Sprite EnsureHomePortraitBackdrop(string fileName, int w, int h)
+        {
+            string path = $"{OutputDir}/{fileName}";
+            if (!File.Exists(path))
+            {
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                var pixels = new Color[w * h];
+                Color bgTop    = new Color(0.025f, 0.015f, 0.055f, 1f);
+                Color bgPurple = new Color(0.110f, 0.045f, 0.200f, 1f);
+                Color bgBot    = new Color(0.020f, 0.012f, 0.045f, 1f);
+                Color goldGlow = new Color(0.95f, 0.72f, 0.22f, 1f);
+
+                for (int py = 0; py < h; py++)
+                {
+                    float ny = (float)py / (h - 1); // 0=bottom, 1=top
+                    Color baseCol = ny > 0.52f
+                        ? Color.Lerp(bgPurple, bgTop, Mathf.Clamp01((ny - 0.52f) / 0.48f))
+                        : Color.Lerp(bgBot, bgPurple, Mathf.Clamp01(ny / 0.52f));
+
+                    // Perspective chessboard floor band around ny in [0.46, 0.60]
+                    float boardBand = Mathf.Exp(-Mathf.Pow((ny - 0.535f) / 0.055f, 2f));
+
+                    for (int px = 0; px < w; px++)
+                    {
+                        float nx = (float)px / (w - 1); // 0..1
+                        float cx = (nx - 0.5f) * 2f;    // -1..1
+                        float cy = (ny - 0.58f) * 2f;
+                        float radial = Mathf.Exp(-(cx * cx * 1.4f + cy * cy * 2.8f));
+
+                        Color col = Color.Lerp(baseCol, goldGlow * 0.42f, radial * 0.55f);
+
+                        if (boardBand > 0.02f)
+                        {
+                            float persp = 1f / Mathf.Max(0.25f, 0.68f - ny * 0.7f);
+                            float bx = (nx - 0.5f) * persp * 7.5f;
+                            float bz = (0.62f - ny) * 24f;
+                            int sq = (Mathf.FloorToInt(bx + 100f) + Mathf.FloorToInt(bz + 100f)) & 1;
+                            Color sqCol = sq == 0 ? new Color(0.06f, 0.04f, 0.09f, 1f) : new Color(0.42f, 0.28f, 0.10f, 1f);
+                            float edgeFade = Mathf.Clamp01(1f - Mathf.Abs(cx) * 0.75f);
+                            col = Color.Lerp(col, sqCol, boardBand * edgeFade * 0.72f);
+                        }
+
+                        // Subtle golden light ribbons near upper sides and lower corners
+                        float waveTop = Mathf.Exp(-Mathf.Pow((ny - (0.76f + 0.07f * Mathf.Abs(cx))) / 0.014f, 2f)) * Mathf.Clamp01(Mathf.Abs(cx) - 0.35f);
+                        float waveBot = Mathf.Exp(-Mathf.Pow((ny - (0.04f + 0.05f * Mathf.Abs(cx))) / 0.012f, 2f)) * Mathf.Clamp01(Mathf.Abs(cx) - 0.25f);
+                        col += goldGlow * ((waveTop + waveBot) * 0.55f);
+                        col.a = 1f;
+                        pixels[py * w + px] = col;
                     }
                 }
                 tex.SetPixels(pixels);

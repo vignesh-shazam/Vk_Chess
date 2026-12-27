@@ -146,7 +146,7 @@ namespace VKing.Editor.UIBuilder
             // â”€â”€ 11. Mark scene dirty â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             if (!Application.isBatchMode)
             {
-                EditorApplication.ExecuteMenuItem("Tools/VK Chess/Set Game View Landscape 1920×1080");
+                EditorApplication.ExecuteMenuItem("Tools/VK Chess/Set Game View Portrait 1080×1920");
             }
 
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
@@ -246,7 +246,7 @@ namespace VKing.Editor.UIBuilder
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
-            Debug.Log("[UIBuilder] Canvas configured (1920x1080 Landscape).");
+            Debug.Log("[UIBuilder] Canvas configured (1080x1920 Portrait).");
             return go;
         }
 

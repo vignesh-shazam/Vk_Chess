@@ -29,7 +29,7 @@ namespace VKing.Editor.UIBuilder
         public static readonly Color ModalOverlay = new Color(0, 0, 0, 0.82f);
         public static readonly Color Transparent  = Color.clear;
 
-        // Font sizes (landscape 1920x1080)
+        // Font sizes (portrait 1080x1920)
         public const float FontTitle = 32f;
         public const float FontH2    = 24f;
         public const float FontBody  = 18f;
@@ -44,9 +44,9 @@ namespace VKing.Editor.UIBuilder
         public const float PadMd = 24f;
         public const float PadSm = 14f;
 
-        // Reference resolution: landscape 1920x1080
-        public const float RefW = 1920f;
-        public const float RefH = 1080f;
+        // Reference resolution: portrait 1080x1920 (9:16)
+        public const float RefW = 1080f;
+        public const float RefH = 1920f;
 
         public static Color Hex(string hex)
         {

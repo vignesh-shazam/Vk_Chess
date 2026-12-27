@@ -79,10 +79,10 @@ namespace VKing.Editor.UIBuilder
 
                 if (canvasRt != null && canvasRt.rect.width > 0 && canvasRt.rect.height > 0)
                 {
-                    if (canvasRt.rect.width <= canvasRt.rect.height)
-                        Fail(ref fail, issues, $"Canvas rect is portrait/square ({canvasRt.rect.width}x{canvasRt.rect.height}); expected landscape (width > height).");
+                    if (canvasRt.rect.height <= canvasRt.rect.width)
+                        Fail(ref fail, issues, $"Canvas rect is landscape/square ({canvasRt.rect.width}x{canvasRt.rect.height}); expected portrait (height > width).");
                     else
-                        Log(ref pass, $"Canvas rect is landscape ({canvasRt.rect.width:F0}x{canvasRt.rect.height:F0}) ✓");
+                        Log(ref pass, $"Canvas rect is portrait ({canvasRt.rect.width:F0}x{canvasRt.rect.height:F0}) ✓");
                 }
             }
 
@@ -150,9 +150,9 @@ namespace VKing.Editor.UIBuilder
                 {
                     Fail(ref fail, issues, $"Screen '{s.name}' has non-identity rotation ({srt.localRotation.eulerAngles}) or scale ({srt.localScale}).");
                 }
-                else if (srt.rect.width > 0 && srt.rect.height > 0 && srt.rect.width <= srt.rect.height)
+                else if (srt.rect.width > 0 && srt.rect.height > 0 && srt.rect.height <= srt.rect.width)
                 {
-                    Fail(ref fail, issues, $"Screen '{s.name}' has portrait/square dimensions ({srt.rect.width:F0}x{srt.rect.height:F0}) inconsistent with landscape Canvas.");
+                    Fail(ref fail, issues, $"Screen '{s.name}' has landscape/square dimensions ({srt.rect.width:F0}x{srt.rect.height:F0}) inconsistent with portrait Canvas.");
                 }
                 else if (canvasRt != null && canvasRt.rect.width > 0 && canvasRt.rect.height > 0 &&
                          (!Mathf.Approximately(srt.rect.width, canvasRt.rect.width) ||
@@ -162,15 +162,15 @@ namespace VKing.Editor.UIBuilder
                 }
                 else
                 {
-                    Log(ref pass, $"Screen geometry valid (stretched landscape): {s.name}");
+                    Log(ref pass, $"Screen geometry valid (stretched portrait): {s.name}");
                 }
             }
 
-            // Check for hardcoded portrait (1080x1920) panels anywhere in generated UI
+            // Check for hardcoded landscape (1920x1080) panels anywhere in generated UI
             foreach (var rt in root.GetComponentsInChildren<RectTransform>(includeInactive: true))
             {
-                if (Mathf.Approximately(rt.sizeDelta.x, 1080f) && Mathf.Approximately(rt.sizeDelta.y, 1920f))
-                    Fail(ref fail, issues, $"Object '{rt.name}' has hardcoded portrait sizeDelta (1080x1920).");
+                if (Mathf.Approximately(rt.sizeDelta.x, 1920f) && Mathf.Approximately(rt.sizeDelta.y, 1080f))
+                    Fail(ref fail, issues, $"Object '{rt.name}' has hardcoded landscape sizeDelta (1920x1080).");
             }
 
             // ── 6. TMP text elements ───────────────────────────────────────

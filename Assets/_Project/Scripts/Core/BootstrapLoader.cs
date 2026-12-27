@@ -33,14 +33,12 @@ namespace ChessRealms.Core
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void EnforceLandscapeOrientation()
         {
-            // Enforce landscape at runtime regardless of which scene is loaded first.
-            // ProjectSettings sets the default, but this ensures it on devices
-            // that cached a previous portrait orientation or when launching MainMenu directly.
-            Screen.orientation                    = ScreenOrientation.LandscapeLeft;
-            Screen.autorotateToPortrait           = false;
+            // Enforce portrait (1080x1920) at runtime regardless of which scene loads first.
+            Screen.orientation                    = ScreenOrientation.Portrait;
+            Screen.autorotateToPortrait           = true;
             Screen.autorotateToPortraitUpsideDown = false;
-            Screen.autorotateToLandscapeLeft      = true;
-            Screen.autorotateToLandscapeRight     = true;
+            Screen.autorotateToLandscapeLeft      = false;
+            Screen.autorotateToLandscapeRight     = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
