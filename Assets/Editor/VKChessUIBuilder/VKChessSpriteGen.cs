@@ -47,6 +47,14 @@ namespace VKing.Editor.UIBuilder
         public static Sprite IconUsers        { get; private set; }
         public static Sprite IconShield       { get; private set; }
 
+        // High-res shaded Splash artwork
+        public static Sprite SplashBackdrop   { get; private set; }
+        public static Sprite SplashRays       { get; private set; }
+        public static Sprite SplashCrown      { get; private set; }
+        public static Sprite SplashKing       { get; private set; }
+        public static Sprite SplashQueen      { get; private set; }
+        public static Sprite SplashKnight     { get; private set; }
+
         public static void EnsureAll()
         {
             if (!Directory.Exists(OutputDir))
@@ -114,6 +122,13 @@ namespace VKing.Editor.UIBuilder
             IconCalendar   = EnsureIcon("Icon_Calendar.png", DrawCalendar);
             IconUsers      = EnsureIcon("Icon_Users.png",    DrawUsers);
             IconShield     = EnsureIcon("Icon_Shield.png",   DrawShield);
+
+            SplashBackdrop = LoadOptionalSprite("Assets/VKing/Art/Splash/Splash_Backdrop.png");
+            SplashRays     = EnsureLightRays("Splash_Rays.png", 512, new Color(0.98f, 0.80f, 0.32f, 0.38f));
+            SplashCrown    = EnsureMetallicGold("Splash_Crown.png",  256, DrawCrown);
+            SplashKing     = EnsureMetallicGold("Splash_King.png",   256, DrawKing);
+            SplashQueen    = EnsureMetallicGold("Splash_Queen.png",  256, DrawQueen);
+            SplashKnight   = EnsureMetallicGold("Splash_Knight.png", 256, DrawKnight);
 
             AssetDatabase.Refresh();
         }
@@ -439,6 +454,95 @@ namespace VKing.Editor.UIBuilder
             float top = SdBox(x, y, 0f, 0.16f, 0.44f, 0.34f, 0.08f);
             float bot = SdTri(x, y, -0.44f, -0.06f, 0f, -0.62f, 0.44f, -0.06f);
             return Mathf.Min(top, bot);
+        }
+
+        static float DrawQueen(float x, float y)
+        {
+            float base1  = SdBox(x, y, 0f, -0.66f, 0.44f, 0.10f, 0.05f);
+            float base2  = SdBox(x, y, 0f, -0.50f, 0.34f, 0.08f, 0.04f);
+            float stem   = SdBox(x, y, 0f, -0.10f, 0.18f, 0.34f, 0.06f);
+            float collar = SdBox(x, y, 0f, 0.22f, 0.28f, 0.06f, 0.03f);
+            float crown  = DrawCrown(x * 1.15f, (y - 0.42f) * 1.25f) * 0.85f;
+            return Mathf.Min(Mathf.Min(base1, base2), Mathf.Min(Mathf.Min(stem, collar), crown));
+        }
+
+        static Sprite EnsureMetallicGold(string fileName, int sz, IconSdf sdf)
+        {
+            string path = $"{OutputDir}/{fileName}";
+            if (!File.Exists(path))
+            {
+                var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+                var pixels = new Color[sz * sz];
+                Color hi  = new Color(1.00f, 0.94f, 0.66f, 1f);
+                Color mid = new Color(0.92f, 0.71f, 0.24f, 1f);
+                Color lo  = new Color(0.45f, 0.28f, 0.07f, 1f);
+
+                for (int py = 0; py < sz; py++)
+                {
+                    float y = ((py + 0.5f) / sz) * 2f - 1f;
+                    for (int px = 0; px < sz; px++)
+                    {
+                        float x = ((px + 0.5f) / sz) * 2f - 1f;
+                        float d = sdf(x, y);
+                        float a = Mathf.Clamp01(0.5f - d * (sz * 0.40f));
+                        if (a <= 0.001f)
+                        {
+                            pixels[py * sz + px] = Color.clear;
+                            continue;
+                        }
+                        // Cylindrical + top-left specular metallic shading
+                        float spec = Mathf.Clamp01(1f - Mathf.Abs(x + 0.12f) * 1.5f) * 0.65f + (y * 0.25f + 0.25f);
+                        float rim  = Mathf.Clamp01(-d * 6f);
+                        Color col  = spec > 0.55f
+                            ? Color.Lerp(mid, hi, (spec - 0.55f) / 0.45f)
+                            : Color.Lerp(lo, mid, Mathf.Clamp01(spec / 0.55f));
+                        col = Color.Lerp(lo, col, Mathf.Clamp01(rim + 0.35f));
+                        col.a = a;
+                        pixels[py * sz + px] = col;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+            return ImportSprite(path, Vector4.zero);
+        }
+
+        static Sprite EnsureLightRays(string fileName, int sz, Color tint)
+        {
+            string path = $"{OutputDir}/{fileName}";
+            if (!File.Exists(path))
+            {
+                var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+                var pixels = new Color[sz * sz];
+                float c = sz * 0.5f;
+                for (int py = 0; py < sz; py++)
+                {
+                    for (int px = 0; px < sz; px++)
+                    {
+                        float dx = (px + 0.5f - c) / c;
+                        float dy = (py + 0.5f - c) / c;
+                        float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                        float radial = Mathf.Pow(Mathf.Clamp01(1f - dist), 1.8f);
+                        float ang = Mathf.Atan2(dy, dx);
+                        float rays = 0.55f + 0.45f * Mathf.Sin(ang * 12f) * Mathf.Cos(ang * 5f);
+                        float a = radial * rays * tint.a;
+                        pixels[py * sz + px] = new Color(tint.r, tint.g, tint.b, a);
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+            return ImportSprite(path, Vector4.zero);
+        }
+
+        static Sprite LoadOptionalSprite(string assetPath)
+        {
+            if (!File.Exists(assetPath)) return null;
+            return ImportSprite(assetPath, Vector4.zero);
         }
 
         static Sprite EnsureRadialGlow(string fileName, int size, Color color)

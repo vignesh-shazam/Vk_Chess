@@ -74,16 +74,16 @@ namespace VKing.Editor
                 EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, (int)GameViewSizeGroupType.Android);
             }
 
-            int existingIndex = EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, activeGroupIndex);
+            int existingIndex = EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, activeGroupIndex, out object sizeObj);
             if (existingIndex < 0) return;
 
-            // Select this size in the Game view (selectedSizeIndex + SizeSelectionCallback)
-            gameViewType.GetMethod("SizeSelectionCallback", anyInstance)
-                ?.Invoke(gameView, new object[]{ existingIndex, null });
-
+            // Select this size in the Game view (pass the GameViewSize object + set selectedSizeIndex)
             var selProp = gameViewType.GetProperty("selectedSizeIndex", anyInstance);
             if (selProp != null && selProp.CanWrite)
                 selProp.SetValue(gameView, existingIndex);
+
+            gameViewType.GetMethod("SizeSelectionCallback", anyInstance)
+                ?.Invoke(gameView, new object[]{ existingIndex, sizeObj });
 
             gameView.Repaint();
             Debug.Log($"[GameViewSetup] Game view set to {TARGET_W}×{TARGET_H} Landscape (group={activeGroupIndex}, index={existingIndex}).");
@@ -95,6 +95,17 @@ namespace VKing.Editor
             object instance,
             int groupTypeInt)
         {
+            return EnsureLandscapeSizeInGroup(sizeGroupClass, sizeType, instance, groupTypeInt, out _);
+        }
+
+        static int EnsureLandscapeSizeInGroup(
+            System.Type sizeGroupClass,
+            System.Type sizeType,
+            object instance,
+            int groupTypeInt,
+            out object matchedEntry)
+        {
+            matchedEntry = null;
             object group = sizeGroupClass
                 .GetMethod("GetGroup", BindingFlags.Public | BindingFlags.Instance)
                 ?.Invoke(instance, new object[]{ groupTypeInt });
@@ -113,7 +124,12 @@ namespace VKing.Editor
 
                 int w = (int)(sizeEntry.GetType().GetProperty("width")?.GetValue(sizeEntry) ?? 0);
                 int h = (int)(sizeEntry.GetType().GetProperty("height")?.GetValue(sizeEntry) ?? 0);
-                if (w == TARGET_W && h == TARGET_H) return i;
+                string baseText = sizeEntry.GetType().GetProperty("baseText")?.GetValue(sizeEntry) as string ?? "";
+                if (w == TARGET_W && h == TARGET_H && !baseText.Contains("Portrait"))
+                {
+                    matchedEntry = sizeEntry;
+                    return i;
+                }
             }
 
             // GameViewSize(GameViewSizeType.FixedResolution, w, h, label)
@@ -132,6 +148,7 @@ namespace VKing.Editor
                 .GetMethod("GetTotalCount", BindingFlags.Public | BindingFlags.Instance)
                 ?.Invoke(group, null) ?? 0);
 
+            matchedEntry = newSize;
             Debug.Log($"[GameViewSetup] Added Game View size: {LABEL} (group {groupTypeInt})");
             return total - 1;
         }

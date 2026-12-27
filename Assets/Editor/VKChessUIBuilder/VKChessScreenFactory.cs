@@ -182,88 +182,128 @@ namespace VKing.Editor.UIBuilder
             var s = BuildScreen<SplashScreen>("SplashScreen", parent, ScreenIds.Splash);
             var t = s.transform;
 
-            var fadeGO = new GameObject("ScreenFade", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
-            fadeGO.transform.SetParent(t, false);
-            Stretch(fadeGO);
-            fadeGO.GetComponent<Image>().color = Color.black;
-            var fadeCG = fadeGO.GetComponent<CanvasGroup>();
-            fadeCG.alpha = 1f;
-            fadeCG.blocksRaycasts = false;
+            // 1. Full-screen cinematic background (fills any landscape aspect ratio)
+            if (SpriteGen.SplashBackdrop != null)
+            {
+                var bgGO = new GameObject("SplashBackdrop", typeof(RectTransform), typeof(Image), typeof(AspectRatioFitter));
+                bgGO.transform.SetParent(t, false);
+                Stretch(bgGO);
+                var bgImg = bgGO.GetComponent<Image>();
+                bgImg.sprite = SpriteGen.SplashBackdrop;
+                bgImg.color  = Color.white;
+                bgImg.raycastTarget = false;
+                var arf = bgGO.GetComponent<AspectRatioFitter>();
+                arf.aspectMode  = AspectRatioFitter.AspectMode.EnvelopeParent;
+                arf.aspectRatio = 16f / 9f;
+            }
+            else
+            {
+                var bgTop = new GameObject("BgTop", typeof(RectTransform), typeof(Image));
+                bgTop.transform.SetParent(t, false);
+                var bgTopRt = bgTop.GetComponent<RectTransform>();
+                bgTopRt.anchorMin = new Vector2(0, 0.4f); bgTopRt.anchorMax = Vector2.one;
+                bgTopRt.offsetMin = bgTopRt.offsetMax = Vector2.zero;
+                bgTop.GetComponent<Image>().color = new Color(0.06f, 0.03f, 0.12f, 1f);
 
-            var bgTop = new GameObject("BgTop", typeof(RectTransform), typeof(Image));
-            bgTop.transform.SetParent(t, false);
-            var bgTopRt = bgTop.GetComponent<RectTransform>();
-            bgTopRt.anchorMin = new Vector2(0, 0.42f); bgTopRt.anchorMax = Vector2.one;
-            bgTopRt.offsetMin = bgTopRt.offsetMax = Vector2.zero;
-            bgTop.GetComponent<Image>().color = new Color(0.025f, 0.032f, 0.055f, 1f);
+                var bgBot = new GameObject("BgBottom", typeof(RectTransform), typeof(Image));
+                bgBot.transform.SetParent(t, false);
+                var bgBotRt = bgBot.GetComponent<RectTransform>();
+                bgBotRt.anchorMin = Vector2.zero; bgBotRt.anchorMax = new Vector2(1, 0.4f);
+                bgBotRt.offsetMin = bgBotRt.offsetMax = Vector2.zero;
+                bgBot.GetComponent<Image>().color = new Color(0.035f, 0.024f, 0.055f, 1f);
+            }
 
-            var bgBot = new GameObject("BgBottom", typeof(RectTransform), typeof(Image));
-            bgBot.transform.SetParent(t, false);
-            var bgBotRt = bgBot.GetComponent<RectTransform>();
-            bgBotRt.anchorMin = Vector2.zero; bgBotRt.anchorMax = new Vector2(1, 0.42f);
-            bgBotRt.offsetMin = bgBotRt.offsetMax = Vector2.zero;
-            bgBot.GetComponent<Image>().color = new Color(0.035f, 0.028f, 0.020f, 1f);
+            // 2. Soft golden light rays + radial aura behind central King
+            var raysGO = new GameObject("LightRays", typeof(RectTransform), typeof(Image));
+            raysGO.transform.SetParent(t, false);
+            var raysRt = raysGO.GetComponent<RectTransform>();
+            raysRt.sizeDelta = new Vector2(1150, 1150);
+            raysRt.anchoredPosition = new Vector2(0, -10);
+            var raysImg = raysGO.GetComponent<Image>();
+            raysImg.sprite = SpriteGen.SplashRays;
+            raysImg.color  = new Color(1f, 0.90f, 0.55f, 0.55f);
+            raysImg.raycastTarget = false;
 
-            // Warm radial glow behind king
-            MakeGlow("Glow", t, 680, new Vector2(0, 20), 0.7f);
-
-            // King chess piece (centre, large)
-            MakeIcon("KingPiece", t, SpriteGen.IconKing,   210, Theme.Gold, new Vector2(0, -15));
-            MakeIcon("KnightL",   t, SpriteGen.IconKnight, 105, Theme.Alpha(Theme.Gold, 0.35f), new Vector2(-240, -60));
-            MakeIcon("KnightR",   t, SpriteGen.IconKnight, 105, Theme.Alpha(Theme.Gold, 0.35f), new Vector2(240, -60));
+            MakeGlow("Glow", t, 820, new Vector2(0, -20), 0.78f);
 
             var kingGlow = new GameObject("KingGlow", typeof(RectTransform), typeof(Image));
             kingGlow.transform.SetParent(t, false);
             var kgRt = kingGlow.GetComponent<RectTransform>();
-            kgRt.sizeDelta = new Vector2(420, 420); kgRt.anchoredPosition = new Vector2(0, -10);
+            kgRt.sizeDelta = new Vector2(560, 560); kgRt.anchoredPosition = new Vector2(0, -25);
             kingGlow.GetComponent<Image>().sprite = SpriteGen.GlowGold;
-            kingGlow.GetComponent<Image>().color  = Theme.Alpha(Theme.Gold, 0.45f);
+            kingGlow.GetComponent<Image>().color  = Theme.Alpha(Theme.Gold, 0.55f);
+            kingGlow.GetComponent<Image>().raycastTarget = false;
 
-            // Floating gold particle dots (CanvasGroup required by SplashScreenAnimator)
-            var particles = new RectTransform[10];
-            for (int i = 0; i < 10; i++)
+            // 3. Hero chess pieces composition (central King + smaller flanking pieces)
+            var heroPieces = new GameObject("HeroPieces", typeof(RectTransform), typeof(CanvasGroup));
+            heroPieces.transform.SetParent(t, false);
+            var hpRt = heroPieces.GetComponent<RectTransform>();
+            hpRt.sizeDelta = new Vector2(1100, 440);
+            hpRt.anchoredPosition = new Vector2(0, -45);
+            var kingCG = heroPieces.GetComponent<CanvasGroup>();
+
+            MakeIcon("QueenFarL",  heroPieces.transform, SpriteGen.SplashQueen,  135, new Color(0.75f, 0.65f, 0.50f, 0.65f), new Vector2(-410, -85));
+            MakeIcon("KnightFarR", heroPieces.transform, SpriteGen.SplashKnight, 130, new Color(0.75f, 0.65f, 0.50f, 0.65f), new Vector2(410, -90));
+            MakeIcon("QueenL",     heroPieces.transform, SpriteGen.SplashQueen,  205, new Color(0.92f, 0.84f, 0.70f, 0.90f), new Vector2(-245, -55));
+            MakeIcon("KnightR",    heroPieces.transform, SpriteGen.SplashKnight, 195, new Color(0.92f, 0.84f, 0.70f, 0.90f), new Vector2(245, -60));
+            MakeIcon("KingPiece",  heroPieces.transform, SpriteGen.SplashKing,   360, Color.white, Vector2.zero);
+
+            // 4. Floating golden bokeh particles (soft glow sprites, CanvasGroup attached)
+            var particles = new RectTransform[16];
+            for (int i = 0; i < 16; i++)
             {
                 var p = new GameObject($"Particle_{i}", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
                 p.transform.SetParent(t, false);
                 var prt = p.GetComponent<RectTransform>();
-                float sz = Random.Range(4f, 9f);
+                float sz = Random.Range(10f, 24f);
                 prt.sizeDelta = new Vector2(sz, sz);
-                prt.anchoredPosition = new Vector2(Random.Range(-700f, 700f), Random.Range(-360f, 360f));
-                p.GetComponent<Image>().color = Theme.Alpha(Theme.GoldLight, Random.Range(0.2f, 0.6f));
+                prt.anchoredPosition = new Vector2(Random.Range(-840f, 840f), Random.Range(-420f, 380f));
+                var pImg = p.GetComponent<Image>();
+                pImg.sprite = SpriteGen.GlowGold;
+                pImg.color  = Theme.Alpha(Theme.GoldLight, Random.Range(0.35f, 0.85f));
+                pImg.raycastTarget = false;
                 particles[i] = prt;
             }
 
-            // Logo panel (Crown + VKing CHESS)
+            // 5. Logo panel (Large Golden Crown + VKing CHESS)
             var logoPanel = new GameObject("LogoPanel", typeof(RectTransform), typeof(CanvasGroup));
             logoPanel.transform.SetParent(t, false);
             var lpRt = logoPanel.GetComponent<RectTransform>();
-            lpRt.sizeDelta = new Vector2(680, 260); lpRt.anchoredPosition = new Vector2(0, 260);
+            lpRt.anchorMin = new Vector2(0.5f, 1f);
+            lpRt.anchorMax = new Vector2(0.5f, 1f);
+            lpRt.pivot     = new Vector2(0.5f, 1f);
+            lpRt.sizeDelta = new Vector2(760, 290);
+            lpRt.anchoredPosition = new Vector2(0, -48);
             var logoCG = logoPanel.GetComponent<CanvasGroup>();
 
-            MakeIcon("Crown", logoPanel.transform, SpriteGen.IconCrown, 84, Theme.Gold, new Vector2(0, 82));
-            var brand = UIComponents.Text("BrandTitle", logoPanel.transform, "VKing", 88,
-                Theme.Gold, TextAlignmentOptions.Center, 600, 100, bold: true);
-            brand.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 4);
+            MakeIcon("Crown", logoPanel.transform, SpriteGen.SplashCrown, 132, Color.white, new Vector2(0, 74));
+            var brand = UIComponents.Text("BrandTitle", logoPanel.transform, "VKing", 102,
+                Theme.Gold, TextAlignmentOptions.Center, 680, 115, bold: true);
+            brand.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -24);
 
-            var sub = UIComponents.Text("BrandSub", logoPanel.transform, "C H E S S", 26,
-                Theme.TextPrimary, TextAlignmentOptions.Center, 500, 40, bold: true);
-            sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -64);
+            var sub = UIComponents.Text("BrandSub", logoPanel.transform, "C H E S S", 30,
+                Theme.TextPrimary, TextAlignmentOptions.Center, 520, 42, bold: true);
+            sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -98);
 
-            // Loading bar section (bottom)
+            // 6. Elegant gold loading bar anchored near bottom
             var loadGroup = new GameObject("LoadingGroup", typeof(RectTransform), typeof(CanvasGroup));
             loadGroup.transform.SetParent(t, false);
             var lgRt = loadGroup.GetComponent<RectTransform>();
-            lgRt.sizeDelta = new Vector2(820, 110); lgRt.anchoredPosition = new Vector2(0, -340);
+            lgRt.anchorMin = new Vector2(0.5f, 0f);
+            lgRt.anchorMax = new Vector2(0.5f, 0f);
+            lgRt.pivot     = new Vector2(0.5f, 0f);
+            lgRt.sizeDelta = new Vector2(960, 96);
+            lgRt.anchoredPosition = new Vector2(0, 64);
             var loadCG = loadGroup.GetComponent<CanvasGroup>();
 
             var loadLbl = UIComponents.Text("LoadingLabel", loadGroup.transform, "Loading...",
                 Theme.FontBody, Theme.TextSecondary, TextAlignmentOptions.Left, 300, 34);
-            loadLbl.GetComponent<RectTransform>().anchoredPosition = new Vector2(-245, 28);
+            loadLbl.GetComponent<RectTransform>().anchoredPosition = new Vector2(-315, 24);
 
             var sliderGO = new GameObject("LoadingBar", typeof(RectTransform), typeof(Slider));
             sliderGO.transform.SetParent(loadGroup.transform, false);
             var sRt = sliderGO.GetComponent<RectTransform>();
-            sRt.sizeDelta = new Vector2(780, 14); sRt.anchoredPosition = new Vector2(0, -4);
+            sRt.sizeDelta = new Vector2(920, 18); sRt.anchoredPosition = new Vector2(0, -10);
 
             var barBg = new GameObject("Background", typeof(RectTransform), typeof(Image));
             barBg.transform.SetParent(sliderGO.transform, false);
@@ -272,7 +312,9 @@ namespace VKing.Editor.UIBuilder
 
             var fillArea = new GameObject("FillArea", typeof(RectTransform));
             fillArea.transform.SetParent(sliderGO.transform, false);
-            Stretch(fillArea);
+            var faRt = fillArea.GetComponent<RectTransform>();
+            faRt.anchorMin = Vector2.zero; faRt.anchorMax = Vector2.one;
+            faRt.offsetMin = new Vector2(3, 3); faRt.offsetMax = new Vector2(-3, -3);
 
             var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
             fill.transform.SetParent(fillArea.transform, false);
@@ -289,15 +331,27 @@ namespace VKing.Editor.UIBuilder
             SetField(s, "_loadingBar", slider);
 
             var pctTmp = UIComponents.Text("PercentText", loadGroup.transform, "0%",
-                Theme.FontSm, Theme.Gold, TextAlignmentOptions.Right, 140, 30, bold: true);
-            pctTmp.GetComponent<RectTransform>().anchoredPosition = new Vector2(320, 28);
+                Theme.FontBody, Theme.Gold, TextAlignmentOptions.Right, 140, 34, bold: true);
+            pctTmp.GetComponent<RectTransform>().anchoredPosition = new Vector2(390, 24);
             pctTmp.enableWordWrapping = false;
             SetField(s, "_percentText", pctTmp);
 
+            // 7. Screen fade overlay (on top for smooth fade-in and fade-out)
+            var fadeGO = new GameObject("ScreenFade", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            fadeGO.transform.SetParent(t, false);
+            Stretch(fadeGO);
+            fadeGO.GetComponent<Image>().color = Color.black;
+            var fadeCG = fadeGO.GetComponent<CanvasGroup>();
+            fadeCG.alpha = 1f;
+            fadeCG.blocksRaycasts = false;
+
             var anim = s.gameObject.AddComponent<SplashScreenAnimator>();
             SetField(anim, "_logoGroup",     logoCG);
-            SetField(anim, "_logoTransform", logoPanel.GetComponent<RectTransform>());
+            SetField(anim, "_logoTransform", lpRt);
             SetField(anim, "_logoGlow",      kingGlow.GetComponent<Image>());
+            SetField(anim, "_kingGroup",     kingCG);
+            SetField(anim, "_kingTransform", hpRt);
+            SetField(anim, "_raysTransform", raysRt);
             SetField(anim, "_taglineGroup",  logoCG);
             SetField(anim, "_loadingGroup",  loadCG);
             SetField(anim, "_barFillImage",  fillImg);

@@ -20,6 +20,11 @@ namespace VKing.UI.Screens
         [SerializeField] private RectTransform _logoTransform;  // scale
         [SerializeField] private Image _logoGlow;               // pulse
 
+        [Header("Hero Chess Pieces")]
+        [SerializeField] private CanvasGroup _kingGroup;
+        [SerializeField] private RectTransform _kingTransform;
+        [SerializeField] private RectTransform _raysTransform;
+
         [Header("Tagline")]
         [SerializeField] private CanvasGroup _taglineGroup;
 
@@ -68,29 +73,35 @@ namespace VKing.UI.Screens
 
         IEnumerator IntroSequence()
         {
-            // Instant-hide logo, tagline, loading; screen starts black
+            // Instant-hide logo, hero pieces, tagline, loading; screen starts black
             SetAlpha(_logoGroup,    0f);
+            SetAlpha(_kingGroup,    0f);
             SetAlpha(_taglineGroup, 0f);
             SetAlpha(_loadingGroup, 0f);
             if (_screenFade != null) _screenFade.alpha = 1f;
             if (_logoTransform != null) _logoTransform.localScale = Vector3.one * _scaleFromPercent;
+            if (_kingTransform != null) _kingTransform.localScale = Vector3.one * 0.90f;
 
-            // 1. Fade in screen (reveal background art)
-            yield return StartCoroutine(FadeCanvasGroup(_screenFade, 1f, 0f, _fadeInDuration * 0.5f));
+            // 1. Fade in screen (reveal cinematic background)
+            yield return StartCoroutine(FadeCanvasGroup(_screenFade, 1f, 0f, _fadeInDuration * 0.55f));
 
-            // 2. Logo fade-in + scale up
+            // 2. Logo + Crown fade-in + scale up
             yield return StartCoroutine(FadeAndScale(_logoGroup, _logoTransform,
-                0f, 1f, _scaleFromPercent, 1f, _fadeInDuration));
+                0f, 1f, _scaleFromPercent, 1f, _fadeInDuration * 0.85f));
 
-            // 3. Tagline fade-in
-            yield return StartCoroutine(FadeCanvasGroup(_taglineGroup, 0f, 1f, _fadeInDuration * 0.6f));
+            // 3. Central King & flanking chess pieces reveal
+            if (_kingGroup != null)
+            {
+                yield return StartCoroutine(FadeAndScale(_kingGroup, _kingTransform,
+                    0f, 1f, 0.90f, 1f, _fadeInDuration * 0.85f));
+            }
 
-            // 4. Loading section fade-in
-            yield return new WaitForSeconds(0.1f);
+            // 4. Tagline + Loading bar fade-in
+            yield return StartCoroutine(FadeCanvasGroup(_taglineGroup, 0f, 1f, _fadeInDuration * 0.4f));
             yield return StartCoroutine(FadeCanvasGroup(_loadingGroup, 0f, 1f, _fadeInDuration * 0.5f));
 
             // 5. Start continuous glow pulse + particle drift
-            _glowCoroutine    = StartCoroutine(GlowPulse());
+            _glowCoroutine     = StartCoroutine(GlowPulse());
             _particleCoroutine = StartCoroutine(ParticleDrift());
         }
 
@@ -122,23 +133,27 @@ namespace VKing.UI.Screens
         {
             if (_particles == null || _particles.Length == 0) yield break;
 
-            // Assign random starting positions and stagger
+            // Assign random starting positions across 1920x1080 landscape
+            const float xRange = 860f;
+            const float maxY   = 540f;
+            const float wrapY  = -520f;
+
             for (int i = 0; i < _particles.Length; i++)
             {
                 if (_particles[i] == null) continue;
-                float xRange = 400f;
-                float startY = Random.Range(-600f, -300f);
+                float startY = Random.Range(-460f, 380f);
                 _particles[i].anchoredPosition = new Vector2(Random.Range(-xRange, xRange), startY);
-                _particles[i].GetComponent<CanvasGroup>()?.gameObject.SetActive(true);
+                _particles[i].gameObject.SetActive(true);
             }
 
-            float speed  = 60f;    // px per second upward
-            float maxY   = 900f;
-            float wrapY  = -700f;
+            float speed = 42f;    // px per second upward
 
             while (true)
             {
                 float dt = Time.deltaTime;
+                if (_raysTransform != null)
+                    _raysTransform.Rotate(0f, 0f, 3.5f * dt);
+
                 for (int i = 0; i < _particles.Length; i++)
                 {
                     if (_particles[i] == null) continue;
@@ -147,7 +162,7 @@ namespace VKing.UI.Screens
                     if (pos.y > maxY)
                     {
                         pos.y = wrapY;
-                        pos.x = Random.Range(-400f, 400f);
+                        pos.x = Random.Range(-xRange, xRange);
                     }
                     _particles[i].anchoredPosition = pos;
                 }
