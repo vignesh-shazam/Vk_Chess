@@ -92,117 +92,174 @@ export default function LoginPage() {
   }
 
   return (
-    <div
-      className="relative min-h-screen overflow-hidden flex items-center justify-center px-4 py-8 lg:px-12"
-      style={{
-        background: "radial-gradient(circle at 28% 55%, rgba(245,166,35,0.14) 0%, rgba(18,12,30,0.95) 45%, #06060b 100%)"
-      }}
-    >
-      {/* Ambient gold light ribbons */}
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#050509] select-none">
+      {/* ═══════════════ FULL-BLEED CINEMATIC CHESSBOARD BACKDROP ═══════════════ */}
+      <img
+        src="/images/admin-login-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full object-cover object-[26.3%_center]"
+      />
+      {/* Subtle edge vignette to preserve crisp legibility on ultra-wide & narrow screens */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-3xl opacity-25"
-        style={{ background: "radial-gradient(circle, #f5a623 0%, transparent 70%)" }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -right-24 w-96 h-96 rounded-full blur-3xl opacity-20"
-        style={{ background: "radial-gradient(circle, #f5a623 0%, transparent 70%)" }}
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            "radial-gradient(circle at 26.3% 58%, transparent 18%, rgba(4,4,8,0.22) 72%, rgba(4,4,8,0.5) 100%)"
+        }}
       />
 
-      <div className="relative z-10 w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-        {/* ═══════════════ LEFT HERO PANEL ═══════════════ */}
-        <div className="lg:col-span-6 flex flex-col items-center text-center select-none">
-          {/* Crown + VKing Chess Wordmark */}
-          <div className="flex flex-col items-center mb-4">
-            <img
-              src="/images/crown.png"
-              alt="VKing Crown"
-              className="w-20 h-20 object-contain drop-shadow-[0_0_24px_rgba(245,166,35,0.55)] mb-1"
-            />
-            <h1 className="text-5xl sm:text-6xl font-extrabold tracking-tight leading-none">
-              <span className="bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 bg-clip-text text-transparent">
-                V
-              </span>
-              <span className="text-white">King</span>
-            </h1>
-            <p className="text-xs sm:text-sm font-semibold tracking-[0.45em] text-amber-400/90 mt-1.5 uppercase">
-              Chess
-            </p>
-            <div className="flex items-center gap-3 mt-3">
-              <span className="h-px w-10 bg-gradient-to-r from-transparent to-amber-400/80" />
-              <span className="text-xs sm:text-sm italic text-gray-300 tracking-wide">
-                Your Next Move Starts Here.
-              </span>
-              <span className="h-px w-10 bg-gradient-to-l from-transparent to-amber-400/80" />
-            </div>
-          </div>
-
-          {/* Golden Chessboard Hero Scene */}
-          <div className="relative w-full max-w-md mt-2">
+      {/* ═══════════════ FULL-SCREEN STAGE (PINNED TO MEASURED KING & CARD COORDS) ═══════════════ */}
+      <div className="relative z-10 min-h-screen w-full flex flex-col lg:block items-center justify-center px-5 py-8 lg:p-0 gap-7">
+        {/* ─── LEFT: CREST + WORDMARK (EXACTLY CENTERED AT X=26.3%, ABOVE KING CROSS Y=42.7%) ─── */}
+        <div className="flex flex-col items-center text-center lg:absolute lg:left-[26.3%] lg:top-[2.4vh] lg:-translate-x-1/2 lg:w-[min(38vw,460px)]">
+          <div className="relative flex flex-col items-center">
+            {/* Soft warm halo behind crest */}
             <div
               aria-hidden="true"
-              className="absolute inset-6 rounded-full blur-2xl opacity-35"
+              className="pointer-events-none absolute -top-3 h-40 w-40 lg:h-[22vh] lg:w-[22vh] rounded-full blur-3xl opacity-25"
               style={{ background: "radial-gradient(circle, #f5a623 0%, transparent 70%)" }}
             />
             <img
-              src="/images/home-chess-hero.png"
-              alt="VKing Chess Golden King and Knights"
-              className="relative w-full h-auto rounded-2xl object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.85)]"
-              style={{
-                maskImage: "radial-gradient(ellipse 90% 85% at 50% 50%, black 60%, transparent 100%)",
-                WebkitMaskImage: "radial-gradient(ellipse 90% 85% at 50% 50%, black 60%, transparent 100%)"
-              }}
+              src="/images/vmate-crest.png"
+              alt="VKing Royal Chess Crest"
+              className="relative w-[160px] sm:w-[200px] lg:w-auto lg:h-[26.2vh] lg:max-h-[290px] h-auto object-contain drop-shadow-[0_10px_28px_rgba(0,0,0,0.9)]"
             />
+
+            {/* VKing Wordmark */}
+            <h1
+              className="relative -mt-1.5 lg:mt-[-0.8vh] text-5xl sm:text-6xl lg:text-[clamp(3rem,9vh,5.8rem)] font-black italic tracking-[-0.03em] leading-[0.95]"
+              style={{
+                fontFamily: "'Montserrat', 'Inter', sans-serif",
+                filter: "drop-shadow(0 6px 16px rgba(0,0,0,0.92))"
+              }}
+            >
+              <span
+                className="bg-clip-text text-transparent pr-0.5"
+                style={{
+                  backgroundImage: "linear-gradient(180deg, #FFF3B0 0%, #FFC933 42%, #D48806 100%)"
+                }}
+              >
+                V
+              </span>
+              <span
+                className="bg-clip-text text-transparent"
+                style={{
+                  backgroundImage: "linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 55%, #B8C2D1 100%)"
+                }}
+              >
+                King
+              </span>
+            </h1>
+
+            {/* Tagline with tapered gold flare dividers */}
+            <div className="mt-2 lg:mt-[0.9vh] flex items-center justify-center gap-2.5 sm:gap-3">
+              <span
+                className="block h-[2px] w-8 sm:w-12 rounded-full"
+                style={{ background: "linear-gradient(90deg, transparent 0%, #F5A623 85%, #FFD666 100%)" }}
+              />
+              <span
+                className="text-xs sm:text-sm lg:text-[clamp(13px,2vh,22px)] italic font-medium text-white/95 tracking-wide whitespace-nowrap"
+                style={{ textShadow: "0 2px 10px rgba(0,0,0,0.95)" }}
+              >
+                Rule Every Move
+              </span>
+              <span
+                className="block h-[2px] w-8 sm:w-12 rounded-full"
+                style={{ background: "linear-gradient(90deg, #FFD666 0%, #F5A623 15%, transparent 100%)" }}
+              />
+            </div>
           </div>
         </div>
 
-        {/* ═══════════════ RIGHT LOGIN CARD ═══════════════ */}
-        <div className="lg:col-span-6 flex justify-center">
+        {/* ─── RIGHT: GLOWING GOLD GLASSMORPHIC ADMIN LOGIN CARD ─── */}
+        <div className="w-full max-w-[560px] lg:max-w-none lg:absolute lg:right-[5.8%] lg:top-1/2 lg:-translate-y-1/2 lg:w-[min(47vw,660px)]">
           <div
-            className="relative w-full max-w-md rounded-3xl p-7 sm:p-9 border border-amber-400/60"
+            className="relative w-full rounded-[28px] px-6 py-7 sm:px-10 sm:py-9 lg:px-[clamp(2rem,3.4vw,3.4rem)] lg:py-[clamp(1.75rem,4.4vh,3rem)] select-text"
             style={{
-              background: "linear-gradient(165deg, rgba(24,20,34,0.92) 0%, rgba(12,10,18,0.96) 100%)",
-              boxShadow: "0 0 45px rgba(245,166,35,0.18), inset 0 1px 0 rgba(255,215,120,0.18)"
+              background:
+                "linear-gradient(155deg, rgba(16, 15, 22, 0.72) 0%, rgba(10, 9, 14, 0.82) 60%, rgba(18, 12, 6, 0.78) 100%)",
+              backdropFilter: "blur(9px)",
+              WebkitBackdropFilter: "blur(9px)",
+              border: "1.75px solid rgba(255, 200, 74, 0.92)",
+              boxShadow:
+                "0 0 18px rgba(255, 178, 36, 0.42), 0 0 58px rgba(245, 158, 11, 0.2), inset 0 0 26px rgba(245, 166, 35, 0.14), inset 0 1px 0 rgba(255, 240, 180, 0.45)"
             }}
           >
-            {/* Subtle top-right watermark crown */}
+            {/* Subtle watermark crown in top-right corner */}
             <svg
               aria-hidden="true"
-              className="pointer-events-none absolute top-5 right-6 w-14 h-14 text-amber-400/10"
-              viewBox="0 0 24 24"
+              className="pointer-events-none absolute top-4 right-5 w-20 h-20 rotate-[14deg]"
+              style={{ color: "rgba(245, 166, 35, 0.22)" }}
+              viewBox="0 0 64 48"
               fill="currentColor"
             >
-              <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
+              <path d="M8 38L4 14l14 10L32 6l14 18 14-10-4 24H8zm0 4h48v4H8v-4z" />
+              <circle cx="4" cy="12" r="3" />
+              <circle cx="32" cy="5" r="3.5" />
+              <circle cx="60" cy="12" r="3" />
             </svg>
 
-            {/* Admin Panel Pill Badge */}
-            <div className="flex justify-center mb-5">
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/50 bg-amber-500/10 px-4 py-1.5">
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-400/20 text-amber-300">
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+            {/* Admin Panel shield-lock pill badge */}
+            <div className="flex justify-center mb-4 lg:mb-[2.2vh]">
+              <div className="relative inline-flex items-center">
+                {/* Shield icon */}
+                <span
+                  className="relative z-10 flex items-center justify-center w-12 h-12 -mr-5"
+                  style={{ filter: "drop-shadow(0 0 12px rgba(255,192,40,0.45))" }}
+                >
+                  <svg className="w-12 h-12" viewBox="0 0 48 52" fill="none">
+                    <path
+                      d="M24 3L6 10v14c0 12.2 7.7 22.8 18 26 10.3-3.2 18-13.8 18-26V10L24 3z"
+                      fill="#120E08"
+                      stroke="#FFC933"
+                      strokeWidth="3.5"
+                    />
+                    <path
+                      d="M24 9L11 14v10c0 9 5.5 16.8 13 19.3C31.5 40.8 37 33 37 24V14L24 9z"
+                      fill="url(#shieldGold)"
+                    />
+                    <rect x="18" y="24" width="12" height="9.5" rx="2" fill="#120E08" />
+                    <path d="M20.5 24v-2.8a3.5 3.5 0 0 1 7 0V24" stroke="#120E08" strokeWidth="2.4" fill="none" />
+                    <circle cx="24" cy="28" r="1.4" fill="#FFC933" />
+                    <path d="M23.3 29h1.4l.4 2.5h-2.2l.4-2.5z" fill="#FFC933" />
+                    <defs>
+                      <linearGradient id="shieldGold" x1="11" y1="9" x2="37" y2="43" gradientUnits="userSpaceOnUse">
+                        <stop stopColor="#FFE47A" />
+                        <stop offset="0.55" stopColor="#FDB813" />
+                        <stop offset="1" stopColor="#D48806" />
+                      </linearGradient>
+                    </defs>
                   </svg>
                 </span>
-                <span className="text-xs font-semibold tracking-wide text-amber-100">
+                {/* Pill label */}
+                <span
+                  className="inline-flex items-center rounded-full border border-amber-400/75 bg-[#0e0c0a]/85 pl-8 pr-6 py-2 text-sm sm:text-base font-semibold text-white tracking-wide"
+                  style={{ boxShadow: "0 0 12px rgba(245,166,35,0.18)" }}
+                >
                   Admin Panel
                 </span>
               </div>
             </div>
 
-            <div className="text-center mb-6">
-              <h2 className="text-3xl font-bold text-white tracking-tight">Admin Login</h2>
-              <p className="text-sm text-gray-400 mt-1">
+            {/* Heading & Subtitle */}
+            <div className="text-center mb-6 lg:mb-[3vh]">
+              <h2 className="text-3xl sm:text-[40px] font-bold text-white tracking-tight leading-tight">
+                Admin Login
+              </h2>
+              <p className="text-sm sm:text-[16px] text-slate-300 mt-1.5 font-normal">
                 Access the VKing admin dashboard
               </p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              {/* Email */}
+            {/* Login Form */}
+            <form onSubmit={handleLogin} className="space-y-3.5 lg:space-y-[2vh]">
+              {/* Admin Email Input */}
               <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-gray-400">
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-white/90">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2.5" />
                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                   </svg>
                 </span>
@@ -213,16 +270,16 @@ export default function LoginPage() {
                   placeholder="Admin Email"
                   required
                   autoComplete="email"
-                  className="w-full rounded-xl border border-white/10 bg-[#171923] pl-10 pr-4 py-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition"
+                  className="w-full h-[54px] rounded-xl border border-slate-400/45 bg-[#1b202e]/80 pl-12 pr-4 text-[15px] text-white placeholder-slate-300/80 transition focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/35"
                 />
               </div>
 
-              {/* Password */}
+              {/* Password Input */}
               <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-gray-400">
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-white/90">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2.5" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                   </svg>
                 </span>
                 <input
@@ -232,24 +289,24 @@ export default function LoginPage() {
                   placeholder="Password"
                   required
                   autoComplete="current-password"
-                  className="w-full rounded-xl border border-white/10 bg-[#171923] pl-10 pr-11 py-3 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400/50 transition"
+                  className="w-full h-[54px] rounded-xl border border-slate-400/45 bg-[#1b202e]/80 pl-12 pr-12 text-[15px] text-white placeholder-slate-300/80 transition focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/35"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(v => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-amber-300 transition"
+                  className="absolute inset-y-0 right-4 flex items-center text-white/85 hover:text-amber-300 transition"
                 >
                   {showPassword ? (
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
                       <circle cx="12" cy="12" r="3" />
                     </svg>
                   ) : (
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-                      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-                      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                      <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
                       <line x1="2" y1="2" x2="22" y2="22" />
                     </svg>
                   )}
@@ -257,63 +314,81 @@ export default function LoginPage() {
               </div>
 
               {/* Remember me & Forgot Password */}
-              <div className="flex items-center justify-between text-xs pt-0.5">
-                <label className="inline-flex items-center gap-2 cursor-pointer text-gray-300 select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={e => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded border-amber-400/50 bg-[#171923] text-amber-400 accent-amber-400"
-                  />
+              <div className="flex items-center justify-between pt-1 pb-1 text-sm">
+                <label className="inline-flex items-center gap-2.5 cursor-pointer text-white/95 select-none">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={rememberMe}
+                    onClick={() => setRememberMe(v => !v)}
+                    className={`flex items-center justify-center w-[22px] h-[22px] rounded-[6px] transition ${
+                      rememberMe
+                        ? "bg-gradient-to-b from-[#FFE066] to-[#F5A623] text-[#111111] shadow-[0_0_10px_rgba(245,166,35,0.4)]"
+                        : "border border-slate-400/60 bg-[#1b202e]/80"
+                    }`}
+                  >
+                    {rememberMe && (
+                      <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    )}
+                  </button>
                   <span>Remember me</span>
                 </label>
 
                 <button
                   type="button"
                   onClick={handleForgotPassword}
-                  className="text-amber-400 hover:text-amber-300 font-medium transition"
+                  className="text-[#FFD04D] hover:text-[#FFE58F] font-medium transition"
                 >
                   Forgot Password?
                 </button>
               </div>
 
               {error && (
-                <div className="rounded-xl border border-red-500/50 bg-red-950/50 px-3.5 py-2.5 text-xs text-red-300">
+                <div className="rounded-xl border border-red-400/50 bg-red-950/70 px-4 py-2.5 text-xs sm:text-sm text-red-200">
                   {error}
                 </div>
               )}
 
               {info && (
-                <div className="rounded-xl border border-amber-400/40 bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-200">
+                <div className="rounded-xl border border-amber-400/45 bg-amber-950/60 px-4 py-2.5 text-xs sm:text-sm text-amber-100">
                   {info}
                 </div>
               )}
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-500 py-3 px-6 text-sm font-bold text-gray-950 shadow-[0_0_24px_rgba(245,166,35,0.4)] hover:brightness-105 active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <>
-                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                    </svg>
-                    <span>Signing in...</span>
-                  </>
-                ) : (
-                  <>
-                    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                      <polyline points="10 17 15 12 10 7" />
-                      <line x1="15" y1="12" x2="3" y2="12" />
-                    </svg>
-                    <span>Login</span>
-                  </>
-                )}
-              </button>
+              {/* Gold Pill Login Button */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full h-[58px] inline-flex items-center justify-center gap-2.5 rounded-full text-[20px] font-bold text-[#14110A] transition hover:brightness-105 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+                  style={{
+                    background: "linear-gradient(180deg, #FFE46B 0%, #FFC424 52%, #FFAA00 100%)",
+                    boxShadow:
+                      "0 0 28px rgba(255, 194, 36, 0.5), 0 8px 20px rgba(0,0,0,0.45), inset 0 1.5px 0 rgba(255,255,255,0.65)"
+                  }}
+                >
+                  {loading ? (
+                    <>
+                      <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24" fill="none">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                      </svg>
+                      <span>Signing in...</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                        <polyline points="10 17 15 12 10 7" />
+                        <line x1="15" y1="12" x2="3" y2="12" />
+                      </svg>
+                      <span>Login</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </form>
           </div>
         </div>
