@@ -425,7 +425,7 @@ namespace VKing.Editor.UIBuilder
             var coinPill = UIComponents.Rect("CoinPill", topBar.transform, 310, 62, Color.white);
             UIComponents.ApplySprite(coinPill, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
             Place(coinPill, new Vector2(158, 0));
-            MakeCircleBadge("CoinIcon", coinPill.transform, 44, SpriteGen.IconCoin, 26, Theme.Gold, new Vector2(-118, 0), goldRing: false);
+            MakeCircleBadge("CoinIcon", coinPill.transform, 48, SpriteGen.IconCoin, 42, Color.white, new Vector2(-118, 0), goldRing: false);
 
             var coinsTxt = UIComponents.Text("CoinsText", coinPill.transform, "12,540", 28,
                 Theme.TextPrimary, TextAlignmentOptions.Center, 150, 40, bold: true);
@@ -462,16 +462,16 @@ namespace VKing.Editor.UIBuilder
             SetField(s, "_notificationCountText", badgeTxt);
 
             // 3. Center Branding & Chess Artwork
-            MakeIcon("Crown", t, SpriteGen.SplashCrown, 114, Color.white, new Vector2(0, 725));
-            var brand = UIComponents.Text("BrandTitle", t, "VKing", 92,
-                Theme.Gold, TextAlignmentOptions.Center, 600, 105, bold: true);
-            brand.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 610);
+            MakeIcon("Crown", t, SpriteGen.SplashCrown, 118, Color.white, new Vector2(0, 720));
+            var brand = UIComponents.Text("BrandTitle", t, "<size=110>V</size><size=86>King</size>", 96,
+                Theme.Gold, TextAlignmentOptions.Center, 600, 115, bold: true);
+            brand.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 612);
 
             var sub = UIComponents.Text("BrandSub", t, "C H E S S", 28,
                 Theme.Gold, TextAlignmentOptions.Center, 300, 38, bold: true);
-            sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 535);
-            MakeIcon("LaurelL", t, SpriteGen.IconLaurel, 64, Theme.Gold, new Vector2(-170, 550));
-            var laurelR = MakeIcon("LaurelR", t, SpriteGen.IconLaurel, 64, Theme.Gold, new Vector2(170, 550));
+            sub.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 542);
+            MakeIcon("LaurelL", t, SpriteGen.IconLaurel, 96, Color.white, new Vector2(-190, 558));
+            var laurelR = MakeIcon("LaurelR", t, SpriteGen.IconLaurel, 96, Color.white, new Vector2(190, 558));
             laurelR.GetComponent<RectTransform>().localScale = new Vector3(-1f, 1f, 1f);
 
             // Chess scene pieces standing on chessboard floor

@@ -125,7 +125,7 @@ namespace VKing.Editor.UIBuilder
             IconKnight     = EnsureIcon("Icon_Knight.png",   DrawKnight);
             IconTrophy     = EnsureIcon("Icon_Trophy.png",   DrawTrophy);
             IconGift       = EnsureIcon("Icon_Gift.png",     DrawGift);
-            IconCoin       = EnsureIcon("Icon_Coin.png",     DrawCoin);
+            IconCoin       = EnsureMetallicCoin("Icon_Coin.png", 256);
             IconBell       = EnsureIcon("Icon_Bell.png",     DrawBell);
             IconSettings   = EnsureIcon("Icon_Settings.png", DrawSettings);
             IconCheck      = EnsureIcon("Icon_Check.png",    DrawCheck);
@@ -166,7 +166,7 @@ namespace VKing.Editor.UIBuilder
             IconCube3D  = EnsureIcon("Icon_Cube3D.png",  DrawCube3D);
             IconPlus    = EnsureIcon("Icon_Plus.png",    DrawPlus);
             IconStar    = EnsureIcon("Icon_Star.png",    DrawStar);
-            IconLaurel  = EnsureIcon("Icon_Laurel.png",  DrawLaurel);
+            IconLaurel  = EnsureMetallicGold("Icon_Laurel.png", 256, DrawLaurel);
 
             AssetDatabase.Refresh();
         }
@@ -346,36 +346,42 @@ namespace VKing.Editor.UIBuilder
 
         static float DrawCrown(float x, float y)
         {
-            float band = SdBox(x, y, 0f, -0.34f, 0.54f, 0.11f, 0.04f);
-            float baseBody = SdBox(x, y, 0f, -0.10f, 0.48f, 0.16f, 0.02f);
-            float pL = SdTri(x, y, -0.52f, -0.05f, -0.64f, 0.36f, -0.16f, 0.02f);
-            float pM = SdTri(x, y, -0.22f, -0.05f, 0f, 0.48f, 0.22f, -0.05f);
-            float pR = SdTri(x, y, 0.16f, 0.02f, 0.64f, 0.36f, 0.52f, -0.05f);
-            float jL = SdCircle(x, y, -0.64f, 0.38f, 0.07f);
-            float jM = SdCircle(x, y, 0f, 0.52f, 0.08f);
-            float jR = SdCircle(x, y, 0.64f, 0.38f, 0.07f);
+            float band     = SdBox(x, y, 0f, -0.36f, 0.50f, 0.08f, 0.04f);
+            float baseBody = SdBox(x, y, 0f, -0.14f, 0.44f, 0.14f, 0.03f);
+            float pL = SdTri(x, y, -0.48f, -0.06f, -0.60f, 0.34f, -0.14f, 0.02f);
+            float pM = SdTri(x, y, -0.22f, -0.06f, 0f, 0.46f, 0.22f, -0.06f);
+            float pR = SdTri(x, y, 0.14f, 0.02f, 0.60f, 0.34f, 0.48f, -0.06f);
+            float jL = SdCircle(x, y, -0.60f, 0.36f, 0.075f);
+            float jM = SdCircle(x, y, 0f, 0.50f, 0.085f);
+            float jR = SdCircle(x, y, 0.60f, 0.36f, 0.075f);
             return Mathf.Min(Mathf.Min(band, baseBody), Mathf.Min(Mathf.Min(pL, pM), Mathf.Min(pR, Mathf.Min(jL, Mathf.Min(jM, jR)))));
         }
 
         static float DrawKing(float x, float y)
         {
-            float base1 = SdBox(x, y, 0f, -0.66f, 0.46f, 0.10f, 0.05f);
-            float base2 = SdBox(x, y, 0f, -0.50f, 0.36f, 0.08f, 0.04f);
-            float stem  = SdBox(x, y, 0f, -0.10f, 0.20f, 0.34f, 0.06f);
-            float collar = SdBox(x, y, 0f, 0.22f, 0.30f, 0.06f, 0.03f);
-            float head  = SdCircle(x, y, 0f, 0.38f, 0.22f);
-            float crossV = SdBox(x, y, 0f, 0.68f, 0.05f, 0.16f, 0.02f);
-            float crossH = SdBox(x, y, 0f, 0.72f, 0.14f, 0.05f, 0.02f);
-            return Mathf.Min(Mathf.Min(base1, base2), Mathf.Min(Mathf.Min(stem, collar), Mathf.Min(head, Mathf.Min(crossV, crossH))));
+            // Sculpted Staunton King silhouette
+            float base1  = SdBox(x, y, 0f, -0.70f, 0.46f, 0.085f, 0.055f);
+            float base2  = SdBox(x, y, 0f, -0.56f, 0.37f, 0.07f, 0.045f);
+            float waistW = 0.13f + 0.14f * Mathf.Pow(Mathf.Clamp01((-y + 0.15f) / 0.65f), 1.6f);
+            float stem   = SdBox(x, y, 0f, -0.14f, waistW, 0.36f, 0.04f);
+            float collar = SdBox(x, y, 0f, 0.22f, 0.26f, 0.055f, 0.035f);
+            float crownB = SdBox(x, y, 0f, 0.38f, 0.24f, 0.14f, 0.06f);
+            float crossV = SdBox(x, y, 0f, 0.66f, 0.055f, 0.15f, 0.02f);
+            float crossH = SdBox(x, y, 0f, 0.70f, 0.14f, 0.052f, 0.02f);
+            return Mathf.Min(Mathf.Min(base1, base2), Mathf.Min(Mathf.Min(stem, collar), Mathf.Min(crownB, Mathf.Min(crossV, crossH))));
         }
 
         static float DrawKnight(float x, float y)
         {
-            float base1 = SdBox(x, y, 0f, -0.64f, 0.44f, 0.10f, 0.05f);
-            float neck  = SdSegment(x, y, -0.08f, -0.48f, 0.10f, 0.26f, 0.22f);
-            float head  = SdSegment(x, y, 0.10f, 0.34f, -0.32f, 0.12f, 0.15f);
-            float ear   = SdTri(x, y, 0.04f, 0.40f, 0.22f, 0.68f, 0.26f, 0.34f);
-            return Mathf.Min(Mathf.Min(base1, neck), Mathf.Min(head, ear));
+            // Sculpted Staunton Knight profile
+            float base1  = SdBox(x, y, 0f, -0.68f, 0.42f, 0.085f, 0.055f);
+            float base2  = SdBox(x, y, 0f, -0.54f, 0.33f, 0.065f, 0.04f);
+            float chest  = SdSegment(x, y, -0.02f, -0.46f, 0.14f, 0.10f, 0.21f);
+            float mane   = SdSegment(x, y, 0.16f, -0.38f, 0.24f, 0.34f, 0.13f);
+            float head   = SdSegment(x, y, 0.14f, 0.28f, -0.32f, 0.12f, 0.135f);
+            float muzzle = SdCircle(x, y, -0.32f, 0.10f, 0.095f);
+            float ear    = SdTri(x, y, 0.02f, 0.38f, 0.18f, 0.68f, 0.26f, 0.34f);
+            return Mathf.Min(Mathf.Min(base1, base2), Mathf.Min(Mathf.Min(chest, mane), Mathf.Min(head, Mathf.Min(muzzle, ear))));
         }
 
         static float DrawTrophy(float x, float y)
@@ -560,17 +566,98 @@ namespace VKing.Editor.UIBuilder
 
         static float DrawLaurel(float x, float y)
         {
-            float stem = Mathf.Abs(SdCircle(x, y, 0.35f, 0.1f, 0.65f)) - 0.035f;
-            stem = Mathf.Max(stem, x - 0.15f);
+            // Curved golden laurel wreath half-branch (6 sculpted leaves along an arc)
+            float arcDist = Mathf.Abs(SdCircle(x, y, 0.52f, 0.08f, 0.78f)) - 0.032f;
+            float stemMask = Mathf.Max(y - 0.62f, -y - 0.62f);
+            float stem = Mathf.Max(arcDist, Mathf.Max(stemMask, x - 0.32f));
             float leaves = 1e6f;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 6; i++)
             {
-                float t = i / 4f;
-                float ly = -0.45f + t * 0.90f;
-                float lx = -0.22f + Mathf.Sin(t * Mathf.PI) * 0.10f;
-                leaves = Mathf.Min(leaves, SdCircle(x * 1.4f, y, lx * 1.4f, ly, 0.13f));
+                float t = i / 5f;
+                float ang = Mathf.Lerp(2.38f, 3.88f, t);
+                float sx = 0.52f + Mathf.Cos(ang) * 0.78f;
+                float sy = 0.08f + Mathf.Sin(ang) * 0.78f;
+                // Leaf angled outward-upward
+                float lx = x - (sx - 0.10f);
+                float ly = y - (sy + 0.06f);
+                float rx = lx * 0.82f + ly * 0.57f;
+                float ry = -lx * 0.57f + ly * 0.82f;
+                leaves = Mathf.Min(leaves, SdCircle(rx * 1.15f, ry * 2.1f, 0f, 0f, 0.145f));
             }
             return Mathf.Min(stem, leaves);
+        }
+
+        static Sprite EnsureMetallicCoin(string fileName, int sz)
+        {
+            string path = $"{OutputDir}/{fileName}";
+            if (!File.Exists(path))
+            {
+                var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+                var pixels = new Color[sz * sz];
+                Color hi  = new Color(1.00f, 0.95f, 0.65f, 1f);
+                Color mid = new Color(0.94f, 0.72f, 0.20f, 1f);
+                Color lo  = new Color(0.46f, 0.28f, 0.05f, 1f);
+                Color innerFace = new Color(0.82f, 0.58f, 0.14f, 1f);
+
+                for (int py = 0; py < sz; py++)
+                {
+                    float y = ((py + 0.5f) / sz) * 2f - 1f;
+                    for (int px = 0; px < sz; px++)
+                    {
+                        float x = ((px + 0.5f) / sz) * 2f - 1f;
+                        float r = Mathf.Sqrt(x * x + y * y);
+                        float dOuter = r - 0.92f;
+                        float a = Mathf.Clamp01(0.5f - dOuter * (sz * 0.42f));
+                        if (a <= 0.001f)
+                        {
+                            pixels[py * sz + px] = Color.clear;
+                            continue;
+                        }
+
+                        // Top-left directional metallic reflection
+                        float light = Mathf.Clamp01((-x * 0.55f + y * 0.65f) * 0.65f + 0.52f);
+                        Color col;
+                        if (r > 0.72f)
+                        {
+                            // Beveled outer gold rim
+                            float bevel = Mathf.Clamp01((0.92f - r) / 0.20f);
+                            col = Color.Lerp(lo, Color.Lerp(mid, hi, light), bevel * 0.75f + 0.25f);
+                        }
+                        else if (r > 0.66f)
+                        {
+                            // Recessed inner rim groove shadow
+                            col = lo;
+                        }
+                        else
+                        {
+                            // Inner coin face with subtle radial sheen + embossed crown emblem
+                            float sheen = Mathf.Clamp01(1f - Mathf.Sqrt((x + 0.18f) * (x + 0.18f) + (y - 0.20f) * (y - 0.20f)) * 0.9f);
+                            col = Color.Lerp(innerFace, Color.Lerp(mid, hi, 0.7f), sheen * 0.85f);
+
+                            float dCrown = DrawCrown(x * 1.95f, (y + 0.02f) * 1.95f);
+                            if (dCrown < 0.04f)
+                            {
+                                float emboss = Mathf.Clamp01(0.5f - dCrown * 24f);
+                                Color crownCol = Color.Lerp(mid, hi, Mathf.Clamp01(light + 0.2f));
+                                col = Color.Lerp(col, crownCol, emboss);
+                            }
+                            else if (dCrown < 0.09f)
+                            {
+                                // Subtle shadow under embossed crown
+                                col = Color.Lerp(col, lo, 0.45f);
+                            }
+                        }
+
+                        col.a = a;
+                        pixels[py * sz + px] = col;
+                    }
+                }
+                tex.SetPixels(pixels);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+            return ImportSprite(path, Vector4.zero);
         }
 
         static Sprite EnsureMetallicGold(string fileName, int sz, IconSdf sdf)

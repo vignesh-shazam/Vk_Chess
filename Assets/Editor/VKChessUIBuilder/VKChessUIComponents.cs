@@ -277,8 +277,8 @@ namespace VKing.Editor.UIBuilder
         {
             var badge = Rect("CoinBadge", parent, 190, 46, Color.white);
             ApplySprite(badge, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
-            var icon = Rect("CoinIcon", badge.transform, 24, 24, Theme.Gold);
-            ApplySprite(icon, SpriteGen.IconCoin, Theme.Gold, Image.Type.Simple);
+            var icon = Rect("CoinIcon", badge.transform, 28, 28, Color.white);
+            ApplySprite(icon, SpriteGen.IconCoin, Color.white, Image.Type.Simple);
             icon.GetComponent<RectTransform>().anchoredPosition = new Vector2(-64, 0);
             var txt = Text("CoinText", badge.transform, value, Theme.FontSm,
                  Theme.Gold, TextAlignmentOptions.Center, 130, 46, bold: true);
