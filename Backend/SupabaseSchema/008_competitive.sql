@@ -35,11 +35,13 @@ create table if not exists player_achievements (
 
 alter table player_achievements enable row level security;
 
+drop policy if exists "read own achievements" on player_achievements;
 create policy "read own achievements" on player_achievements
   for select using (auth.uid() = player_id);
 
+drop policy if exists "service upsert achievements" on player_achievements;
 create policy "service upsert achievements" on player_achievements
-  for all using (true);  -- service role only
+  for all to service_role using (true) with check (true);
 
 create index if not exists idx_achievements_player
   on player_achievements(player_id);
@@ -65,11 +67,13 @@ create table if not exists tournaments (
 
 alter table tournaments enable row level security;
 
+drop policy if exists "read all tournaments" on tournaments;
 create policy "read all tournaments" on tournaments
   for select using (true);
 
+drop policy if exists "service manage tournaments" on tournaments;
 create policy "service manage tournaments" on tournaments
-  for all using (true);
+  for all to service_role using (true) with check (true);
 
 -- Tournament registrations
 create table if not exists tournament_registrations (
@@ -82,12 +86,15 @@ create table if not exists tournament_registrations (
 
 alter table tournament_registrations enable row level security;
 
+drop policy if exists "read registrations" on tournament_registrations;
 create policy "read registrations" on tournament_registrations
   for select using (true);
 
+drop policy if exists "player register" on tournament_registrations;
 create policy "player register" on tournament_registrations
   for insert with check (auth.uid() = player_id);
 
+drop policy if exists "player unregister" on tournament_registrations;
 create policy "player unregister" on tournament_registrations
   for delete using (auth.uid() = player_id);
 
@@ -108,8 +115,10 @@ create table if not exists tournament_standings (
 
 alter table tournament_standings enable row level security;
 
+drop policy if exists "read standings" on tournament_standings;
 create policy "read standings" on tournament_standings
   for select using (true);
 
+drop policy if exists "service update standings" on tournament_standings;
 create policy "service update standings" on tournament_standings
-  for all using (true);
+  for all to service_role using (true) with check (true);

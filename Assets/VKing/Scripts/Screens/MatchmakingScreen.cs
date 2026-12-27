@@ -11,10 +11,12 @@ namespace VKing.UI.Screens
         [SerializeField] private GameObject      _spinner;
 
         private float _searchTime;
+        private int   _lastDisplayedSecond = -1;
 
         protected override void OnScreenShow()
         {
             _searchTime = 0f;
+            _lastDisplayedSecond = 0;
             SetStatus("Finding opponent...");
             if (_spinner != null) _spinner.SetActive(true);
             // Real implementation: EventBus.Publish(new MatchmakingQueuedEvent(...))
@@ -29,7 +31,12 @@ namespace VKing.UI.Screens
         {
             if (!IsVisible) return;
             _searchTime += Time.deltaTime;
-            SetStatus($"Finding opponent... {_searchTime:F0}s");
+            int sec = Mathf.FloorToInt(_searchTime);
+            if (sec != _lastDisplayedSecond)
+            {
+                _lastDisplayedSecond = sec;
+                SetStatus($"Finding opponent... {sec}s");
+            }
         }
 
         public void OnCancelPressed()

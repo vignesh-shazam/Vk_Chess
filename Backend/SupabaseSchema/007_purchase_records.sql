@@ -1,4 +1,4 @@
-﻿-- Migration 007: purchase_records table
+-- Migration 007: purchase_records table
 -- Authoritative ledger of all verified in-app purchases.
 -- Inserted by the backend verify-purchase endpoint after Google Play API confirmation.
 -- Clients never insert here directly.
@@ -20,16 +20,19 @@ create table if not exists purchase_records (
 -- RLS: players can read their own purchase history
 alter table purchase_records enable row level security;
 
+drop policy if exists "read own purchases" on purchase_records;
 create policy "read own purchases" on purchase_records
   for select using (auth.uid() = player_id);
 
 -- Only service role inserts (verify-purchase endpoint)
+drop policy if exists "service insert purchases" on purchase_records;
 create policy "service insert purchases" on purchase_records
-  for insert with check (true);
+  for insert to service_role with check (true);
 
 -- Service role can update (acknowledge, refund, revoke)
+drop policy if exists "service update purchases" on purchase_records;
 create policy "service update purchases" on purchase_records
-  for update using (true);
+  for update to service_role using (true) with check (true);
 
 -- Indices
 create index if not exists idx_purchase_player

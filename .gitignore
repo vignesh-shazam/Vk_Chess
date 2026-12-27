@@ -152,6 +152,24 @@ Backend/AdminDashboard/install_log.txt
 Backend/MatchService/node_modules/
 Backend/MatchService/.env
 
+# Environment & staging secrets
+.env
+.env.*
+!.env.example
+Backend/Tests/Staging/.env
+
+# Keystores & signing secrets
+*.jks
+*.keystore
+*.p12
+
+# Local agent / audit scratch files
+.claude/
+project_file_inventory.csv
+project_structure.txt
+*.tmp.mjs
+*.tmp.js
+
 # npm / yarn / pnpm
 npm-debug.log*
 yarn-debug.log*

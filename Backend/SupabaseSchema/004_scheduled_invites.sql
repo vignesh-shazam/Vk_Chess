@@ -28,6 +28,7 @@ create table if not exists scheduled_invites (
 -- RLS: players can read invites they are part of
 alter table scheduled_invites enable row level security;
 
+drop policy if exists "read own invites" on scheduled_invites;
 create policy "read own invites" on scheduled_invites
   for select
   using (
@@ -36,11 +37,13 @@ create policy "read own invites" on scheduled_invites
   );
 
 -- Host can create invites
+drop policy if exists "host insert" on scheduled_invites;
 create policy "host insert" on scheduled_invites
   for insert
   with check (auth.uid() = host_player_id);
 
 -- Either party can update (accept/decline/reschedule/cancel)
+drop policy if exists "parties update" on scheduled_invites;
 create policy "parties update" on scheduled_invites
   for update
   using (
@@ -65,6 +68,7 @@ begin
 end;
 $$;
 
+drop trigger if exists scheduled_invites_updated_at on scheduled_invites;
 create trigger scheduled_invites_updated_at
   before update on scheduled_invites
   for each row execute function update_updated_at();

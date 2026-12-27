@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d9b81874f26704eb7811c8d4b99277, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: 
+  AppVersion: 0.3.0
+  AppName: VKing
+  AppTagline: Rule Every Move.
+  PackageId: com.vigmate.chess
+  BuildNumber: 12
+  SquareSizeWorldUnits: 1
+  PieceHeightOffset: 0.05
+  DefaultMoveAnimDuration: 0.4
+  DefaultCaptureAnimDuration: 0.6
+  AnimationSkipThreshold: 0.1
+  StockfishDefaultDepth: 10
+  DifficultyDepths: 0200000005000000080000000c0000001000000014000000
+  MatchServiceUrl: wss://PLACEHOLDER.yourdomain.com/match
+  ReconnectTimeoutSeconds: 30
+  MaxReconnectAttempts: 5
+  AdRewardCooldownSeconds: 300
+  MaxRewardedAdsPerDay: 5
+  TimeControlsSeconds: 3c000000b40000002c0100005802000008070000
+  TimeControlLabels:
+  - 1 min
+  - 3 min
+  - 5 min
+  - 10 min
+  - 30 min
+  SupabaseUrl: https://PLACEHOLDER.supabase.co
+  SupabaseAnonKey: PLACEHOLDER_ANON_KEY

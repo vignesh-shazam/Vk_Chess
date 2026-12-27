@@ -85,11 +85,19 @@ namespace ChessRealms.Ads
                 BonusCoins = _adConfig != null ? _adConfig.DailyBonusCoinsWithAd : 100
             };
 
-            // Pre-load first ad
-            await Ads.PreloadAsync();
+            try
+            {
+                // Pre-load first ad
+                await Ads.PreloadAsync();
+                if (this == null) return;
 
-            IsInitialised = true;
-            Debug.Log("[AdManager] Initialised. Wallet: " + Wallet.Balance + " coins.");
+                IsInitialised = true;
+                Debug.Log("[AdManager] Initialised. Wallet: " + Wallet.Balance + " coins.");
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[AdManager] Initialization failed: {ex.Message}");
+            }
         }
 
         private void OnApplicationPause(bool paused)

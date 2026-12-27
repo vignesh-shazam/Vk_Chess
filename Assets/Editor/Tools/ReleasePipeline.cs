@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 using System;
@@ -45,17 +46,7 @@ public static class ReleasePipeline
     [MenuItem("Build VKing/📋  Validate Release Settings")]
     public static void ValidateRelease()
     {
-        var issues = new System.Collections.Generic.List<string>();
-
-        if (PlayerSettings.applicationIdentifier != AppId)
-            issues.Add($"Package ID: {PlayerSettings.applicationIdentifier} (expected {AppId})");
-
-        if (PlayerSettings.productName != AppName)
-            issues.Add($"Product name: {PlayerSettings.productName} (expected {AppName})");
-
-        foreach (var scene in Scenes)
-            if (!System.IO.File.Exists(scene))
-                issues.Add($"Missing scene: {scene}");
+        var issues = CollectReleaseValidationIssues();
 
         if (issues.Count == 0)
         {
@@ -69,6 +60,43 @@ public static class ReleasePipeline
                 "Issues found:\n• " + string.Join("\n• ", issues), "Fix Issues");
             Debug.LogError("[Release] Validation FAILED:\n" + string.Join("\n", issues));
         }
+    }
+
+    public static System.Collections.Generic.List<string> CollectReleaseValidationIssues()
+    {
+        var issues = new System.Collections.Generic.List<string>();
+
+        string actualAppId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+        if (actualAppId != AppId)
+            issues.Add($"Package ID: {actualAppId} (expected {AppId})");
+
+        if (PlayerSettings.productName != AppName)
+            issues.Add($"Product name: {PlayerSettings.productName} (expected {AppName})");
+
+        foreach (var scene in Scenes)
+            if (!File.Exists(scene))
+                issues.Add($"Missing scene: {scene}");
+
+        if ((int)PlayerSettings.Android.targetSdkVersion < 35)
+            issues.Add($"Android Target SDK is {(int)PlayerSettings.Android.targetSdkVersion} (Google Play requires API 35+).");
+
+        if (!PlayerSettings.Android.useCustomKeystore || string.IsNullOrEmpty(PlayerSettings.Android.keystoreName) || !File.Exists(PlayerSettings.Android.keystoreName))
+            issues.Add("Release keystore not configured (Player Settings > Publishing Settings > Custom Keystore).");
+
+        const string manifestPath = "Assets/Plugins/Android/AndroidManifest.xml";
+        if (File.Exists(manifestPath) && File.ReadAllText(manifestPath).Contains("ca-app-pub-3940256099942544~3347511713"))
+            issues.Add("AndroidManifest.xml still uses the Google test AdMob App ID.");
+
+        const string gameConfigPath = "Assets/_Project/Resources/GameConfig.asset";
+        if (!File.Exists(gameConfigPath))
+            issues.Add($"Missing {gameConfigPath}.");
+        else if (File.ReadAllText(gameConfigPath).Contains("PLACEHOLDER"))
+            issues.Add($"{gameConfigPath} still contains PLACEHOLDER backend URLs/keys.");
+
+        if (!File.Exists("Assets/Plugins/Android/Stockfish/stockfish"))
+            issues.Add("Missing Android ARM64 Stockfish binary at Assets/Plugins/Android/Stockfish/stockfish.");
+
+        return issues;
     }
 
     [MenuItem("Build VKing/📝  Open Release Notes")]
@@ -85,13 +113,21 @@ public static class ReleasePipeline
 
     private static void RunBuild(bool aab, bool debug)
     {
+        if (!debug && (!PlayerSettings.Android.useCustomKeystore || string.IsNullOrEmpty(PlayerSettings.Android.keystoreName)))
+        {
+            Debug.LogError("[Release] Aborted: Custom release keystore is required for Release APK / Play Store AAB builds.");
+            EditorUtility.DisplayDialog("Release Build Blocked",
+                "Configure a Custom Keystore in Project Settings > Player > Publishing Settings before building a release.", "OK");
+            return;
+        }
+
         // Apply release settings
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, AppId);
+        PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
         PlayerSettings.productName   = AppName;
         PlayerSettings.companyName   = AppName;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion       = AndroidSdkVersions.AndroidApiLevel23;
-        PlayerSettings.Android.targetSdkVersion    = (AndroidSdkVersions)34;
+        PlayerSettings.Android.targetSdkVersion    = (AndroidSdkVersions)35;
 
         // Auto-version: Release AAB → bump MAJOR (N.0.0).  Debug/APK → bump MINOR (0.N.0).
         string currentVersion = PlayerSettings.bundleVersion;
@@ -188,7 +224,7 @@ public static class ReleasePipeline
 
 ## Known Issues
 
-See: Docs/PRE-RELEASE-CHECKLIST.md
+See: Docs/Release/PRE-RELEASE-CHECKLIST.md
 ";
         System.IO.File.WriteAllText(path, notes);
         Debug.Log($"[Release] Release notes written to: {path}");

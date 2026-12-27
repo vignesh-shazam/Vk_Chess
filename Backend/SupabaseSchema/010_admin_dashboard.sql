@@ -1,4 +1,4 @@
-﻿-- Migration 010: admin dashboard support
+-- Migration 010: admin dashboard support
 -- Adds is_admin, is_banned to profiles and creates admin_audit_log.
 
 alter table profiles
@@ -11,7 +11,7 @@ alter table profiles
 -- Audit log for all admin actions
 create table if not exists admin_audit_log (
   id         uuid primary key default gen_random_uuid(),
-  admin_id   uuid not null references profiles(id) on delete set null,
+  admin_id   uuid references profiles(id) on delete set null,
   action     text not null,
   target_id  text,
   metadata   jsonb,
@@ -21,14 +21,16 @@ create table if not exists admin_audit_log (
 alter table admin_audit_log enable row level security;
 
 -- Only admins can read the audit log
+drop policy if exists "admin read audit log" on admin_audit_log;
 create policy "admin read audit log" on admin_audit_log
   for select using (
     exists (select 1 from profiles where id = auth.uid() and is_admin = true)
   );
 
 -- Service role inserts
+drop policy if exists "service insert audit log" on admin_audit_log;
 create policy "service insert audit log" on admin_audit_log
-  for insert with check (true);
+  for insert to service_role with check (true);
 
 create index if not exists idx_audit_log_admin
   on admin_audit_log(admin_id, created_at desc);

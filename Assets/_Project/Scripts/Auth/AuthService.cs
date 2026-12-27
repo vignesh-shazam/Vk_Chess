@@ -112,6 +112,12 @@ namespace ChessRealms.Auth
 
         public async Task<AuthSession> SignInAsGuestAsync(CancellationToken ct = default)
         {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            Debug.LogWarning("[AuthService] Guest sign-in is disabled in production builds.");
+            SetState(AuthState.SignedOut);
+            await Task.CompletedTask;
+            return null;
+#else
             SetState(AuthState.SigningIn);
             try
             {
@@ -138,6 +144,7 @@ namespace ChessRealms.Auth
                 SetState(AuthState.SignedOut);
                 return null;
             }
+#endif
         }
 
         // ------------------------------------------------------------------ //

@@ -44,11 +44,15 @@ namespace ChessRealms.Purchases
             // var client  = BillingClient.newBuilder(context).enablePendingPurchases().build();
             // client.startConnection(builder.build());
             await Task.CompletedTask;
-#else
+#elif UNITY_EDITOR || DEVELOPMENT_BUILD
             await Task.Delay(200); // simulate init latency
             foreach (var p in catalog) _catalog[p.ProductId] = p;
             IsInitialised = true;
-            Debug.Log("[Billing] Stub initialised (GOOGLE_PLAY_BILLING not set).");
+            Debug.Log("[Billing] Stub initialised (Editor/Dev only; GOOGLE_PLAY_BILLING not set).");
+#else
+            await Task.CompletedTask;
+            IsInitialised = false;
+            Debug.LogError("[Billing] GOOGLE_PLAY_BILLING is not defined in this release build.");
 #endif
             return IsInitialised;
         }
@@ -70,8 +74,8 @@ namespace ChessRealms.Purchases
             _purchaseTcs = new TaskCompletionSource<PurchaseRecord>();
             await Task.CompletedTask;
             return await _purchaseTcs.Task;
-#else
-            // Stub: simulate a successful purchase
+#elif UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Stub: simulate a successful purchase in Editor / Development builds only
             await Task.Delay(500);
             var record = new PurchaseRecord
             {
@@ -82,8 +86,11 @@ namespace ChessRealms.Purchases
                 PurchasedAt   = System.DateTime.UtcNow.ToString("o"),
                 ServerVerified = false
             };
-            Debug.Log($"[Billing] Stub purchase: {productId} token={record.PurchaseToken}");
+            Debug.Log($"[Billing] Stub purchase: {productId}");
             return record;
+#else
+            await Task.CompletedTask;
+            return Fail(productId, "GOOGLE_PLAY_BILLING is not enabled in this release build.");
 #endif
         }
 
@@ -108,7 +115,7 @@ namespace ChessRealms.Purchases
             return true;
 #else
             await Task.CompletedTask;
-            Debug.Log($"[Billing] Stub acknowledge: {purchaseToken}");
+            Debug.Log("[Billing] Stub acknowledge.");
             return true;
 #endif
         }
@@ -121,7 +128,7 @@ namespace ChessRealms.Purchases
             return true;
 #else
             await Task.CompletedTask;
-            Debug.Log($"[Billing] Stub consume: {purchaseToken}");
+            Debug.Log("[Billing] Stub consume.");
             return true;
 #endif
         }

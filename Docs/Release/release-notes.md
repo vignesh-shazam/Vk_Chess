@@ -24,4 +24,4 @@
 
 ## Known Issues
 
-See: Docs/PRE-RELEASE-CHECKLIST.md
+See: Docs/Release/PRE-RELEASE-CHECKLIST.md

@@ -42,6 +42,7 @@ namespace ChessRealms.Purchases
         //  Pending transactions (stored locally to survive app restarts)
         // ------------------------------------------------------------------ //
         private readonly List<PurchaseRecord> _pendingRecords = new();
+        private readonly HashSet<string>      _inFlightTokens = new();
         private const string PendingKey = "pending_purchases_json";
 
         // ------------------------------------------------------------------ //
@@ -170,41 +171,68 @@ namespace ChessRealms.Purchases
         private async Task<PurchaseResult> VerifyAndGrantAsync(
             PurchaseRecord record, CancellationToken ct)
         {
-            // ---- Server-side verification ----
-            bool verified = await VerifyServerSideAsync(record, ct);
-            if (!verified)
+            if (string.IsNullOrEmpty(record.PurchaseToken))
+                return Fail("Missing purchase token.");
+
+            if (!_inFlightTokens.Add(record.PurchaseToken))
+                return Fail("Purchase verification already in progress.");
+
+            try
             {
-                Debug.LogWarning($"[Purchase] Server verification failed: {record.ProductId}");
-                EventBus.Publish(new PurchaseFailedEvent(
-                    record.ProductId, "Server verification failed."));
-                return Fail("Server verification failed.");
+                // ---- Server-side verification ----
+                var resp = await VerifyServerSideAsync(record, ct);
+                if (resp != null && resp.pending)
+                {
+                    StorePending(record);
+                    EventBus.Publish(new PurchasePendingEvent(record.ProductId));
+                    return new PurchaseResult { Success = false, ProductId = record.ProductId, Reason = "Payment pending." };
+                }
+
+                if (resp == null || (!resp.valid && !resp.verified))
+                {
+                    Debug.LogWarning($"[Purchase] Server verification failed: {record.ProductId}");
+                    EventBus.Publish(new PurchaseFailedEvent(
+                        record.ProductId, "Server verification failed."));
+                    return Fail("Server verification failed.");
+                }
+
+                record.ServerVerified = true;
+
+                // ---- Grant entitlement (only after server confirmation) ----
+                var productType = GetProductType(record.ProductId);
+
+                if (productType == ProductType.NonConsumable)
+                {
+                    await _inventory.GrantPurchaseAsync(record.ProductId, record.PurchaseToken, ct);
+                    await _provider.AcknowledgePurchaseAsync(record.PurchaseToken);
+                }
+                else if (productType == ProductType.Consumable)
+                {
+                    var wallet = ChessRealms.Ads.AdManager.Instance?.Wallet;
+                    if (wallet != null)
+                    {
+                        if (resp.newBalance > 0)
+                            wallet.SetFromServer(resp.newBalance);
+                        else if (!resp.cached && resp.coinsGranted > 0)
+                            wallet.Earn(resp.coinsGranted, $"iap:{record.ProductId}");
+                    }
+                    await _provider.ConsumePurchaseAsync(record.PurchaseToken);
+                    Debug.Log($"[Purchase] Consumable verified & synced: {record.ProductId}");
+                }
+
+                EventBus.Publish(new PurchaseCompletedEvent(record));
+
+                return new PurchaseResult
+                {
+                    Success       = true,
+                    ProductId     = record.ProductId,
+                    TransactionId = record.TransactionId
+                };
             }
-
-            record.ServerVerified = true;
-
-            // ---- Grant entitlement ----
-            var productType = GetProductType(record.ProductId);
-
-            if (productType == ProductType.NonConsumable)
+            finally
             {
-                await _inventory.GrantPurchaseAsync(record.ProductId, record.PurchaseToken, ct);
-                await _provider.AcknowledgePurchaseAsync(record.PurchaseToken);
+                _inFlightTokens.Remove(record.PurchaseToken);
             }
-            else if (productType == ProductType.Consumable)
-            {
-                // TODO Phase 14: add coins to wallet
-                await _provider.ConsumePurchaseAsync(record.PurchaseToken);
-                Debug.Log($"[Purchase] Consumable granted: {record.ProductId}");
-            }
-
-            EventBus.Publish(new PurchaseCompletedEvent(record));
-
-            return new PurchaseResult
-            {
-                Success       = true,
-                ProductId     = record.ProductId,
-                TransactionId = record.TransactionId
-            };
         }
 
         // ------------------------------------------------------------------ //
@@ -226,29 +254,93 @@ namespace ChessRealms.Purchases
         //  Server verification stub
         // ------------------------------------------------------------------ //
 
-        private async Task<bool> VerifyServerSideAsync(
+        private async Task<VerifyPurchaseResponse> VerifyServerSideAsync(
             PurchaseRecord record, CancellationToken ct)
         {
             if (string.IsNullOrEmpty(record.PurchaseToken))
-                return false;
+                return null;
 
             try
             {
-                // TODO: Call Supabase Edge Function or backend endpoint:
-                // POST /verify-purchase  { productId, purchaseToken, transactionId, playerId }
-                // Backend calls Google Play Developer API and returns { valid: true/false }
-                // var response = await _httpClient.PostAsync("/verify-purchase", ...);
-                // return response.valid;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                // Development/Editor testing only: allow stub verification
+                await Task.Delay(300, ct);
+                return new VerifyPurchaseResponse { valid = true, verified = true };
+#else
+                if (record.PurchaseToken.StartsWith("stub-") || record.PurchaseToken.StartsWith("mock-"))
+                {
+                    Debug.LogError("[Purchase] Stub purchase tokens are rejected in production builds.");
+                    return null;
+                }
 
-                await Task.Delay(300, ct); // simulate network round-trip
-                return true; // stub — always valid
+                var config = Resources.Load<ChessRealms.Data.GameConfig>("GameConfig");
+                if (config == null || string.IsNullOrWhiteSpace(config.MatchServiceUrl) || config.MatchServiceUrl.Contains("PLACEHOLDER"))
+                {
+                    Debug.LogError("[Purchase] Cannot verify purchase: MatchServiceUrl is not configured.");
+                    return null;
+                }
+
+                var accessToken = _auth?.CurrentSession?.AccessToken;
+                if (string.IsNullOrEmpty(accessToken))
+                {
+                    Debug.LogError("[Purchase] Cannot verify purchase: user is not authenticated.");
+                    return null;
+                }
+
+                string httpBase = config.MatchServiceUrl
+                    .Replace("wss://", "https://")
+                    .Replace("ws://", "http://");
+                int matchIdx = httpBase.IndexOf("/match", StringComparison.OrdinalIgnoreCase);
+                if (matchIdx > 0) httpBase = httpBase.Substring(0, matchIdx);
+                string endpoint = httpBase.TrimEnd('/') + "/billing/verify";
+
+                string payload = $"{{\"productId\":\"{EscapeJson(record.ProductId)}\",\"purchaseToken\":\"{EscapeJson(record.PurchaseToken)}\",\"transactionId\":\"{EscapeJson(record.TransactionId)}\",\"playerId\":\"{EscapeJson(_auth.CurrentSession.UserId)}\",\"packageName\":\"{EscapeJson(Application.identifier)}\"}}";
+                using var req = new UnityEngine.Networking.UnityWebRequest(endpoint, "POST");
+                byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(payload);
+                req.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(bodyRaw);
+                req.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+                req.SetRequestHeader("Content-Type", "application/json");
+                req.SetRequestHeader("Authorization", "Bearer " + accessToken);
+                req.timeout = 15;
+
+                var op = req.SendWebRequest();
+                while (!op.isDone)
+                {
+                    if (ct.IsCancellationRequested) { req.Abort(); return null; }
+                    await Task.Delay(50, ct);
+                }
+
+                if (req.result != UnityEngine.Networking.UnityWebRequest.Result.Success && req.responseCode != 202)
+                {
+                    Debug.LogError($"[Purchase] Server verify failed ({req.responseCode}): {req.error}");
+                    return null;
+                }
+
+                string body = req.downloadHandler?.text ?? "";
+                return JsonUtility.FromJson<VerifyPurchaseResponse>(body);
+#endif
             }
             catch (Exception ex)
             {
                 Debug.LogError($"[Purchase] Verify network error: {ex.Message}");
-                return false;
+                return null;
             }
         }
+
+        [Serializable]
+        private class VerifyPurchaseResponse
+        {
+            public bool valid = false;
+            public bool verified = false;
+            public bool cached = false;
+            public bool pending = false;
+            public int coinsGranted = 0;
+            public int newBalance = 0;
+            public string reason = "";
+        }
+
+        private static string EscapeJson(string s) =>
+            string.IsNullOrEmpty(s) ? "" : s.Replace("\\", "\\\\").Replace("\"", "\\\"");
 
         // ------------------------------------------------------------------ //
         //  Helpers

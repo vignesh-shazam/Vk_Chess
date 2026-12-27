@@ -183,7 +183,12 @@ namespace ChessRealms.GameModes.Offline
             {
                 var aiColor = ChessColor.White == _playerColor
                     ? ChessColor.Black : ChessColor.White;
-                _aiTurnController.Initialize(_stockfish, _engine, _gameStateManager, aiColor);
+                IChessAI activeAi = _stockfish.IsReady
+                    ? _stockfish
+                    : new FallbackChessAI(_engine, difficulty);
+                if (!_stockfish.IsReady)
+                    Debug.LogWarning("[OfflineGame] Stockfish unavailable — using FallbackChessAI.");
+                _aiTurnController.Initialize(activeAi, _engine, _gameStateManager, aiColor);
             }
         }
 

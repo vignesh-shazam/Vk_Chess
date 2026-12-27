@@ -49,6 +49,13 @@ namespace VKing.UI.Screens
 
         // ── Public API called by SplashScreen ─────────────────────────────────
 
+        private void OnDisable()
+        {
+            StopAllCoroutines();
+            _glowCoroutine = null;
+            _particleCoroutine = null;
+        }
+
         /// <summary>Play intro animation (called on screen show).</summary>
         public void PlayIntro()
         {

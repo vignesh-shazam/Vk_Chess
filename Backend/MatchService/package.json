@@ -7,6 +7,7 @@
     "start":   "node src/index.js",
     "dev":     "nodemon src/index.js",
     "test":    "jest --runInBand",
+    "test:staging": "node --test ../Tests/Staging/staging.integration.test.mjs",
     "lint":    "eslint src --ext .js"
   },
   "dependencies": {

@@ -143,7 +143,7 @@ namespace VKing.Editor.UIBuilder
 
         // ── Header bar ────────────────────────────────────────────────────────
 
-        public static GameObject Header(string title, Transform parent, float screenW = 1920)
+        public static GameObject Header(string title, Transform parent, float screenW = Theme.RefW)
         {
             var bar = new GameObject("Header", typeof(RectTransform), typeof(Image));
             bar.transform.SetParent(parent, false);
@@ -254,7 +254,7 @@ namespace VKing.Editor.UIBuilder
             rt.anchoredPosition = Vector2.zero;
             bar.GetComponent<Image>().color = Theme.BgElevated;
 
-            float tabW = 1920f / tabs.Length;
+            float tabW = Theme.RefW / tabs.Length;
             for (int i = 0; i < tabs.Length; i++)
             {
                 var tab = Rect($"Tab_{tabs[i]}", bar.transform, tabW, 70, Theme.Transparent);
@@ -297,12 +297,14 @@ namespace VKing.Editor.UIBuilder
             rt.anchorMax = new Vector2(0.8f, 0.7f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
 
-            CenteredText("Icon", root.transform, "♟", 72, Theme.Alpha(Theme.Gold, 0.3f));
+            var icon = Rect("Icon", root.transform, 84, 84, Theme.Alpha(Theme.Gold, 0.35f));
+            ApplySprite(icon, SpriteGen.IconKing, Theme.Alpha(Theme.Gold, 0.35f), Image.Type.Simple);
+            icon.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 48);
             CenteredText("Message", root.transform, message, Theme.FontBody, Theme.TextDisabled);
             return root;
         }
 
-        // ── Loading spinner (text-based placeholder) ──────────────────────────
+        // ── Loading spinner ──────────────────────────────────────────────────
 
         public static GameObject LoadingSpinner(string message, Transform parent)
         {
@@ -313,7 +315,9 @@ namespace VKing.Editor.UIBuilder
             rt.anchorMax = new Vector2(0.7f, 0.6f);
             rt.offsetMin = rt.offsetMax = Vector2.zero;
 
-            CenteredText("SpinnerIcon", root.transform, "⟳", 60, Theme.Gold, bold: true);
+            var icon = Rect("SpinnerIcon", root.transform, 72, 72, Theme.Gold);
+            ApplySprite(icon, SpriteGen.IconKnight, Theme.Gold, Image.Type.Simple);
+            icon.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 44);
             CenteredText("SpinnerMsg",  root.transform, message, Theme.FontSm, Theme.TextSecondary);
             return root;
         }
@@ -369,7 +373,7 @@ namespace VKing.Editor.UIBuilder
         public static GameObject SettingsRow(string label, Transform parent,
             bool withToggle = false, bool withChevron = true)
         {
-            var row = Rect($"Row_{label}", parent, 1920, 68, Theme.BgCard);
+            var row = Rect($"Row_{label}", parent, Theme.RefW, 68, Theme.BgCard);
             var hlg = row.AddComponent<HorizontalLayoutGroup>();
             hlg.padding = new RectOffset(24, 24, 0, 0);
             hlg.spacing = 16; hlg.childAlignment = TextAnchor.MiddleLeft;

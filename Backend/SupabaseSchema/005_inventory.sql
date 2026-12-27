@@ -20,14 +20,17 @@ create table if not exists player_inventory (
 -- RLS: players read and update only their own inventory
 alter table player_inventory enable row level security;
 
+drop policy if exists "read own inventory" on player_inventory;
 create policy "read own inventory" on player_inventory
   for select using (auth.uid() = player_id);
 
 -- Only backend (service role) can insert — prevents client-side grant fraud
+drop policy if exists "service insert" on player_inventory;
 create policy "service insert" on player_inventory
-  for insert with check (true);  -- restricted by service role at API level
+  for insert to service_role with check (true);
 
 -- Players can update equipped state (equip/unequip)
+drop policy if exists "player update equipped" on player_inventory;
 create policy "player update equipped" on player_inventory
   for update using (auth.uid() = player_id)
   with check (auth.uid() = player_id);
@@ -37,6 +40,7 @@ create index if not exists idx_inventory_player
   on player_inventory(player_id);
 
 -- Auto-update updated_at
+drop trigger if exists inventory_updated_at on player_inventory;
 create trigger inventory_updated_at
   before update on player_inventory
   for each row execute function update_updated_at();

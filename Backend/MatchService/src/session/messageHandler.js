@@ -48,35 +48,41 @@ async function handleMessage(ws, msg, queue, sessions) {
     }
 
     case 'make_move': {
+      const userId = sessions.getUserIdForWs(ws);
+      if (!userId) return safeSend(ws, { type: 'error', code: 'unauthorized', message: 'Not authenticated' });
+
       const { matchId, uciMove, requestId } = msg;
       const session = sessions.getSessionByMatchId(matchId);
       if (!session) return safeSend(ws, { type: 'error', code: 'no_session', message: 'Match not found' });
 
-      const userId = sessions.getUserIdForWs(ws);
       session.handleMove(userId, uciMove, requestId);
       break;
     }
 
     case 'resign': {
+      const userId = sessions.getUserIdForWs(ws);
+      if (!userId) return safeSend(ws, { type: 'error', code: 'unauthorized', message: 'Not authenticated' });
       const session = sessions.getSessionForWs(ws);
       if (!session) return;
-      const userId = sessions.getUserIdForWs(ws);
       session.handleResign(userId);
       break;
     }
 
     case 'offer_draw': {
+      const userId = sessions.getUserIdForWs(ws);
+      if (!userId) return safeSend(ws, { type: 'error', code: 'unauthorized', message: 'Not authenticated' });
       const session = sessions.getSessionForWs(ws);
       if (!session) return;
-      const userId = sessions.getUserIdForWs(ws);
       session.handleDrawOffer(userId);
       break;
     }
 
     case 'accept_draw': {
+      const userId = sessions.getUserIdForWs(ws);
+      if (!userId) return safeSend(ws, { type: 'error', code: 'unauthorized', message: 'Not authenticated' });
       const session = sessions.getSessionForWs(ws);
       if (!session) return;
-      session.handleDrawAccept();
+      session.handleDrawAccept(userId);
       break;
     }
 

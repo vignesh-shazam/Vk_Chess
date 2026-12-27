@@ -14,10 +14,12 @@ CREATE TABLE IF NOT EXISTS app_config (
 -- RLS: Anyone can read config (APK needs this without auth for maintenance mode)
 ALTER TABLE app_config ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "read all config" ON app_config;
 CREATE POLICY "read all config" ON app_config
   FOR SELECT USING (true);
 
 -- Only admins can write config
+DROP POLICY IF EXISTS "admin write config" ON app_config;
 CREATE POLICY "admin write config" ON app_config
   FOR ALL USING (
     EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true)
@@ -46,6 +48,7 @@ INSERT INTO app_config (key, value, description) VALUES
 ON CONFLICT (key) DO NOTHING;
 
 -- Auto-update updated_at
+DROP TRIGGER IF EXISTS app_config_updated_at ON app_config;
 CREATE TRIGGER app_config_updated_at
   BEFORE UPDATE ON app_config
   FOR EACH ROW EXECUTE FUNCTION update_updated_at();

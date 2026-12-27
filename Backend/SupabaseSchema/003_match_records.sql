@@ -4,8 +4,8 @@
 
 create table if not exists match_records (
   match_id          uuid primary key default gen_random_uuid(),
-  white_player_id   uuid not null references profiles(id) on delete set null,
-  black_player_id   uuid not null references profiles(id) on delete set null,
+  white_player_id   uuid not null references profiles(id) on delete restrict,
+  black_player_id   uuid not null references profiles(id) on delete restrict,
   time_control      text not null,
   final_fen         text,
   move_history_uci  text,
@@ -23,6 +23,7 @@ create table if not exists match_records (
 -- Players can read their own match records
 alter table match_records enable row level security;
 
+drop policy if exists "read own matches" on match_records;
 create policy "read own matches" on match_records
   for select
   using (
@@ -31,9 +32,11 @@ create policy "read own matches" on match_records
   );
 
 -- Only the service role can insert/update (match service uses service role key)
+drop policy if exists "service insert" on match_records;
 create policy "service insert" on match_records
   for insert
-  with check (true);  -- restricted by service role at API level
+  to service_role
+  with check (true);  -- restricted to service_role
 
 -- Indices for profile history queries
 create index if not exists idx_match_white on match_records(white_player_id);

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5278a1e9c9fc0604f828ca33ca0c15df, type: 3}
+  m_Name: AdConfig
+  m_EditorClassIdentifier: 
+  AndroidAppId: ca-app-pub-3940256099942544~3347511713
+  RewardedAdUnitId_BoardTrial: ca-app-pub-3940256099942544/5224354917
+  RewardedAdUnitId_Coins: ca-app-pub-3940256099942544/5224354917
+  RewardedAdUnitId_DailyBonus: ca-app-pub-3940256099942544/5224354917
+  RewardedAdUnitId_PostMatch: ca-app-pub-3940256099942544/5224354917
+  BoardTrialDurationHours: 1
+  BoardTrialCooldownSecs: 300
+  BoardTrialMaxPerDay: 5
+  CoinsPerAd: 50
+  CoinAdCooldownSecs: 300
+  CoinAdMaxPerDay: 5
+  DailyBonusCoinsFree: 25
+  DailyBonusCoinsWithAd: 100
+  DailyBonusCooldownHours: 24
+  PostMatchCoinsFree: 10
+  PostMatchCoinsWithAd: 40
+  PostMatchAdCooldownSecs: 180
+  PostMatchAdMaxPerDay: 3
+  GlobalDailyAdCap: 10
+  MinSessionAgeBeforeAd: 30

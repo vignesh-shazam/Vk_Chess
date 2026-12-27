@@ -29,6 +29,8 @@ namespace VKing.UI.Screens
         [Header("Animation")]
         [SerializeField] private SplashScreenAnimator _animator;
 
+        private Coroutine _splashCoroutine;
+
         protected override void OnScreenShow()
         {
             if (_loadingBar  != null) _loadingBar.value = 0f;
@@ -36,7 +38,17 @@ namespace VKing.UI.Screens
 
             // Start intro animation first; loading kicks in after a short lead-in
             _animator?.PlayIntro();
-            StartCoroutine(AnimateAndAdvance());
+            if (_splashCoroutine != null) StopCoroutine(_splashCoroutine);
+            _splashCoroutine = StartCoroutine(AnimateAndAdvance());
+        }
+
+        protected override void OnScreenHide()
+        {
+            if (_splashCoroutine != null)
+            {
+                StopCoroutine(_splashCoroutine);
+                _splashCoroutine = null;
+            }
         }
 
         private IEnumerator AnimateAndAdvance()

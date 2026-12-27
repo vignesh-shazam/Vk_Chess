@@ -21,11 +21,13 @@ create table if not exists ad_ledger (
 -- RLS: players read their own entries; service role inserts
 alter table ad_ledger enable row level security;
 
+drop policy if exists "read own ad ledger" on ad_ledger;
 create policy "read own ad ledger" on ad_ledger
   for select using (auth.uid() = player_id);
 
+drop policy if exists "service insert ad ledger" on ad_ledger;
 create policy "service insert ad ledger" on ad_ledger
-  for insert with check (true);
+  for insert to service_role with check (true);
 
 -- Indices for daily-limit and cooldown queries
 create index if not exists idx_ad_ledger_player_type

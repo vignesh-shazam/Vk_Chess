@@ -71,6 +71,17 @@ public static class BuildScript
 
     public static void Build(bool debug, bool aab)
     {
+        if (!debug && (!PlayerSettings.Android.useCustomKeystore || string.IsNullOrEmpty(PlayerSettings.Android.keystoreName)))
+        {
+            Debug.LogError("[Build] Aborted: Custom release keystore is required for Release APK / Play Store AAB builds.");
+            if (!Application.isBatchMode)
+            {
+                EditorUtility.DisplayDialog("Release Build Blocked",
+                    "Configure a Custom Keystore in Project Settings > Player > Publishing Settings before building a release.", "OK");
+            }
+            return;
+        }
+
         string projectRoot = Path.Combine(Application.dataPath, "..");
         string outDir      = Path.Combine(projectRoot, OutputDir);
         Directory.CreateDirectory(outDir);
@@ -89,7 +100,7 @@ public static class BuildScript
         PlayerSettings.productName                    = AppName;
         PlayerSettings.Android.targetArchitectures    = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion          = AndroidSdkVersions.AndroidApiLevel23;
-        PlayerSettings.Android.targetSdkVersion       = (AndroidSdkVersions)34;
+        PlayerSettings.Android.targetSdkVersion       = (AndroidSdkVersions)35;
 
         // Save immediately so Unity persists the new version even if build fails
         AssetDatabase.SaveAssets();

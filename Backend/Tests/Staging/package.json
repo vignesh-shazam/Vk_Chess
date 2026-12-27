@@ -1,0 +1,14 @@
+{
+  "name": "vking-staging-integration-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:staging": "node --test staging.integration.test.mjs",
+    "test:staging:auth": "node --test --test-name-pattern=\"AUTH-API\" staging.integration.test.mjs",
+    "test:staging:rls": "node --test --test-name-pattern=\"(PROFILE-RLS|WALLET-RLS)\" staging.integration.test.mjs",
+    "test:staging:billing": "node --test --test-name-pattern=\"BILLING-RPC\" staging.integration.test.mjs",
+    "test:staging:admin": "node --test --test-name-pattern=\"ADMIN-AUTHORIZATION\" staging.integration.test.mjs",
+    "test:staging:match": "node --test --test-name-pattern=\"MATCH-SERVICE\" staging.integration.test.mjs"
+  }
+}

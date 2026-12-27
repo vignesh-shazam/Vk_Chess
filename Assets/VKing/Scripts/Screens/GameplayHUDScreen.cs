@@ -21,6 +21,8 @@ namespace VKing.UI.Screens
         private float _playerTime    = 300f;
         private float _opponentTime  = 300f;
         private bool  _playersTurn   = true;
+        private int   _lastDisplayedPlayerSec   = -1;
+        private int   _lastDisplayedOpponentSec = -1;
 
         protected override void OnEnable()
         {
@@ -64,8 +66,19 @@ namespace VKing.UI.Screens
 
         private void RefreshClocks()
         {
-            if (_playerClockText   != null) _playerClockText.text   = FormatTime(_playerTime);
-            if (_opponentClockText != null) _opponentClockText.text = FormatTime(_opponentTime);
+            int pSec = Mathf.FloorToInt(_playerTime);
+            if (_playerClockText != null && pSec != _lastDisplayedPlayerSec)
+            {
+                _lastDisplayedPlayerSec = pSec;
+                _playerClockText.text = FormatTime(_playerTime);
+            }
+
+            int oSec = Mathf.FloorToInt(_opponentTime);
+            if (_opponentClockText != null && oSec != _lastDisplayedOpponentSec)
+            {
+                _lastDisplayedOpponentSec = oSec;
+                _opponentClockText.text = FormatTime(_opponentTime);
+            }
         }
 
         private static string FormatTime(float seconds)

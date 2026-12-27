@@ -16,14 +16,18 @@ namespace ChessRealms.Core
     public static class EventBus
     {
         private static readonly Dictionary<Type, List<Delegate>> _handlers = new();
+        private static readonly Stack<List<Delegate>> _listPool = new();
 
         public static void Subscribe<T>(Action<T> handler)
         {
             var type = typeof(T);
-            if (!_handlers.ContainsKey(type))
-                _handlers[type] = new List<Delegate>();
+            if (!_handlers.TryGetValue(type, out var list))
+            {
+                list = new List<Delegate>();
+                _handlers[type] = list;
+            }
 
-            _handlers[type].Add(handler);
+            list.Add(handler);
         }
 
         public static void Unsubscribe<T>(Action<T> handler)
@@ -36,20 +40,29 @@ namespace ChessRealms.Core
         public static void Publish<T>(T evt)
         {
             var type = typeof(T);
-            if (!_handlers.TryGetValue(type, out var list)) return;
+            if (!_handlers.TryGetValue(type, out var list) || list.Count == 0) return;
 
-            // Iterate a copy to tolerate handler-triggered unsubscribes.
-            var copy = new List<Delegate>(list);
-            foreach (var d in copy)
+            // Borrow a pooled list to tolerate handler-triggered unsubscribes without GC churn.
+            var copy = _listPool.Count > 0 ? _listPool.Pop() : new List<Delegate>(list.Count);
+            copy.AddRange(list);
+            try
             {
-                try
+                for (int i = 0; i < copy.Count; i++)
                 {
-                    ((Action<T>)d).Invoke(evt);
+                    try
+                    {
+                        ((Action<T>)copy[i]).Invoke(evt);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogError($"[EventBus] Handler threw for {type.Name}: {ex}");
+                    }
                 }
-                catch (Exception ex)
-                {
-                    Debug.LogError($"[EventBus] Handler threw for {type.Name}: {ex}");
-                }
+            }
+            finally
+            {
+                copy.Clear();
+                _listPool.Push(copy);
             }
         }
 

@@ -52,7 +52,14 @@ namespace ChessRealms.Auth
 
         private async void Start()
         {
-            await InitializeAsync();
+            try
+            {
+                await InitializeAsync();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[AuthManager] Startup initialization failed: {ex.Message}");
+            }
         }
 
         // ------------------------------------------------------------------ //
@@ -62,12 +69,24 @@ namespace ChessRealms.Auth
         public async Task InitializeAsync()
         {
             var config = Resources.Load<GameConfig>("GameConfig");
-            if (config == null)
+            bool hasValidConfig = config != null
+                && !string.IsNullOrWhiteSpace(config.SupabaseUrl)
+                && !config.SupabaseUrl.Contains("PLACEHOLDER")
+                && !string.IsNullOrWhiteSpace(config.SupabaseAnonKey)
+                && !config.SupabaseAnonKey.Contains("PLACEHOLDER");
+
+            if (!hasValidConfig)
             {
-                Debug.LogError("[AuthManager] GameConfig not found in Resources. " +
-                    "Create it at Assets/_Project/Resources/GameConfig.asset");
-                // Fall back to guest so the app is still usable
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.LogWarning("[AuthManager] GameConfig missing or using PLACEHOLDER backend values. Falling back to guest mode (Editor/Dev only).");
                 await InitAsGuest();
+#else
+                Debug.LogError("[AuthManager] Production GameConfig is missing or unconfigured (PLACEHOLDER values). Guest fallback is disabled in release builds.");
+                Auth    = new AuthService("", "");
+                Profile = new ProfileService(Auth);
+                IsReady = true;
+                EventBus.Publish(new AuthReadyEvent(null));
+#endif
                 return;
             }
 
@@ -105,7 +124,9 @@ namespace ChessRealms.Auth
         public async Task SignOutAsync()
         {
             await Auth.SignOutAsync();
-            await Auth.SignInAsGuestAsync(); // Auto-guest after sign-out
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            await Auth.SignInAsGuestAsync(); // Auto-guest in Editor/Dev only
+#endif
             await Profile.LoadProfileAsync();
         }
 

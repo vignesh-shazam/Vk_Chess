@@ -47,15 +47,10 @@ namespace ChessRealms.Performance
         // ------------------------------------------------------------------ //
         //  Internals
         // ------------------------------------------------------------------ //
-        private readonly float[] _fpsSamples;
-        private int              _sampleIndex;
-        private float            _sampleSum;
-        private bool             _bufferFull;
-
-        public PerformanceMonitor()
-        {
-            _fpsSamples = new float[_fpsSampleCount > 0 ? _fpsSampleCount : 60];
-        }
+        private float[] _fpsSamples;
+        private int     _sampleIndex;
+        private float   _sampleSum;
+        private bool    _bufferFull;
 
         // ------------------------------------------------------------------ //
         //  Unity lifecycle
@@ -66,6 +61,7 @@ namespace ChessRealms.Performance
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+            _fpsSamples = new float[_fpsSampleCount > 0 ? _fpsSampleCount : 60];
         }
 
         private void Start() => StartCoroutine(HeavySampleLoop());
@@ -92,9 +88,10 @@ namespace ChessRealms.Performance
 
         private IEnumerator HeavySampleLoop()
         {
+            var wait = new WaitForSecondsRealtime(_heavySampleInterval);
             while (true)
             {
-                yield return new WaitForSecondsRealtime(_heavySampleInterval);
+                yield return wait;
 
                 // Memory
                 MemoryUsageMB = (long)(UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()

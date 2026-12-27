@@ -62,9 +62,12 @@ namespace ChessRealms.Networking
         {
             _intentionalDisconnect = false;
             _reconnectAttempts     = 0;
+            _cts?.Cancel();
+            _cts?.Dispose();
             _cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
 
-            var url = _config?.MatchServiceUrl ?? "wss://PLACEHOLDER.yourdomain.com/match";
+            if (!TryGetValidServiceUrl(out var url))
+                return;
             await _ws.ConnectAsync(url, _cts.Token);
         }
 
@@ -83,6 +86,15 @@ namespace ChessRealms.Networking
         public async Task JoinQueueAsync(TimeControl timeControl)
         {
             if (!IsConnected) { Debug.LogWarning("[MatchNet] Not connected."); return; }
+
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            if (_auth?.CurrentSession == null || _auth.CurrentSession.IsGuest || string.IsNullOrEmpty(_auth.CurrentSession.AccessToken))
+            {
+                Debug.LogWarning("[MatchNet] Online matchmaking requires an authenticated session.");
+                EventBus.Publish(new MatchServiceErrorEvent("auth_required", "Please sign in with Google to play online."));
+                return;
+            }
+#endif
 
             var msg = new JoinQueueMsg
             {
@@ -279,31 +291,57 @@ namespace ChessRealms.Networking
 
         private async Task ReconnectAsync()
         {
+            var ct = _cts?.Token ?? CancellationToken.None;
             IsReconnecting = true;
             EventBus.Publish(new MatchReconnectingEvent(_reconnectAttempts));
 
-            int delaySecs = Math.Min((int)Math.Pow(2, _reconnectAttempts), 30);
-            await Task.Delay(delaySecs * 1000);
-
-            _reconnectAttempts++;
-
-            var url = _config?.MatchServiceUrl ?? "wss://PLACEHOLDER.yourdomain.com/match";
-            await _ws.ConnectAsync(url);
-
-            if (IsConnected && ActiveMatchId != null)
+            try
             {
-                var reconnectMsg = new ReconnectMsg
+                int delaySecs = Math.Min((int)Math.Pow(2, _reconnectAttempts), 30);
+                await Task.Delay(delaySecs * 1000, ct);
+
+                if (_intentionalDisconnect || ct.IsCancellationRequested) return;
+
+                _reconnectAttempts++;
+
+                if (!TryGetValidServiceUrl(out var url))
+                    return;
+                await _ws.ConnectAsync(url, ct);
+
+                if (IsConnected && ActiveMatchId != null)
                 {
-                    matchId     = ActiveMatchId,
-                    accessToken = _auth.CurrentSession?.AccessToken
-                };
-                await SendAsync(reconnectMsg);
+                    var reconnectMsg = new ReconnectMsg
+                    {
+                        matchId     = ActiveMatchId,
+                        accessToken = _auth.CurrentSession?.AccessToken
+                    };
+                    await SendAsync(reconnectMsg);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Expected on intentional disconnect or Dispose
+            }
+            finally
+            {
+                IsReconnecting = false;
             }
         }
 
         // ------------------------------------------------------------------ //
         //  Helpers
         // ------------------------------------------------------------------ //
+
+        private bool TryGetValidServiceUrl(out string url)
+        {
+            url = _config?.MatchServiceUrl;
+            if (!string.IsNullOrWhiteSpace(url) && !url.Contains("PLACEHOLDER"))
+                return true;
+
+            Debug.LogError("[MatchNet] MatchServiceUrl is not configured (missing GameConfig or placeholder URL).");
+            EventBus.Publish(new MatchServiceErrorEvent("config_missing", "Online matchmaking server is not configured."));
+            return false;
+        }
 
         private Task SendAsync<T>(T msg) =>
             _ws.SendAsync(JsonUtility.ToJson(msg));
@@ -318,6 +356,14 @@ namespace ChessRealms.Networking
         public void Dispose()
         {
             _intentionalDisconnect = true;
+            _cts?.Cancel();
+            _cts?.Dispose();
+            _cts = null;
+
+            _ws.OnConnected    -= HandleConnected;
+            _ws.OnMessage      -= HandleMessage;
+            _ws.OnError        -= HandleError;
+            _ws.OnDisconnected -= HandleDisconnected;
             _ws.Dispose();
         }
     }

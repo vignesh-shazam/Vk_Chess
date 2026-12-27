@@ -64,6 +64,14 @@ namespace ChessRealms.Ads
         {
             IsReady = false;
 
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            if (string.IsNullOrWhiteSpace(AdUnitId) || AdUnitId.StartsWith("ca-app-pub-3940256099942544"))
+            {
+                Debug.LogError("[AdMob] Test or empty AdUnitId is blocked in production builds.");
+                return;
+            }
+#endif
+
 #if ADMOB_ENABLED
             var adRequest = new AdRequest();
             RewardedAd.Load(AdUnitId, adRequest,
@@ -87,10 +95,14 @@ namespace ChessRealms.Ads
                 await Task.Delay(200);
                 waited += 0.2f;
             }
-#else
+#elif UNITY_EDITOR || DEVELOPMENT_BUILD
             await Task.Delay(500);
             IsReady = true;
-            Debug.Log("[AdMob] Stub: ad ready.");
+            Debug.Log("[AdMob] Stub: ad ready (Editor/Dev only).");
+#else
+            await Task.CompletedTask;
+            IsReady = false;
+            Debug.LogError("[AdMob] ADMOB_ENABLED is not defined in this release build.");
 #endif
         }
 
@@ -117,16 +129,24 @@ namespace ChessRealms.Ads
             }
             else
             {
+                bool rewardDelivered = false;
                 _rewardedAd.Show((Reward reward) => {
+                    if (rewardDelivered) return;
+                    rewardDelivered = true;
                     Debug.Log($"[AdMob] Reward earned: {reward.Type} x{reward.Amount}");
                     _tcs.TrySetResult(AdResult.Completed);
                 });
             }
-#else
-            Debug.Log("[AdMob] Stub: simulating 2s ad...");
+#elif UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Log("[AdMob] Stub: simulating 2s ad (Editor/Dev only)...");
             await Task.Delay(2000);
             IsShowing = false;
             _tcs.TrySetResult(AdResult.Completed);
+#else
+            await Task.CompletedTask;
+            Debug.LogError("[AdMob] Cannot grant ad reward: ADMOB_ENABLED is not set in release build.");
+            IsShowing = false;
+            _tcs.TrySetResult(AdResult.Failed);
 #endif
             var result = await _tcs.Task;
             IsShowing  = false;

@@ -44,6 +44,7 @@ class MatchSession {
     this._lastMovedAt = null;
     this._clockTimer  = null;
     this._reconnectTimers = { white: null, black: null };
+    this._pendingDrawOfferBy = null;
 
     // Rate limiting: timestamps of recent move requests per player
     this._moveTimestamps = { white: [], black: [] };
@@ -133,7 +134,8 @@ class MatchSession {
       return;
     }
 
-    // Update clocks
+    // Update clocks and clear any pending draw offer
+    this._pendingDrawOfferBy = null;
     const elapsed = (now - this._lastMovedAt) / 1000;
     this._players[side].clockSecs = Math.max(0, this._players[side].clockSecs - elapsed);
     this._lastMovedAt = now;
@@ -180,14 +182,21 @@ class MatchSession {
   }
 
   handleDrawOffer(userId) {
-    const side     = this._getSide(userId);
+    if (!this._isActive) return;
+    const side = this._getSide(userId);
+    if (!side) return;
+    this._pendingDrawOfferBy = side;
     const opponent = side === 'white' ? 'black' : 'white';
     safeSend(this._players[opponent].ws, {
       type: 'draw_offered', matchId: this.matchId
     });
   }
 
-  handleDrawAccept() {
+  handleDrawAccept(userId) {
+    if (!this._isActive) return;
+    const side = this._getSide(userId);
+    if (!side || !this._pendingDrawOfferBy || this._pendingDrawOfferBy === side) return;
+    this._pendingDrawOfferBy = null;
     this._endGame('Draw', 'draw');
   }
 

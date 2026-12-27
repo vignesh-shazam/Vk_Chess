@@ -1,4 +1,4 @@
-﻿-- Migration 009: social features schema
+-- Migration 009: social features schema
 -- Friends, chat presence, block/report tables.
 
 -- ------------------------------------------------------------------ --
@@ -8,8 +8,8 @@ create table if not exists friend_requests (
   request_id      uuid primary key default gen_random_uuid(),
   sender_id       uuid not null references profiles(id) on delete cascade,
   recipient_id    uuid not null references profiles(id) on delete cascade,
-  status          text not null default ''Pending''
-                    check (status in (''Pending'',''Accepted'',''Declined'',''Cancelled'',''Blocked'')),
+  status          text not null default 'Pending'
+                    check (status in ('Pending','Accepted','Declined','Cancelled','Blocked')),
   sent_at         timestamptz default now(),
   updated_at      timestamptz default now(),
   constraint no_self_request check (sender_id != recipient_id),
@@ -18,12 +18,15 @@ create table if not exists friend_requests (
 
 alter table friend_requests enable row level security;
 
+drop policy if exists "read own friend requests" on friend_requests;
 create policy "read own friend requests" on friend_requests
   for select using (auth.uid() = sender_id or auth.uid() = recipient_id);
 
+drop policy if exists "sender insert request" on friend_requests;
 create policy "sender insert request" on friend_requests
   for insert with check (auth.uid() = sender_id);
 
+drop policy if exists "parties update request" on friend_requests;
 create policy "parties update request" on friend_requests
   for update using (auth.uid() = sender_id or auth.uid() = recipient_id);
 
@@ -46,6 +49,7 @@ create table if not exists player_blocks (
 
 alter table player_blocks enable row level security;
 
+drop policy if exists "manage own blocks" on player_blocks;
 create policy "manage own blocks" on player_blocks
   for all using (auth.uid() = blocker_id);
 
@@ -59,11 +63,11 @@ create table if not exists player_reports (
   reporter_id       uuid not null references profiles(id) on delete cascade,
   reported_id       uuid not null references profiles(id) on delete cascade,
   reason            text not null
-                      check (reason in (''Cheating'',''Harassment'',''InappropriateName'',''Spam'',''Other'')),
+                      check (reason in ('Cheating','Harassment','InappropriateName','Spam','Other')),
   details           text,
   match_id          uuid,
-  status            text not null default ''Pending''
-                      check (status in (''Pending'',''Reviewed'',''Dismissed'',''ActionTaken'')),
+  status            text not null default 'Pending'
+                      check (status in ('Pending','Reviewed','Dismissed','ActionTaken')),
   created_at        timestamptz default now(),
   reviewed_at       timestamptz,
   reviewer_id       uuid,  -- admin who reviewed (Phase 17)
@@ -72,9 +76,11 @@ create table if not exists player_reports (
 
 alter table player_reports enable row level security;
 
+drop policy if exists "reporter insert" on player_reports;
 create policy "reporter insert" on player_reports
   for insert with check (auth.uid() = reporter_id);
 
+drop policy if exists "reporter read own" on player_reports;
 create policy "reporter read own" on player_reports
   for select using (auth.uid() = reporter_id);
 
@@ -89,15 +95,17 @@ create index if not exists idx_reports_status
 -- ------------------------------------------------------------------ --
 create table if not exists player_presence (
   player_id    uuid primary key references profiles(id) on delete cascade,
-  status       text not null default ''Offline''
-                 check (status in (''Offline'',''Online'',''InGame'',''Away'')),
+  status       text not null default 'Offline'
+                 check (status in ('Offline','Online','InGame','Away')),
   updated_at   timestamptz default now()
 );
 
 alter table player_presence enable row level security;
 
+drop policy if exists "read all presence" on player_presence;
 create policy "read all presence" on player_presence
   for select using (true);
 
+drop policy if exists "update own presence" on player_presence;
 create policy "update own presence" on player_presence
   for all using (auth.uid() = player_id);

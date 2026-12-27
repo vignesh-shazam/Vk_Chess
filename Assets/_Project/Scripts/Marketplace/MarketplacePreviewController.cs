@@ -114,19 +114,34 @@ namespace ChessRealms.Marketplace
         // Actions (wired from UI buttons)
         // ------------------------------------------------------------------ //
 
+        private bool _isBusy;
+
         public async void OnEquipPressed()
         {
-            if (Current == null || !Current.CanUse)
+            if (_isBusy || Current == null || !Current.CanUse)
                 return;
 
             if (MarketplaceManager.Instance == null)
                 return;
 
-            await MarketplaceManager.Instance.EquipBoardAsync(
-                Current.Theme.ThemeId
-            );
+            _isBusy = true;
+            try
+            {
+                await MarketplaceManager.Instance.EquipBoardAsync(
+                    Current.Theme.ThemeId
+                );
+                if (this == null) return;
 
-            RefreshCatalog();
+                RefreshCatalog();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[MarketplacePreview] Equip failed: {ex.Message}");
+            }
+            finally
+            {
+                _isBusy = false;
+            }
         }
 
         /// <summary>
@@ -160,14 +175,21 @@ namespace ChessRealms.Marketplace
             if (MarketplaceManager.Instance == null)
                 return;
 
-            await MarketplaceManager.Instance.Inventory.GrantPurchaseAsync(
-                themeId,
-                purchaseToken
-            );
+            try
+            {
+                await MarketplaceManager.Instance.Inventory.GrantPurchaseAsync(
+                    themeId,
+                    purchaseToken
+                );
+                if (this == null) return;
 
-            RefreshCatalog();
-
-            ShowByThemeId(themeId);
+                RefreshCatalog();
+                ShowByThemeId(themeId);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[MarketplacePreview] Purchase grant failed: {ex.Message}");
+            }
         }
 
         // ------------------------------------------------------------------ //

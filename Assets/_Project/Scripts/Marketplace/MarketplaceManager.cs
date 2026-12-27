@@ -161,8 +161,17 @@ namespace ChessRealms.Marketplace
         //  Event handlers
         // ------------------------------------------------------------------ //
 
-        private async void OnAuthReady(AuthReadyEvent _) =>
-            await InitializeAsync(Auth.AuthManager.Instance?.Auth);
+        private async void OnAuthReady(AuthReadyEvent _)
+        {
+            try
+            {
+                await InitializeAsync(Auth.AuthManager.Instance?.Auth);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[MarketplaceManager] Failed to initialize on auth ready: {ex.Message}");
+            }
+        }
 
         private void OnBoardEquipped(BoardEquippedEvent _) => ApplyEquippedTheme();
 
