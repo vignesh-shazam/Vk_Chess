@@ -361,65 +361,7 @@ namespace VKing.Editor.UIBuilder
         }
 
         // ════════════════════════════════════════════════════════════════════
-        // 02–04 — ONBOARDING SCREENS
-        // ════════════════════════════════════════════════════════════════════
-        public static void BuildOnboarding(Transform parent)
-        {
-            BuildOnboardingOne(parent, ScreenIds.Onboarding1, 0,
-                SpriteGen.IconKing, "Play Chess Your Way",
-                "Offline, Online, or with Friends anytime.", "Next  >");
-            BuildOnboardingOne(parent, ScreenIds.Onboarding2, 1,
-                SpriteGen.IconTrophy, "Compete & Rank Up",
-                "Climb the leaderboards and prove your skills.", "Next  >");
-            BuildOnboardingOne(parent, ScreenIds.Onboarding3, 2,
-                SpriteGen.IconGift, "Earn Rewards",
-                "Win matches, complete tasks and collect exclusive items.", "Get Started  >");
-        }
-
-        static void BuildOnboardingOne(Transform parent, string screenId, int activeIdx,
-            Sprite iconSprite, string title, string desc, string btnLabel)
-        {
-            var s = BuildScreen<OnboardingScreen>(screenId, parent, screenId);
-            var t = s.transform;
-
-            // Left hero panel with radial gold glow
-            MakeGlow("HeroGlow", t, 560, new Vector2(-340, 20), 0.7f);
-            var heroCard = UIComponents.Card("HeroCard", t, 540, 540);
-            Place(heroCard, new Vector2(-340, 20));
-            MakeIcon("HeroIcon", heroCard.transform, iconSprite, 240, Theme.Gold, Vector2.zero);
-
-            // Right content column
-            var titleTxt = UIComponents.Text("Title", t, title, 52, Theme.TextPrimary,
-                TextAlignmentOptions.Left, 680, 120, bold: true);
-            titleTxt.GetComponent<RectTransform>().anchoredPosition = new Vector2(360, 130);
-
-            var descTxt = UIComponents.Text("Desc", t, desc, 24, Theme.TextSecondary,
-                TextAlignmentOptions.Left, 640, 90);
-            descTxt.GetComponent<RectTransform>().anchoredPosition = new Vector2(340, 15);
-
-            // 3 indicator dots
-            var dots = new GameObject("Dots", typeof(RectTransform));
-            dots.transform.SetParent(t, false);
-            dots.GetComponent<RectTransform>().anchoredPosition = new Vector2(100, -70);
-            for (int i = 0; i < 3; i++)
-            {
-                bool active = i == activeIdx;
-                var d = UIComponents.Rect($"Dot_{i}", dots.transform, active ? 28 : 12, 12,
-                    active ? Theme.Gold : Theme.TextDisabled);
-                UIComponents.ApplySprite(d, active ? SpriteGen.PillGold : SpriteGen.CircleDarkGold,
-                    active ? Color.white : Theme.TextDisabled, active ? Image.Type.Sliced : Image.Type.Simple);
-                Place(d, new Vector2((i - 1) * 32, 0));
-            }
-
-            var nextBtn = UIComponents.PrimaryButton("NextBtn", t, btnLabel, 340, 62);
-            Place(nextBtn.gameObject, new Vector2(190, -170));
-
-            var skipBtn = UIComponents.SecondaryButton("SkipBtn", t, "Skip", 160, 48);
-            Place(skipBtn.gameObject, new Vector2(780, 460));
-        }
-
-        // ════════════════════════════════════════════════════════════════════
-        // 05 — HOME DASHBOARD
+        // 02 — HOME DASHBOARD
         // ════════════════════════════════════════════════════════════════════
         public static void BuildHome(Transform parent)
         {

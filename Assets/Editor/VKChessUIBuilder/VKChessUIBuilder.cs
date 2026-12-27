@@ -104,7 +104,6 @@ namespace VKing.Editor.UIBuilder
             SetStretch(screensRoot);
 
             ScreenFactory.BuildSplash(screensRoot.transform);
-            ScreenFactory.BuildOnboarding(screensRoot.transform);
             ScreenFactory.BuildHome(screensRoot.transform);
             ScreenFactory.BuildPlayModes(screensRoot.transform);
             ScreenFactory.BuildDifficulty(screensRoot.transform);

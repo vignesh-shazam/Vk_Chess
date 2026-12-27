@@ -15,7 +15,6 @@ namespace VKing.Editor.UIBuilder
     {
         static readonly string[] ExpectedScreenIds = {
             ScreenIds.Splash,
-            ScreenIds.Onboarding1, ScreenIds.Onboarding2, ScreenIds.Onboarding3,
             ScreenIds.Home, ScreenIds.PlayModes, ScreenIds.Difficulty, ScreenIds.Matchmaking,
             ScreenIds.GameResult, ScreenIds.PauseMenu, ScreenIds.Replay, ScreenIds.GameHistory,
             ScreenIds.Profile, ScreenIds.Friends, ScreenIds.Leaderboard,

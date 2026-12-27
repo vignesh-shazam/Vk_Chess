@@ -29,9 +29,6 @@ namespace VKing.UI.Screens
         [Header("Animation")]
         [SerializeField] private SplashScreenAnimator _animator;
 
-        [Header("Flow")]
-        [SerializeField] private bool _skipOnboarding = false;
-
         protected override void OnScreenShow()
         {
             if (_loadingBar  != null) _loadingBar.value = 0f;
@@ -80,11 +77,7 @@ namespace VKing.UI.Screens
 
         private void Navigate()
         {
-            bool onboardingSeen = PlayerPrefs.GetInt("onboarding_complete", 0) == 1;
-            if (_skipOnboarding || onboardingSeen)
-                ScreenNavigator.Instance?.Show(ScreenIds.Home);
-            else
-                ScreenNavigator.Instance?.Show(ScreenIds.Onboarding1, pushHistory: false);
+            ScreenNavigator.Instance?.GoToRoot(ScreenIds.Home);
         }
     }
 }
