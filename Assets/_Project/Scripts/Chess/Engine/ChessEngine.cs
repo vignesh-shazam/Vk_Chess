@@ -32,10 +32,15 @@ namespace ChessRealms.Chess.Engine
         private GameState       _state   = GameState.StartPosition();
         private PositionHistory _history = new();
 
-        private readonly List<ChessMove>  _moveHistory = new();
+        private readonly List<ChessMove>  _moveHistory    = new();
+        private readonly List<ChessPiece> _capturedPieces = new();
         private List<ChessMove>           _legalMovesCache;
         private bool                      _legalMovesDirty = true;
         private string                    _startFen;
+        private string                    _currentRepetitionKey;
+        private bool                      _drawClaimed;
+        private GameResult                _terminalResult = GameResult.None;
+        private ChessColor?               _winnerColor;
 
         // ------------------------------------------------------------------ //
         //  Constructor
@@ -54,46 +59,120 @@ namespace ChessRealms.Chess.Engine
 
         public int FullMoveNumber => _state.FullMoveNumber;
 
-        public bool IsInCheck =>
-            _board.IsAttackedBy(
-                _board.FindKing(_state.SideToMove),
-                MoveGenerator.Opponent(_state.SideToMove));
+        public bool IsInCheck => IsColorInCheck(_state.SideToMove);
+
+        public bool IsColorInCheck(ChessColor color)
+        {
+            var kingSq = _board.FindKing(color);
+            return kingSq.IsValid && _board.IsAttackedBy(kingSq, MoveGenerator.Opponent(color));
+        }
 
         public bool IsCheckmate => GetLegalMoves().Count == 0 && IsInCheck;
 
         public bool IsStalemate => GetLegalMoves().Count == 0 && !IsInCheck;
 
+        public bool IsAutomaticDraw
+        {
+            get
+            {
+                if (IsCheckmate) return false;
+                if (IsStalemate) return true;
+                if (_state.HalfMoveClock >= 150) return true;
+                if (_history.IsFivefoldRepetition(GetRepetitionKey())) return true;
+                if (IsInsufficientMaterial()) return true;
+                return false;
+            }
+        }
+
+        public bool IsClaimableDraw
+        {
+            get
+            {
+                if (_terminalResult != GameResult.None || _drawClaimed) return false;
+                if (IsCheckmate || IsAutomaticDraw) return false;
+                return _state.HalfMoveClock >= 100
+                    || _history.IsThreefoldRepetition(GetRepetitionKey());
+            }
+        }
+
         public bool IsDraw =>
-            DrawReason != DrawReason.None && DrawReason != DrawReason.Stalemate;
+            _drawClaimed || (DrawReason != DrawReason.None && DrawReason != DrawReason.Stalemate);
 
         public DrawReason DrawReason
         {
             get
             {
-                if (_state.HalfMoveClock >= 100)       return DrawReason.FiftyMoveRule;
-                if (IsInsufficientMaterial())           return DrawReason.InsufficientMaterial;
-                if (_history.IsThreefoldRepetition(CurrentFEN))
-                                                        return DrawReason.ThreefoldRepetition;
-                if (IsStalemate)                        return DrawReason.Stalemate;
+                // Checkmate always takes precedence over draw counters (FIDE rules).
+                if (IsCheckmate) return DrawReason.None;
+                if (_drawClaimed) return _lastClaimedDrawReason;
+                if (IsStalemate) return DrawReason.Stalemate;
+                if (_state.HalfMoveClock >= 150) return DrawReason.SeventyFiveMoveRule;
+                if (_history.IsFivefoldRepetition(GetRepetitionKey()))
+                    return DrawReason.FivefoldRepetition;
+                if (IsInsufficientMaterial()) return DrawReason.InsufficientMaterial;
+                if (_state.HalfMoveClock >= 100) return DrawReason.FiftyMoveRule;
+                if (_history.IsThreefoldRepetition(GetRepetitionKey()))
+                    return DrawReason.ThreefoldRepetition;
                 return DrawReason.None;
             }
         }
 
-        public bool IsGameOver => IsCheckmate || DrawReason != DrawReason.None;
+        private DrawReason _lastClaimedDrawReason = DrawReason.None;
+
+        public bool IsGameOver
+        {
+            get
+            {
+                if (_terminalResult != GameResult.None || _drawClaimed) return true;
+                if (IsCheckmate) return true;
+                var dr = DrawReason;
+                return dr == DrawReason.Stalemate
+                    || dr == DrawReason.SeventyFiveMoveRule
+                    || dr == DrawReason.FivefoldRepetition
+                    || dr == DrawReason.InsufficientMaterial;
+            }
+        }
+
+        public GameTerminationState TerminationState
+        {
+            get
+            {
+                if (_terminalResult == GameResult.Resigned)  return GameTerminationState.Resigned;
+                if (_terminalResult == GameResult.Timeout)   return GameTerminationState.Timeout;
+                if (_terminalResult == GameResult.Abandoned) return GameTerminationState.Abandoned;
+                if (_drawClaimed)                            return GameTerminationState.ClaimableDraw;
+                if (IsCheckmate)                             return GameTerminationState.Checkmate;
+                if (IsStalemate)                             return GameTerminationState.Stalemate;
+                if (IsAutomaticDraw)                         return GameTerminationState.AutomaticDraw;
+                if (IsClaimableDraw)                         return GameTerminationState.ClaimableDraw;
+                if (IsInCheck)                               return GameTerminationState.Check;
+                return GameTerminationState.Active;
+            }
+        }
 
         public GameResult Result
         {
             get
             {
+                if (_terminalResult != GameResult.None) return _terminalResult;
+                if (_drawClaimed) return GameResult.Draw;
                 if (IsCheckmate)
                     return _state.SideToMove == ChessColor.White
                         ? GameResult.BlackWins : GameResult.WhiteWins;
                 var dr = DrawReason;
                 if (dr == DrawReason.Stalemate) return GameResult.Stalemate;
-                if (dr != DrawReason.None)      return GameResult.Draw;
+                if (dr == DrawReason.SeventyFiveMoveRule ||
+                    dr == DrawReason.FivefoldRepetition ||
+                    dr == DrawReason.InsufficientMaterial)
+                    return GameResult.Draw;
                 return GameResult.None;
             }
         }
+
+        public ChessColor? WinnerColor =>
+            _winnerColor ?? (IsCheckmate ? MoveGenerator.Opponent(_state.SideToMove) : (ChessColor?)null);
+
+        public IReadOnlyList<ChessPiece> CapturedPieces => _capturedPieces;
 
         // ------------------------------------------------------------------ //
         //  IChessEngine — Board query
@@ -101,13 +180,18 @@ namespace ChessRealms.Chess.Engine
 
         public ChessPiece GetPiece(BoardSquare square) => _board[square];
 
+        public IReadOnlyList<ChessMove> GetLegalMoves() => GetLegalMovesInternal();
+
+        public List<ChessMove> GetLegalMovesFromSquare(BoardSquare from) =>
+            IsGameOver ? new List<ChessMove>() : MoveGenerator.GenerateLegalMovesFrom(_board, _state, from);
+
         public List<BoardSquare> GetLegalDestinations(BoardSquare from)
         {
+            if (IsGameOver) return new List<BoardSquare>();
             var moves = MoveGenerator.GenerateLegalMovesFrom(_board, _state, from);
             var dests = new List<BoardSquare>(moves.Count);
             foreach (var m in moves)
             {
-                // Deduplicate destinations (multiple promotion choices share the same To square)
                 if (!dests.Contains(m.To))
                     dests.Add(m.To);
             }
@@ -116,8 +200,8 @@ namespace ChessRealms.Chess.Engine
 
         public bool IsLegalMove(ChessMove move)
         {
-            // For promotion, any promotion piece is legal if the base move is legal.
-            foreach (var legal in GetLegalMoves())
+            if (IsGameOver) return false;
+            foreach (var legal in GetLegalMovesInternal())
             {
                 if (legal.From != move.From || legal.To != move.To) continue;
                 if (legal.Special != move.Special) continue;
@@ -127,25 +211,167 @@ namespace ChessRealms.Chess.Engine
             return false;
         }
 
+        /// <summary>
+        /// Resolves special move flags (castling, en passant, promotion) from the authoritative engine.
+        /// Returns false if no legal move connects from -> to (with optional promotion piece).
+        /// </summary>
+        public bool TryResolveMove(
+            BoardSquare from, BoardSquare to,
+            ChessPieceType promotion,
+            out ChessMove resolvedMove)
+        {
+            resolvedMove = default;
+            if (IsGameOver || !from.IsValid || !to.IsValid) return false;
+
+            foreach (var legal in GetLegalMovesInternal())
+            {
+                if (legal.From != from || legal.To != to) continue;
+                if (legal.IsPromotion && legal.PromotionPiece != promotion) continue;
+                resolvedMove = legal;
+                return true;
+            }
+            return false;
+        }
+
+        public bool IsPromotionMove(BoardSquare from, BoardSquare to)
+        {
+            if (IsGameOver || !from.IsValid || !to.IsValid) return false;
+            foreach (var legal in GetLegalMovesInternal())
+                if (legal.From == from && legal.To == to && legal.IsPromotion) return true;
+            return false;
+        }
+
+        public bool TryParseUciMove(string uci, out ChessMove move)
+        {
+            move = default;
+            if (string.IsNullOrEmpty(uci) || (uci.Length != 4 && uci.Length != 5))
+                return false;
+
+            var from = BoardSquare.FromAlgebraic(uci.Substring(0, 2));
+            var to   = BoardSquare.FromAlgebraic(uci.Substring(2, 2));
+            if (!from.IsValid || !to.IsValid) return false;
+
+            if (uci.Length == 5)
+            {
+                if (!ChessMove.TryParsePromotionChar(uci[4], out var promo)) return false;
+                foreach (var legal in GetLegalMovesInternal())
+                {
+                    if (legal.From == from && legal.To == to && legal.IsPromotion && legal.PromotionPiece == promo)
+                    {
+                        move = legal;
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            foreach (var legal in GetLegalMovesInternal())
+            {
+                if (legal.From == from && legal.To == to && !legal.IsPromotion)
+                {
+                    move = legal;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public bool TryMakeUciMove(string uci)
+        {
+            if (!TryParseUciMove(uci, out var move)) return false;
+            return TryMakeMove(move);
+        }
+
         // ------------------------------------------------------------------ //
-        //  IChessEngine — Move execution
+        //  IChessEngine — Move execution & termination
         // ------------------------------------------------------------------ //
 
         public bool TryMakeMove(ChessMove move)
         {
-            if (!IsLegalMove(move)) return false;
+            if (IsGameOver || !IsLegalMove(move)) return false;
 
-            // Push undo snapshot before modifying state
-            _history.Push(_board, _state);
+            // Capture piece before mutating board
+            ChessPiece captured;
+            if (move.IsEnPassant)
+            {
+                var piece = _board[move.From];
+                int dir = piece.Color == ChessColor.White ? -1 : 1;
+                captured = _board[move.To.File, move.To.Rank + dir];
+            }
+            else
+            {
+                captured = _board[move.To];
+            }
 
-            // Record position for repetition detection (before the move changes state)
-            _history.RecordPosition(CurrentFEN);
-
-            // Apply
+            // Apply move and compute post-move canonical repetition key
+            var prevBoard = new ChessBoard(_board);
+            var prevState = _state;
             MoveExecutor.ApplyMove(_board, ref _state, move);
+
+            var postKey = PositionHistory.BuildRepetitionKey(_board, _state);
+            _history.Push(prevBoard, prevState, captured, postKey);
+            _history.RecordPosition(postKey);
+            _currentRepetitionKey = postKey;
+
+            if (!captured.IsEmpty)
+                _capturedPieces.Add(captured);
 
             _moveHistory.Add(move);
             _legalMovesDirty = true;
+            return true;
+        }
+
+        /// <summary>Claims an active draw (fifty-move rule or threefold repetition).</summary>
+        public bool ClaimDraw()
+        {
+            if (!IsClaimableDraw) return false;
+            _lastClaimedDrawReason = DrawReason;
+            _drawClaimed = true;
+            _terminalResult = GameResult.Draw;
+            return true;
+        }
+
+        /// <summary>Marks the game ended by resignation of <paramref name="resigningColor"/>.</summary>
+        public bool Resign(ChessColor resigningColor)
+        {
+            if (IsGameOver) return false;
+            _winnerColor = MoveGenerator.Opponent(resigningColor);
+            _terminalResult = resigningColor == ChessColor.White
+                ? GameResult.BlackWins : GameResult.WhiteWins;
+            return true;
+        }
+
+        /// <summary>Marks the game ended by timeout of <paramref name="flaggedColor"/>.</summary>
+        public bool DeclareTimeout(ChessColor flaggedColor)
+        {
+            if (IsGameOver) return false;
+            _winnerColor = MoveGenerator.Opponent(flaggedColor);
+            _terminalResult = GameResult.Timeout;
+            return true;
+        }
+
+        /// <summary>Replays a sequence of UCI moves from <paramref name="startFen"/> atomically.</summary>
+        public bool ReplayFromMoves(string startFen, IEnumerable<string> uciMoves)
+        {
+            var backup = CaptureEngineState();
+            if (!LoadFEN(string.IsNullOrWhiteSpace(startFen) ? FenParser.StartFen : startFen))
+            {
+                RestoreEngineState(backup);
+                return false;
+            }
+
+            if (uciMoves != null)
+            {
+                foreach (var uci in uciMoves)
+                {
+                    if (string.IsNullOrWhiteSpace(uci)) continue;
+                    if (!TryMakeUciMove(uci.Trim()))
+                    {
+                        RestoreEngineState(backup);
+                        return false;
+                    }
+                }
+            }
             return true;
         }
 
@@ -155,16 +381,52 @@ namespace ChessRealms.Chess.Engine
 
         public IReadOnlyList<ChessMove> MoveHistory => _moveHistory;
 
+        public string ExportFen() => CurrentFEN;
+        public bool ImportFen(string fen) => LoadFEN(fen);
+        public GameResult GetGameResult() => Result;
+
+        public List<string> ExportMoveHistory()
+        {
+            var list = new List<string>(_moveHistory.Count);
+            for (int i = 0; i < _moveHistory.Count; i++)
+                list.Add(_moveHistory[i].ToUci());
+            return list;
+        }
+
+        public List<string> ExportSanHistory() =>
+            PgnWriter.ExportSanMoves(_moveHistory, _startFen ?? FenParser.StartFen);
+
+        public string GetMoveSan(ChessMove move) => PgnWriter.MoveToSan(move, _board, _state);
+
+        public string GetRepetitionKey() =>
+            _currentRepetitionKey ?? PositionHistory.BuildRepetitionKey(_board, _state);
+
+        public int GetRepetitionCount() => _history.GetRepetitionCount(GetRepetitionKey());
+
+        public ulong GetZobristHash() => _board.ComputeZobristHash(_state);
+
+        public ChessBoard GetBoardCopy() => new ChessBoard(_board);
+
+        public GameState GetStateSnapshot() => _state;
+
         public bool TryUndoMove()
         {
-            if (!_history.TryPop(out var prevBoard, out var prevState)) return false;
+            if (!_history.TryPop(out var prevBoard, out var prevState, out var captured, out var pushedKey))
+                return false;
 
-            // Remove the position we're leaving from repetition count
-            _history.RemovePosition(CurrentFEN);
-
+            _history.RemovePosition(pushedKey);
             _board = prevBoard;
             _state = prevState;
+            _currentRepetitionKey = PositionHistory.BuildRepetitionKey(_board, _state);
+
+            if (!captured.IsEmpty && _capturedPieces.Count > 0)
+                _capturedPieces.RemoveAt(_capturedPieces.Count - 1);
+
             _moveHistory.RemoveAt(_moveHistory.Count - 1);
+            _drawClaimed = false;
+            _lastClaimedDrawReason = DrawReason.None;
+            _terminalResult = GameResult.None;
+            _winnerColor = null;
             _legalMovesDirty = true;
             return true;
         }
@@ -175,11 +437,18 @@ namespace ChessRealms.Chess.Engine
             {
                 var newBoard = new ChessBoard();
                 var newState = FenParser.Parse(fen, newBoard);
-                _board   = newBoard;
-                _state   = newState;
-                _startFen = fen;
+                _board = newBoard;
+                _state = newState;
+                _startFen = fen.Trim();
                 _history.Clear();
                 _moveHistory.Clear();
+                _capturedPieces.Clear();
+                _drawClaimed = false;
+                _lastClaimedDrawReason = DrawReason.None;
+                _terminalResult = GameResult.None;
+                _winnerColor = null;
+                _currentRepetitionKey = PositionHistory.BuildRepetitionKey(_board, _state);
+                _history.RecordPosition(_currentRepetitionKey);
                 _legalMovesDirty = true;
                 return true;
             }
@@ -188,58 +457,109 @@ namespace ChessRealms.Chess.Engine
 
         public bool LoadPGN(string pgn)
         {
-            // Minimal PGN loader: extracts moves in UCI format and replays them.
-            // Full SAN parsing is a future enhancement; this supports basic export/import.
+            if (string.IsNullOrWhiteSpace(pgn)) return false;
+
+            var backup = CaptureEngineState();
             try
             {
-                Reset();
-                // Strip tags (lines starting with '[')
-                var lines = pgn.Split('\n');
+                string fenTag = null;
+                var lines = pgn.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
                 var movesText = new System.Text.StringBuilder();
-                foreach (var line in lines)
-                    if (!line.TrimStart().StartsWith("[")) movesText.Append(line + " ");
-
-                // Tokenise move text, skip move numbers and result tokens
-                var tokens = movesText.ToString().Split(
-                    new[] { ' ', '\t', '\r', '\n' },
-                    StringSplitOptions.RemoveEmptyEntries);
-
-                foreach (var token in tokens)
+                foreach (var rawLine in lines)
                 {
-                    if (token.Contains('.'))  continue; // move number e.g. "1."
-                    if (token == "*"  || token == "1-0" ||
-                        token == "0-1" || token == "1/2-1/2") break;
-
-                    // Try to parse as UCI (e.g. e2e4, e7e8q)
-                    if (token.Length >= 4)
+                    var line = rawLine.Trim();
+                    if (line.StartsWith("[") && line.EndsWith("]"))
                     {
-                        var from = BoardSquare.FromAlgebraic(token.Substring(0, 2));
-                        var to   = BoardSquare.FromAlgebraic(token.Substring(2, 2));
-                        if (!from.IsValid || !to.IsValid) continue;
-
-                        ChessPieceType promo = ChessPieceType.Queen;
-                        SpecialMoveType special = SpecialMoveType.None;
-
-                        if (token.Length == 5)
+                        if (line.StartsWith("[FEN \"") && line.Length > 8)
                         {
-                            special = SpecialMoveType.PawnPromotion;
-                            promo   = token[4] switch
-                            {
-                                'q' => ChessPieceType.Queen,
-                                'r' => ChessPieceType.Rook,
-                                'b' => ChessPieceType.Bishop,
-                                'n' => ChessPieceType.Knight,
-                                _   => ChessPieceType.Queen
-                            };
+                            int endQuote = line.IndexOf('"', 6);
+                            if (endQuote > 6) fenTag = line.Substring(6, endQuote - 6);
                         }
+                        continue;
+                    }
+                    int semi = line.IndexOf(';');
+                    if (semi >= 0) line = line.Substring(0, semi);
+                    movesText.Append(line).Append(' ');
+                }
 
-                        var move = new ChessMove(from, to, special, promo);
-                        TryMakeMove(move);
+                // Strip { comments } and ( variations )
+                var cleaned = StripCommentsAndVariations(movesText.ToString());
+
+                if (fenTag != null)
+                {
+                    if (!LoadFEN(fenTag)) { RestoreEngineState(backup); return false; }
+                }
+                else
+                {
+                    Reset();
+                }
+
+                var tokens = cleaned.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                foreach (var raw in tokens)
+                {
+                    var token = raw.Trim();
+                    if (token.Length == 0) continue;
+
+                    if (token == "*" || token == "1-0" || token == "0-1" || token == "1/2-1/2")
+                        break;
+
+                    // Strip leading move number prefix (e.g. "1.", "1.e4", "12...Nf6")
+                    int lastDot = token.LastIndexOf('.');
+                    if (lastDot >= 0)
+                    {
+                        string prefix = token.Substring(0, lastDot).Replace(".", "");
+                        bool allDigits = prefix.Length > 0;
+                        for (int i = 0; i < prefix.Length; i++)
+                            if (!char.IsDigit(prefix[i])) { allDigits = false; break; }
+                        if (!allDigits) { RestoreEngineState(backup); return false; }
+                        token = token.Substring(lastDot + 1);
+                        if (token.Length == 0) continue;
+                    }
+
+                    // Try SAN first, then strict UCI fallback
+                    if (PgnWriter.TryParseSan(token, _board, _state, out var sanMove))
+                    {
+                        if (!TryMakeMove(sanMove)) { RestoreEngineState(backup); return false; }
+                    }
+                    else if (TryParseUciMove(token, out var uciMove))
+                    {
+                        if (!TryMakeMove(uciMove)) { RestoreEngineState(backup); return false; }
+                    }
+                    else
+                    {
+                        RestoreEngineState(backup);
+                        return false;
                     }
                 }
+
                 return true;
             }
-            catch { return false; }
+            catch
+            {
+                RestoreEngineState(backup);
+                return false;
+            }
+        }
+
+        private static string StripCommentsAndVariations(string text)
+        {
+            var sb = new System.Text.StringBuilder(text.Length);
+            bool inBrace = false;
+            int parenDepth = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (inBrace)
+                {
+                    if (c == '}') inBrace = false;
+                    continue;
+                }
+                if (c == '{') { inBrace = true; sb.Append(' '); continue; }
+                if (c == '(') { parenDepth++; sb.Append(' '); continue; }
+                if (c == ')') { if (parenDepth > 0) parenDepth--; sb.Append(' '); continue; }
+                if (parenDepth == 0) sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         public string ExportPGN() =>
@@ -256,6 +576,13 @@ namespace ChessRealms.Chess.Engine
             _startFen = FenParser.StartFen;
             _history.Clear();
             _moveHistory.Clear();
+            _capturedPieces.Clear();
+            _drawClaimed = false;
+            _lastClaimedDrawReason = DrawReason.None;
+            _terminalResult = GameResult.None;
+            _winnerColor = null;
+            _currentRepetitionKey = PositionHistory.BuildRepetitionKey(_board, _state);
+            _history.RecordPosition(_currentRepetitionKey);
             _legalMovesDirty = true;
         }
 
@@ -263,7 +590,7 @@ namespace ChessRealms.Chess.Engine
         //  Internals
         // ------------------------------------------------------------------ //
 
-        private List<ChessMove> GetLegalMoves()
+        private List<ChessMove> GetLegalMovesInternal()
         {
             if (_legalMovesDirty || _legalMovesCache == null)
             {
@@ -275,9 +602,8 @@ namespace ChessRealms.Chess.Engine
 
         private bool IsInsufficientMaterial()
         {
-            // Count non-king pieces
-            int wBishops = 0, wKnights = 0, bBishops = 0, bKnights = 0;
-            int wLight = 0, bLight = 0; // bishop square colour sums
+            int wLightBishops = 0, wDarkBishops = 0, wKnights = 0;
+            int bLightBishops = 0, bDarkBishops = 0, bKnights = 0;
 
             for (int f = 0; f < 8; f++)
             {
@@ -286,37 +612,85 @@ namespace ChessRealms.Chess.Engine
                     var p = _board[f, r];
                     if (p.IsEmpty || p.Type == ChessPieceType.King) continue;
 
-                    // Any pawn, rook or queen = sufficient material
-                    if (p.Type == ChessPieceType.Pawn  ||
-                        p.Type == ChessPieceType.Rook  ||
-                        p.Type == ChessPieceType.Queen) return false;
+                    if (p.Type == ChessPieceType.Pawn ||
+                        p.Type == ChessPieceType.Rook ||
+                        p.Type == ChessPieceType.Queen)
+                        return false;
 
+                    bool isLight = ChessBoard.IsLightSquare(f, r);
                     if (p.Color == ChessColor.White)
                     {
-                        if (p.Type == ChessPieceType.Bishop) { wBishops++; wLight += (f + r) % 2; }
-                        if (p.Type == ChessPieceType.Knight)   wKnights++;
+                        if (p.Type == ChessPieceType.Bishop) { if (isLight) wLightBishops++; else wDarkBishops++; }
+                        else if (p.Type == ChessPieceType.Knight) wKnights++;
                     }
                     else
                     {
-                        if (p.Type == ChessPieceType.Bishop) { bBishops++; bLight += (f + r) % 2; }
-                        if (p.Type == ChessPieceType.Knight)   bKnights++;
+                        if (p.Type == ChessPieceType.Bishop) { if (isLight) bLightBishops++; else bDarkBishops++; }
+                        else if (p.Type == ChessPieceType.Knight) bKnights++;
                     }
                 }
             }
 
-            int wPieces = wBishops + wKnights;
-            int bPieces = bBishops + bKnights;
+            int wBishops = wLightBishops + wDarkBishops;
+            int bBishops = bLightBishops + bDarkBishops;
+            int totalKnights = wKnights + bKnights;
+            int totalBishops = wBishops + bBishops;
 
-            if (wPieces == 0 && bPieces == 0) return true;  // K vs K
-            if (wPieces == 1 && bPieces == 0 &&
-                (wBishops == 1 || wKnights == 1)) return true; // K+B/N vs K
-            if (bPieces == 1 && wPieces == 0 &&
-                (bBishops == 1 || bKnights == 1)) return true; // K vs K+B/N
-            // K+B vs K+B same bishop square colour
-            if (wBishops == 1 && bBishops == 1 && wKnights == 0 && bKnights == 0
-                && wLight == bLight) return true;
+            // K vs K
+            if (totalKnights == 0 && totalBishops == 0) return true;
+            // K+N vs K or K vs K+N
+            if (totalBishops == 0 && totalKnights == 1) return true;
+            // Any number of bishops ALL on the same square color (covers K+B vs K, K+B vs K+B same color, K+B+B same color vs K)
+            if (totalKnights == 0)
+            {
+                int totalLight = wLightBishops + bLightBishops;
+                int totalDark  = wDarkBishops + bDarkBishops;
+                if (totalLight == 0 || totalDark == 0) return true;
+            }
 
             return false;
+        }
+
+        private (ChessBoard board, GameState state, PositionHistory history, List<ChessMove> moves, List<ChessPiece> captured, string startFen, string repKey, bool drawClaimed, DrawReason claimedReason, GameResult termResult, ChessColor? winner) CaptureEngineState()
+        {
+            // Lightweight state save used by LoadPGN/ReplayFromMoves rollback
+            var copyMoves = new List<ChessMove>(_moveHistory);
+            var copyCap = new List<ChessPiece>(_capturedPieces);
+            return (new ChessBoard(_board), _state, _history, copyMoves, copyCap, _startFen, _currentRepetitionKey, _drawClaimed, _lastClaimedDrawReason, _terminalResult, _winnerColor);
+        }
+
+        private void RestoreEngineState((ChessBoard board, GameState state, PositionHistory history, List<ChessMove> moves, List<ChessPiece> captured, string startFen, string repKey, bool drawClaimed, DrawReason claimedReason, GameResult termResult, ChessColor? winner) backup)
+        {
+            _board = backup.board;
+            _state = backup.state;
+            _startFen = backup.startFen;
+            _moveHistory.Clear();
+            _moveHistory.AddRange(backup.moves);
+            _capturedPieces.Clear();
+            _capturedPieces.AddRange(backup.captured);
+            _drawClaimed = backup.drawClaimed;
+            _lastClaimedDrawReason = backup.claimedReason;
+            _terminalResult = backup.termResult;
+            _winnerColor = backup.winner;
+            _history.Clear();
+            var replayBoard = new ChessBoard();
+            var replayState = FenParser.Parse(_startFen ?? FenParser.StartFen, replayBoard);
+            var key = PositionHistory.BuildRepetitionKey(replayBoard, replayState);
+            _history.RecordPosition(key);
+            foreach (var m in _moveHistory)
+            {
+                var prevB = new ChessBoard(replayBoard);
+                var prevS = replayState;
+                ChessPiece cap = m.IsEnPassant
+                    ? replayBoard[m.To.File, m.To.Rank + (replayBoard[m.From].Color == ChessColor.White ? -1 : 1)]
+                    : replayBoard[m.To];
+                MoveExecutor.ApplyMove(replayBoard, ref replayState, m);
+                key = PositionHistory.BuildRepetitionKey(replayBoard, replayState);
+                _history.Push(prevB, prevS, cap, key);
+                _history.RecordPosition(key);
+            }
+            _currentRepetitionKey = backup.repKey;
+            _legalMovesDirty = true;
         }
     }
 }

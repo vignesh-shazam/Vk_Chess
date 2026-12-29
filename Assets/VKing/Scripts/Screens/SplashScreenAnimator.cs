@@ -103,11 +103,14 @@ namespace VKing.UI.Screens
                     0f, 1f, 0.90f, 1f, _fadeInDuration * 0.85f));
             }
 
-            // 4. Tagline + Loading bar fade-in
-            yield return StartCoroutine(FadeCanvasGroup(_taglineGroup, 0f, 1f, _fadeInDuration * 0.4f));
+            // 4. Tagline (skip if accidentally wired to the same group as logo) + Loading bar fade-in
+            if (_taglineGroup != null && !ReferenceEquals(_taglineGroup, _logoGroup))
+                yield return StartCoroutine(FadeCanvasGroup(_taglineGroup, 0f, 1f, _fadeInDuration * 0.4f));
             yield return StartCoroutine(FadeCanvasGroup(_loadingGroup, 0f, 1f, _fadeInDuration * 0.5f));
 
-            // 5. Start continuous glow pulse + particle drift
+            // 5. Start continuous glow pulse (replace any existing glow coroutine) + particle drift
+            if (_glowCoroutine != null) StopCoroutine(_glowCoroutine);
+            if (_particleCoroutine != null) StopCoroutine(_particleCoroutine);
             _glowCoroutine     = StartCoroutine(GlowPulse());
             _particleCoroutine = StartCoroutine(ParticleDrift());
         }

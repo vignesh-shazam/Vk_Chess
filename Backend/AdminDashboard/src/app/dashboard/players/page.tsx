@@ -1,5 +1,7 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
 import { PageHeader, GoldButton, Badge, Card } from "@/components/ui/PageHeader";
+import { AdminActionButton } from "@/components/ui/AdminActionButton";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,7 @@ async function getPlayers(search = "") {
 }
 
 export default async function PlayersPage({ searchParams }: { searchParams: { q?: string } }) {
+  await requireAdminPage();
   const players = await getPlayers(searchParams.q);
 
   return (
@@ -88,11 +91,13 @@ export default async function PlayersPage({ searchParams }: { searchParams: { q?
                   </td>
                   <td className="py-3">
                     <div className="flex items-center gap-2">
-                      <a href={`/api/admin/players/${p.id}/ban`}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-red-500/20"
+                      <AdminActionButton
+                        endpoint={`/api/admin/players/${p.id}/ban`}
+                        confirmMessage={p.is_banned ? "Unban this player?" : "Ban this player?"}
+                        className="p-1.5 rounded-lg transition-colors hover:bg-red-500/20 disabled:opacity-50"
                         title={p.is_banned ? "Unban" : "Ban"}>
                         <span className="text-sm">{p.is_banned ? "🔓" : "🚫"}</span>
-                      </a>
+                      </AdminActionButton>
                       <button className="p-1.5 rounded-lg transition-colors hover:bg-yellow-500/20" title="Edit">
                         <span className="text-sm">✏️</span>
                       </button>

@@ -1,4 +1,5 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
 
 // Force dynamic rendering — prevents Next.js from calling Supabase at build time.
 // Without this, the build tries to statically pre-render this page and times out
@@ -47,6 +48,7 @@ const ACTIVITY = [
 ];
 
 export default async function DashboardPage() {
+  await requireAdminPage();
   const s = await getStats();
 
   const STATS = [

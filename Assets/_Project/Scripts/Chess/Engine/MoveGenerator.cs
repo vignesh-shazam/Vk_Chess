@@ -19,45 +19,157 @@ namespace ChessRealms.Chess.Engine
         /// <summary>All legal moves for the side to move.</summary>
         public static List<ChessMove> GenerateLegalMoves(ChessBoard board, GameState state)
         {
-            var pseudo = GeneratePseudoLegal(board, state);
-            var legal  = new List<ChessMove>(pseudo.Count);
-
-            foreach (var move in pseudo)
-                if (IsLegal(board, state, move))
-                    legal.Add(move);
-
+            var legal = new List<ChessMove>(40);
+            GenerateLegalMovesInto(board, state, legal);
             return legal;
+        }
+
+        /// <summary>Populates <paramref name="legalMoves"/> with all legal moves using minimal allocations.</summary>
+        public static void GenerateLegalMovesInto(
+            ChessBoard board, GameState state, List<ChessMove> legalMoves,
+            List<ChessMove> pseudoScratch = null, ChessBoard boardScratch = null)
+        {
+            legalMoves.Clear();
+            var pseudo = pseudoScratch ?? new List<ChessMove>(64);
+            GeneratePseudoLegalInto(board, state, pseudo);
+
+            var scratch = boardScratch ?? new ChessBoard();
+            for (int i = 0; i < pseudo.Count; i++)
+            {
+                var move = pseudo[i];
+                if (IsLegalInternal(board, state, move, scratch))
+                    legalMoves.Add(move);
+            }
         }
 
         /// <summary>All legal moves from a specific square.</summary>
         public static List<ChessMove> GenerateLegalMovesFrom(
             ChessBoard board, GameState state, BoardSquare from)
         {
+            var legal = new List<ChessMove>();
+            if (!from.IsValid) return legal;
+
             var piece = board[from];
             if (piece.IsEmpty || piece.Color != state.SideToMove)
-                return new List<ChessMove>();
+                return legal;
 
-            var pseudo = new List<ChessMove>();
+            var pseudo = new List<ChessMove>(16);
             GeneratePieceMovesInto(pseudo, board, state, from, piece);
 
-            var legal = new List<ChessMove>(pseudo.Count);
-            foreach (var m in pseudo)
-                if (IsLegal(board, state, m))
+            var scratch = new ChessBoard();
+            for (int i = 0; i < pseudo.Count; i++)
+            {
+                var m = pseudo[i];
+                if (IsLegalInternal(board, state, m, scratch))
                     legal.Add(m);
+            }
 
             return legal;
+        }
+
+        /// <summary>Returns true if the side to move has at least one legal en passant capture.</summary>
+        public static bool HasLegalEnPassantCapture(ChessBoard board, GameState state)
+        {
+            var ep = state.EnPassantTarget;
+            if (!ep.IsValid || !board[ep].IsEmpty) return false;
+
+            int attackerRank = state.SideToMove == ChessColor.White ? 4 : 3;
+            int expectedEpRank = state.SideToMove == ChessColor.White ? 5 : 2;
+            if (ep.Rank != expectedEpRank) return false;
+
+            var capturedPawn = board[ep.File, attackerRank];
+            if (capturedPawn.Type != ChessPieceType.Pawn || capturedPawn.Color == state.SideToMove)
+                return false;
+
+            var scratch = new ChessBoard();
+            for (int df = -1; df <= 1; df += 2)
+            {
+                var from = new BoardSquare(ep.File + df, attackerRank);
+                if (!from.IsValid) continue;
+                var p = board[from];
+                if (p.Type != ChessPieceType.Pawn || p.Color != state.SideToMove) continue;
+
+                var move = new ChessMove(from, ep, SpecialMoveType.EnPassant);
+                if (IsLegalInternal(board, state, move, scratch))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>Counts leaf nodes at <paramref name="depth"/> using reversible in-place moves.</summary>
+        public static long Perft(ChessBoard board, GameState state, int depth)
+        {
+            if (depth <= 0) return 1L;
+
+            var workBoard = new ChessBoard(board);
+            var legalBuffers = new List<ChessMove>[depth + 1];
+            var pseudoBuffers = new List<ChessMove>[depth + 1];
+            for (int i = 0; i <= depth; i++)
+            {
+                legalBuffers[i] = new List<ChessMove>(64);
+                pseudoBuffers[i] = new List<ChessMove>(80);
+            }
+            var scratchBoard = new ChessBoard();
+            return PerftRecursive(workBoard, state, depth, legalBuffers, pseudoBuffers, scratchBoard);
+        }
+
+        private static long PerftRecursive(
+            ChessBoard board, GameState state, int depth,
+            List<ChessMove>[] legalBuffers, List<ChessMove>[] pseudoBuffers, ChessBoard scratchBoard)
+        {
+            var moves = legalBuffers[depth];
+            GenerateLegalMovesInto(board, state, moves, pseudoBuffers[depth], scratchBoard);
+            if (depth == 1) return moves.Count;
+
+            long nodes = 0;
+            for (int i = 0; i < moves.Count; i++)
+            {
+                var move = moves[i];
+                var undo = MoveExecutor.ApplyMoveInPlace(board, ref state, move);
+                nodes += PerftRecursive(board, state, depth - 1, legalBuffers, pseudoBuffers, scratchBoard);
+                MoveExecutor.UnmakeMoveInPlace(board, ref state, move, in undo);
+            }
+            return nodes;
         }
 
         /// <summary>Returns true if the given move is legal in this position.</summary>
         public static bool IsLegal(ChessBoard board, GameState state, ChessMove move)
         {
-            // Apply move on a copy, then check if own king is in check.
-            var testBoard = new ChessBoard(board);
+            if (!move.From.IsValid || !move.To.IsValid || move.From == move.To) return false;
+            var piece = board[move.From];
+            if (piece.IsEmpty || piece.Color != state.SideToMove) return false;
+
+            // Never permit capturing the enemy king
+            var target = board[move.To];
+            if (!target.IsEmpty && (target.Color == state.SideToMove || target.Type == ChessPieceType.King))
+                return false;
+
+            if (move.IsPromotion && !IsValidPromotionPiece(move.PromotionPiece))
+                return false;
+
+            return IsLegalInternal(board, state, move, new ChessBoard());
+        }
+
+        private static bool IsLegalInternal(ChessBoard board, GameState state, ChessMove move, ChessBoard testBoard)
+        {
+            var target = board[move.To];
+            if (target.Type == ChessPieceType.King) return false;
+
+            if (move.IsPromotion && !IsValidPromotionPiece(move.PromotionPiece))
+                return false;
+
+            testBoard.CopyFrom(board);
             ApplyMoveToBoard(testBoard, state, move);
             var kingSquare = testBoard.FindKing(state.SideToMove);
             if (!kingSquare.IsValid) return false;
             return !testBoard.IsAttackedBy(kingSquare, Opponent(state.SideToMove));
         }
+
+        public static bool IsValidPromotionPiece(ChessPieceType type) =>
+            type == ChessPieceType.Queen ||
+            type == ChessPieceType.Rook ||
+            type == ChessPieceType.Bishop ||
+            type == ChessPieceType.Knight;
 
         // ------------------------------------------------------------------ //
         //  Pseudo-legal generation
@@ -66,6 +178,13 @@ namespace ChessRealms.Chess.Engine
         public static List<ChessMove> GeneratePseudoLegal(ChessBoard board, GameState state)
         {
             var moves = new List<ChessMove>(40);
+            GeneratePseudoLegalInto(board, state, moves);
+            return moves;
+        }
+
+        public static void GeneratePseudoLegalInto(ChessBoard board, GameState state, List<ChessMove> moves)
+        {
+            moves.Clear();
             for (int f = 0; f < 8; f++)
                 for (int r = 0; r < 8; r++)
                 {
@@ -74,7 +193,6 @@ namespace ChessRealms.Chess.Engine
                     if (piece.IsEmpty || piece.Color != state.SideToMove) continue;
                     GeneratePieceMovesInto(moves, board, state, sq, piece);
                 }
-            return moves;
         }
 
         // ------------------------------------------------------------------ //
@@ -121,17 +239,29 @@ namespace ChessRealms.Chess.Engine
                 }
             }
 
-            // Diagonal captures
-            foreach (int df in new[] { -1, 1 })
+            // Diagonal captures (zero allocation)
+            for (int df = -1; df <= 1; df += 2)
             {
                 var cap = new BoardSquare(from.File + df, from.Rank + dir);
                 if (!cap.IsValid) continue;
 
                 var target = board[cap];
                 if (!target.IsEmpty && target.Color != color)
-                    AddPawnMove(moves, from, cap, promoRank);
-                else if (cap == state.EnPassantTarget && state.EnPassantTarget.IsValid)
-                    moves.Add(new ChessMove(from, cap, SpecialMoveType.EnPassant));
+                {
+                    if (target.Type != ChessPieceType.King)
+                        AddPawnMove(moves, from, cap, promoRank);
+                }
+                else if (cap == state.EnPassantTarget && state.EnPassantTarget.IsValid && target.IsEmpty)
+                {
+                    int expectedEpRank = color == ChessColor.White ? 5 : 2;
+                    var capturedPawn = board[cap.File, from.Rank];
+                    if (cap.Rank == expectedEpRank &&
+                        capturedPawn.Type == ChessPieceType.Pawn &&
+                        capturedPawn.Color != color)
+                    {
+                        moves.Add(new ChessMove(from, cap, SpecialMoveType.EnPassant));
+                    }
+                }
             }
         }
 
@@ -167,7 +297,7 @@ namespace ChessRealms.Chess.Engine
                 var to = new BoardSquare(from.File + df, from.Rank + dr);
                 if (!to.IsValid) continue;
                 var target = board[to];
-                if (target.IsEmpty || target.Color != color)
+                if (target.IsEmpty || (target.Color != color && target.Type != ChessPieceType.King))
                     moves.Add(new ChessMove(from, to));
             }
         }
@@ -203,7 +333,7 @@ namespace ChessRealms.Chess.Engine
                     }
                     else
                     {
-                        if (target.Color != color)
+                        if (target.Color != color && target.Type != ChessPieceType.King)
                             moves.Add(new ChessMove(from, to));
                         break;  // blocked
                     }
@@ -229,7 +359,7 @@ namespace ChessRealms.Chess.Engine
                 var to = new BoardSquare(from.File + df, from.Rank + dr);
                 if (!to.IsValid) continue;
                 var target = board[to];
-                if (target.IsEmpty || target.Color != color)
+                if (target.IsEmpty || (target.Color != color && target.Type != ChessPieceType.King))
                     moves.Add(new ChessMove(from, to));
             }
 
@@ -241,8 +371,11 @@ namespace ChessRealms.Chess.Engine
             List<ChessMove> moves, ChessBoard board, GameState state,
             BoardSquare kingSquare, ChessColor color)
         {
-            var opp         = Opponent(color);
-            int rank        = color == ChessColor.White ? 0 : 7;
+            var opp           = Opponent(color);
+            int rank          = color == ChessColor.White ? 0 : 7;
+            // King must actually be on its home square (e1 / e8)
+            if (kingSquare.File != 4 || kingSquare.Rank != rank) return;
+
             var kingsideMask  = color == ChessColor.White
                 ? CastlingRights.WhiteKingside  : CastlingRights.BlackKingside;
             var queensideMask = color == ChessColor.White
@@ -251,25 +384,31 @@ namespace ChessRealms.Chess.Engine
             // King must not be in check
             if (board.IsAttackedBy(kingSquare, opp)) return;
 
-            // Kingside: squares f and g must be empty and not attacked
+            // Kingside: rook must sit on h-file, squares f and g empty and not attacked
             if ((state.Castling & kingsideMask) != 0)
             {
+                var h1 = new BoardSquare(7, rank);
+                var rook = board[h1];
                 var f1 = new BoardSquare(5, rank);
                 var g1 = new BoardSquare(6, rank);
-                if (board[f1].IsEmpty && board[g1].IsEmpty &&
+                if (rook.Type == ChessPieceType.Rook && rook.Color == color &&
+                    board[f1].IsEmpty && board[g1].IsEmpty &&
                     !board.IsAttackedBy(f1, opp) && !board.IsAttackedBy(g1, opp))
                 {
                     moves.Add(new ChessMove(kingSquare, g1, SpecialMoveType.CastleKingside));
                 }
             }
 
-            // Queenside: squares b, c, d must be empty; c and d not attacked
+            // Queenside: rook must sit on a-file, squares b, c, d empty; c and d not attacked
             if ((state.Castling & queensideMask) != 0)
             {
+                var a1 = new BoardSquare(0, rank);
+                var rook = board[a1];
                 var b1 = new BoardSquare(1, rank);
                 var c1 = new BoardSquare(2, rank);
                 var d1 = new BoardSquare(3, rank);
-                if (board[b1].IsEmpty && board[c1].IsEmpty && board[d1].IsEmpty &&
+                if (rook.Type == ChessPieceType.Rook && rook.Color == color &&
+                    board[b1].IsEmpty && board[c1].IsEmpty && board[d1].IsEmpty &&
                     !board.IsAttackedBy(c1, opp) && !board.IsAttackedBy(d1, opp))
                 {
                     moves.Add(new ChessMove(kingSquare, c1, SpecialMoveType.CastleQueenside));

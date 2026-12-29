@@ -239,9 +239,8 @@ namespace ChessRealms.GameModes.Online
             _hasPendingMove = false;
             _liveMatch.CurrentFEN = evt.Message.fenAfter;
 
-            // Apply the confirmed move through the game state manager
+            // Apply the confirmed move once through the game state manager.
             _gameStateManager.ForceApplyMove(_pendingMove);
-            _engine.TryMakeMove(_pendingMove);
         }
 
         private void OnMoveRejected(ServerMoveRejectedEvent evt)
@@ -264,7 +263,6 @@ namespace ChessRealms.GameModes.Online
             _liveMatch.IsWhiteTurn = !_liveMatch.IsWhiteTurn;
 
             _gameStateManager.ForceApplyMove(move);
-            _engine.TryMakeMove(move);
         }
 
         private void OnGameOver(OnlineGameOverEvent evt)

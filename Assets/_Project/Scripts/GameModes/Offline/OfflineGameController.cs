@@ -3,6 +3,7 @@ using UnityEngine;
 using ChessRealms.AI;
 using ChessRealms.Chess;
 using ChessRealms.Chess.Engine;
+using ChessRealms.Chess.Notation;
 using ChessRealms.Core;
 using ChessRealms.Data.Save;
 using ChessRealms.Characters;
@@ -42,11 +43,13 @@ namespace ChessRealms.GameModes.Offline
         // ------------------------------------------------------------------ //
         //  State
         // ------------------------------------------------------------------ //
-        private ChessEngine    _engine;
+        private ChessEngine     _engine;
         private StockfishBridge _stockfish;
-        private GameModeType   _mode;
-        private AIDifficulty   _difficulty;
-        private bool           _isPaused;
+        private IChessAI        _activeAi;
+        private GameModeType    _mode;
+        private AIDifficulty    _difficulty;
+        private bool            _isPaused;
+        private bool            _isEnded;
 
         public bool IsVsAI         => _mode == GameModeType.OfflineVsAI;
         public bool IsPaused       => _isPaused;
@@ -56,18 +59,29 @@ namespace ChessRealms.GameModes.Offline
         //  Unity lifecycle
         // ------------------------------------------------------------------ //
 
-        private void OnEnable()  => EventBus.Subscribe<PieceMoveEvent>(OnPieceMoved);
-        private void OnDisable() => EventBus.Unsubscribe<PieceMoveEvent>(OnPieceMoved);
+        private void OnEnable()
+        {
+            EventBus.Subscribe<PieceMoveEvent>(OnPieceMoved);
+            EventBus.Subscribe<GameEndedEvent>(OnGameEnded);
+        }
+
+        private void OnDisable()
+        {
+            EventBus.Unsubscribe<PieceMoveEvent>(OnPieceMoved);
+            EventBus.Unsubscribe<GameEndedEvent>(OnGameEnded);
+        }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) SaveGame();
+            if (paused && !_isEnded) SaveGame();
         }
 
         private void OnDestroy()
         {
-            SaveGame();
-            _stockfish?.Dispose();
+            _aiTurnController?.CancelPendingMove();
+            if (!_isEnded && _engine != null && !_engine.IsGameOver)
+                SaveGame();
+            DisposeAI();
         }
 
         // ------------------------------------------------------------------ //
@@ -77,13 +91,17 @@ namespace ChessRealms.GameModes.Offline
         /// <summary>Start a fresh vs-AI game.</summary>
         public async Task StartVsAI(AIDifficulty difficulty, ChessColor playerColor)
         {
-            _mode       = GameModeType.OfflineVsAI;
-            _difficulty = difficulty;
+            CancelAndCleanupPrevious();
+
+            _mode        = GameModeType.OfflineVsAI;
+            _difficulty  = difficulty;
             _playerColor = playerColor;
+            _isPaused    = false;
+            _isEnded     = false;
 
             OfflineSaveManager.Delete(nameof(GameModeType.OfflineVsAI));
 
-            await InitEngine();
+            InitEngineSync();
             await InitStockfish(difficulty);
             BeginGame(playerColor);
         }
@@ -91,9 +109,13 @@ namespace ChessRealms.GameModes.Offline
         /// <summary>Start a fresh pass-and-play game.</summary>
         public void StartPassAndPlay()
         {
-            _mode = GameModeType.LocalPassAndPlay;
+            CancelAndCleanupPrevious();
+
+            _mode     = GameModeType.LocalPassAndPlay;
+            _isPaused = false;
+            _isEnded  = false;
             OfflineSaveManager.Delete(nameof(GameModeType.LocalPassAndPlay));
-            _ = InitEngine();
+            InitEngineSync();
             BeginGame(ChessColor.White);
         }
 
@@ -106,7 +128,10 @@ namespace ChessRealms.GameModes.Offline
             var save = OfflineSaveManager.Load(mode.ToString());
             if (save == null) return false;
 
+            CancelAndCleanupPrevious();
+
             _mode = mode;
+            _isEnded = false;
 
             if (!System.Enum.TryParse<AIDifficulty>(save.AIDifficulty, out _difficulty))
                 _difficulty = AIDifficulty.Medium;
@@ -114,8 +139,21 @@ namespace ChessRealms.GameModes.Offline
             if (!System.Enum.TryParse<ChessColor>(save.PlayerColor, out _playerColor))
                 _playerColor = ChessColor.White;
 
-            await InitEngine();
-            if (!_engine.LoadFEN(save.CurrentFEN))
+            InitEngineSync();
+
+            // Prefer full UCI replay from start position when available so repetition history is preserved.
+            bool restored = false;
+            if (!string.IsNullOrWhiteSpace(save.MoveHistoryUCI))
+            {
+                var moves = save.MoveHistoryUCI.Split(new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries);
+                restored = _engine.ReplayFromMoves(FenParser.StartFen, moves);
+                if (restored && !string.IsNullOrWhiteSpace(save.CurrentFEN) && _engine.CurrentFEN != save.CurrentFEN)
+                {
+                    // Saved FEN may represent a custom start position; fall back to loading FEN directly.
+                    restored = _engine.LoadFEN(save.CurrentFEN);
+                }
+            }
+            if (!restored && !_engine.LoadFEN(save.CurrentFEN))
             {
                 Debug.LogError("[OfflineGame] Saved FEN is invalid — starting fresh.");
                 _engine.Reset();
@@ -125,6 +163,7 @@ namespace ChessRealms.GameModes.Offline
                 await InitStockfish(_difficulty);
 
             _isPaused = save.IsPaused;
+            _gameStateManager?.ResumeGame(_engine, _mode, _playerColor, _isPaused);
             SpawnPieces();
 
             if (!_isPaused)
@@ -137,9 +176,10 @@ namespace ChessRealms.GameModes.Offline
         /// <summary>Pause the game and save.</summary>
         public void Pause()
         {
-            if (_isPaused) return;
+            if (_isPaused || _isEnded) return;
             _isPaused = true;
-            _stockfish?.Stop();
+            _aiTurnController?.CancelPendingMove();
+            _activeAi?.Stop();
             EventBus.Publish(new GamePausedEvent());
             SaveGame();
         }
@@ -147,7 +187,7 @@ namespace ChessRealms.GameModes.Offline
         /// <summary>Resume from pause.</summary>
         public void Resume()
         {
-            if (!_isPaused) return;
+            if (!_isPaused || _isEnded) return;
             _isPaused = false;
             EventBus.Publish(new GameResumedEvent());
             TriggerAIIfNeeded();
@@ -156,45 +196,90 @@ namespace ChessRealms.GameModes.Offline
         /// <summary>Player resigns; end the game.</summary>
         public void Resign()
         {
-            var loser = _engine.SideToMove;
+            if (_engine == null || _isEnded) return;
+            _aiTurnController?.CancelPendingMove();
+            _activeAi?.Stop();
+
+            var loser = IsVsAI ? _playerColor : _engine.SideToMove;
             var result = loser == ChessColor.White ? GameResult.BlackWins : GameResult.WhiteWins;
-            _gameStateManager.EndGame(result);
+            _engine.Resign(loser);
+            _isEnded = true;
+            _gameStateManager?.EndGame(result);
             OfflineSaveManager.Delete(_mode.ToString());
+        }
+
+        /// <summary>Undo last move cleanly (in VsAI, undoes back to player's turn when possible).</summary>
+        public bool TryUndoLastMove()
+        {
+            if (_engine == null || _isEnded || _isPaused) return false;
+            _aiTurnController?.CancelPendingMove();
+            _activeAi?.Stop();
+
+            bool undone = _gameStateManager != null
+                ? _gameStateManager.TryUndoMove()
+                : _engine.TryUndoMove();
+            if (!undone) return false;
+
+            if (IsVsAI && _engine.SideToMove != _playerColor && _engine.MoveHistory.Count > 0)
+            {
+                if (_gameStateManager != null) _gameStateManager.TryUndoMove();
+                else _engine.TryUndoMove();
+            }
+
+            SpawnPieces();
+            SaveGame();
+            return true;
         }
 
         // ------------------------------------------------------------------ //
         //  Internals
         // ------------------------------------------------------------------ //
 
-        private async Task InitEngine()
+        private void CancelAndCleanupPrevious()
+        {
+            _aiTurnController?.CancelPendingMove();
+            DisposeAI();
+        }
+
+        private void DisposeAI()
+        {
+            _activeAi?.Stop();
+            if (_activeAi != null && !ReferenceEquals(_activeAi, _stockfish))
+                _activeAi.Dispose();
+            _activeAi = null;
+
+            _stockfish?.Dispose();
+            _stockfish = null;
+        }
+
+        private void InitEngineSync()
         {
             _engine = new ChessEngine();
             _engine.Reset();
-            await Task.CompletedTask; // async signature for consistency with InitStockfish
         }
 
         private async Task InitStockfish(AIDifficulty difficulty)
         {
-            _stockfish?.Dispose();
+            DisposeAI();
             _stockfish = new StockfishBridge { Difficulty = difficulty };
             await _stockfish.InitializeAsync();
 
+            var aiColor = ChessColor.White == _playerColor
+                ? ChessColor.Black : ChessColor.White;
+            _activeAi = _stockfish.IsReady
+                ? _stockfish
+                : new FallbackChessAI(_engine, difficulty);
+
+            if (!_stockfish.IsReady)
+                Debug.LogWarning("[OfflineGame] Stockfish unavailable — using FallbackChessAI.");
+
             if (_aiTurnController != null)
-            {
-                var aiColor = ChessColor.White == _playerColor
-                    ? ChessColor.Black : ChessColor.White;
-                IChessAI activeAi = _stockfish.IsReady
-                    ? _stockfish
-                    : new FallbackChessAI(_engine, difficulty);
-                if (!_stockfish.IsReady)
-                    Debug.LogWarning("[OfflineGame] Stockfish unavailable — using FallbackChessAI.");
-                _aiTurnController.Initialize(activeAi, _engine, _gameStateManager, aiColor);
-            }
+                _aiTurnController.Initialize(_activeAi, _engine, _gameStateManager, aiColor);
         }
 
         private void BeginGame(ChessColor localColor)
         {
-            _gameStateManager.StartGame(_engine, _mode, localColor);
+            _gameStateManager?.StartGame(_engine, _mode, localColor);
             SpawnPieces();
             TriggerAIIfNeeded();
         }
@@ -206,16 +291,33 @@ namespace ChessRealms.GameModes.Offline
 
         private void TriggerAIIfNeeded()
         {
-            if (!IsVsAI) return;
+            if (!IsVsAI || _isPaused || _isEnded || _engine == null || _engine.IsGameOver) return;
             if (_engine.SideToMove != _playerColor)
-                EventBus.Publish(new GameStartedEvent(_mode)); // re-fire to wake AITurnController
+                _aiTurnController?.TriggerAIMoveIfAITurn();
         }
 
-        private void OnPieceMoved(PieceMoveEvent _) => SaveGame();
+        private void OnPieceMoved(PieceMoveEvent _)
+        {
+            if (_isEnded) return;
+            if (_engine != null && _engine.IsGameOver)
+            {
+                _isEnded = true;
+                OfflineSaveManager.Delete(_mode.ToString());
+                return;
+            }
+            SaveGame();
+        }
+
+        private void OnGameEnded(GameEndedEvent _)
+        {
+            _isEnded = true;
+            _aiTurnController?.CancelPendingMove();
+            OfflineSaveManager.Delete(_mode.ToString());
+        }
 
         private void SaveGame()
         {
-            if (_engine == null) return;
+            if (_engine == null || _isEnded || _engine.IsGameOver) return;
 
             var moves = _engine.MoveHistory;
             var uciHistory = new System.Text.StringBuilder();

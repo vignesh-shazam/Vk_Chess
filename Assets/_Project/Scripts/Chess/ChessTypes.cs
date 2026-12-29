@@ -50,7 +50,22 @@ namespace ChessRealms.Chess
         InsufficientMaterial,
         ThreefoldRepetition,
         FiftyMoveRule,
-        Agreement
+        Agreement,
+        SeventyFiveMoveRule,
+        FivefoldRepetition
+    }
+
+    public enum GameTerminationState
+    {
+        Active,
+        Check,
+        Checkmate,
+        Stalemate,
+        ClaimableDraw,
+        AutomaticDraw,
+        Resigned,
+        Timeout,
+        Abandoned
     }
 
     public enum SpecialMoveType
@@ -84,13 +99,14 @@ namespace ChessRealms.Chess
         /// <summary>Algebraic notation, e.g. "e4"</summary>
         public string Algebraic => IsValid ? $"{(char)('a' + File)}{Rank + 1}" : "??";
 
-        /// <summary>Parse algebraic notation. Returns Invalid on parse failure.</summary>
+        /// <summary>Parse strict 2-character algebraic notation (e.g. "e4"). Returns Invalid on parse failure.</summary>
         public static BoardSquare FromAlgebraic(string an)
         {
-            if (an == null || an.Length < 2) return Invalid;
-            int file = an[0] - 'a';
-            if (!int.TryParse(an[1].ToString(), out int rankOneBased)) return Invalid;
-            return new BoardSquare(file, rankOneBased - 1);
+            if (an == null || an.Length != 2) return Invalid;
+            char fc = an[0];
+            char rc = an[1];
+            if (fc < 'a' || fc > 'h' || rc < '1' || rc > '8') return Invalid;
+            return new BoardSquare(fc - 'a', rc - '1');
         }
 
         public override string ToString() => Algebraic;
@@ -123,6 +139,12 @@ namespace ChessRealms.Chess
         public bool IsEmpty => Type == ChessPieceType.None;
 
         public override string ToString() => IsEmpty ? "." : $"{Color}{Type}";
+
+        public bool Equals(ChessPiece other) => Type == other.Type && Color == other.Color;
+        public override bool Equals(object obj) => obj is ChessPiece p && Equals(p);
+        public override int GetHashCode() => ((int)Type * 2) + (int)Color;
+        public static bool operator ==(ChessPiece a, ChessPiece b) => a.Equals(b);
+        public static bool operator !=(ChessPiece a, ChessPiece b) => !a.Equals(b);
     }
 
     // ------------------------------------------------------------------ //
@@ -151,8 +173,54 @@ namespace ChessRealms.Chess
                              || Special == SpecialMoveType.CastleQueenside;
         public bool IsEnPassant => Special == SpecialMoveType.EnPassant;
 
-        public override string ToString() =>
+        public string ToUci() =>
             $"{From.Algebraic}{To.Algebraic}" +
-            (IsPromotion ? PromotionPiece.ToString()[0].ToString().ToLower() : "");
+            (IsPromotion ? PromotionChar(PromotionPiece) : "");
+
+        public override string ToString() => ToUci();
+
+        public static bool TryParsePromotionChar(char c, out ChessPieceType type)
+        {
+            switch (c)
+            {
+                case 'q': type = ChessPieceType.Queen;  return true;
+                case 'r': type = ChessPieceType.Rook;   return true;
+                case 'b': type = ChessPieceType.Bishop; return true;
+                case 'n': type = ChessPieceType.Knight; return true;
+                default:  type = ChessPieceType.None;   return false;
+            }
+        }
+
+        private static string PromotionChar(ChessPieceType type) => type switch
+        {
+            ChessPieceType.Queen  => "q",
+            ChessPieceType.Rook   => "r",
+            ChessPieceType.Bishop => "b",
+            ChessPieceType.Knight => "n",
+            _                     => "q"
+        };
+
+        public bool Equals(ChessMove other) =>
+            From == other.From &&
+            To == other.To &&
+            Special == other.Special &&
+            (!IsPromotion || PromotionPiece == other.PromotionPiece);
+
+        public override bool Equals(object obj) => obj is ChessMove m && Equals(m);
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int hash = From.GetHashCode();
+                hash = (hash * 397) ^ To.GetHashCode();
+                hash = (hash * 397) ^ (int)Special;
+                if (IsPromotion) hash = (hash * 397) ^ (int)PromotionPiece;
+                return hash;
+            }
+        }
+
+        public static bool operator ==(ChessMove a, ChessMove b) => a.Equals(b);
+        public static bool operator !=(ChessMove a, ChessMove b) => !a.Equals(b);
     }
 }

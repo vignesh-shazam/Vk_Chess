@@ -43,10 +43,29 @@ namespace ChessRealms.AI
         public void Initialize(IChessAI ai, IChessEngine engine,
             GameStateManager gameState, ChessColor aiColor)
         {
+            CancelPendingMove();
             _ai        = ai;
             _engine    = engine;
             _gameState = gameState;
             _aiColor   = aiColor;
+        }
+
+        public void CancelPendingMove()
+        {
+            var prev = _cts;
+            _cts = null;
+            if (prev != null)
+            {
+                try { prev.Cancel(); } catch { }
+                prev.Dispose();
+            }
+            _ai?.Stop();
+        }
+
+        public void TriggerAIMoveIfAITurn()
+        {
+            if (IsAITurn && _engine != null && !_engine.IsGameOver)
+                TriggerAIMove();
         }
 
         // ------------------------------------------------------------------ //
@@ -58,6 +77,8 @@ namespace ChessRealms.AI
             EventBus.Subscribe<PieceMoveEvent>(OnPieceMoved);
             EventBus.Subscribe<GameStartedEvent>(OnGameStarted);
             EventBus.Subscribe<GameEndedEvent>(OnGameEnded);
+            EventBus.Subscribe<GamePausedEvent>(OnGamePaused);
+            EventBus.Subscribe<GameResumedEvent>(OnGameResumed);
         }
 
         private void OnDisable()
@@ -65,7 +86,14 @@ namespace ChessRealms.AI
             EventBus.Unsubscribe<PieceMoveEvent>(OnPieceMoved);
             EventBus.Unsubscribe<GameStartedEvent>(OnGameStarted);
             EventBus.Unsubscribe<GameEndedEvent>(OnGameEnded);
-            _cts?.Cancel();
+            EventBus.Unsubscribe<GamePausedEvent>(OnGamePaused);
+            EventBus.Unsubscribe<GameResumedEvent>(OnGameResumed);
+            CancelPendingMove();
+        }
+
+        private void OnDestroy()
+        {
+            CancelPendingMove();
         }
 
         // ------------------------------------------------------------------ //
@@ -79,11 +107,13 @@ namespace ChessRealms.AI
 
         private void OnPieceMoved(PieceMoveEvent _)
         {
-            if (!IsAITurn || _engine.IsGameOver) return;
+            if (!IsAITurn || _engine == null || _engine.IsGameOver) return;
             TriggerAIMove();
         }
 
-        private void OnGameEnded(GameEndedEvent _) => _cts?.Cancel();
+        private void OnGameEnded(GameEndedEvent _) => CancelPendingMove();
+        private void OnGamePaused(GamePausedEvent _) => CancelPendingMove();
+        private void OnGameResumed(GameResumedEvent _) => TriggerAIMoveIfAITurn();
 
         // ------------------------------------------------------------------ //
         //  AI move trigger
@@ -91,36 +121,65 @@ namespace ChessRealms.AI
 
         private void TriggerAIMove()
         {
-            _cts?.Cancel();
-            _cts = new CancellationTokenSource();
-            _ = RunAIMoveAsync(_cts.Token);
+            CancelPendingMove();
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            _ = RunAIMoveAsync(cts);
         }
 
-        private async Task RunAIMoveAsync(CancellationToken ct)
+        private async Task RunAIMoveAsync(CancellationTokenSource cts)
         {
-            if (_ai == null || !_ai.IsReady) return;
+            var ct = cts.Token;
+            if (_ai == null || !_ai.IsReady || _engine == null || _gameState == null)
+                return;
 
-            // Brief visual delay so the AI doesn't respond instantly
-            float delay = UnityEngine.Random.Range(_thinkDelayMin, _thinkDelayMax);
-            await Task.Delay((int)(delay * 1000), ct);
-            if (ct.IsCancellationRequested) return;
-
-            string fen    = _engine.CurrentFEN;
-            string uciMove = await _ai.GetBestMoveAsync(fen, ct);
-
-            if (ct.IsCancellationRequested || string.IsNullOrEmpty(uciMove)) return;
-            if (uciMove == "(none)") return; // Stockfish signals no legal move
-
-            // Parse UCI and apply on main thread via dispatcher
-            var move = ParseUciMove(uciMove, _engine);
-            if (!move.From.IsValid) return;
-
-            // Switch back to Unity main thread
-            await UnityMainThreadDispatcher.RunAsync(() =>
+            bool publishedStart = false;
+            try
             {
-                if (ct.IsCancellationRequested || _engine.IsGameOver) return;
-                _gameState.ForceApplyMove(move);
-            });
+                // Brief visual delay so the AI doesn't respond instantly
+                float delay = UnityEngine.Random.Range(_thinkDelayMin, _thinkDelayMax);
+                if (delay > 0f)
+                    await Task.Delay((int)(delay * 1000), ct);
+                if (ct.IsCancellationRequested || !IsAITurn || _engine.IsGameOver) return;
+
+                EventBus.Publish(new AIThinkingStartedEvent());
+                publishedStart = true;
+
+                string fen = _engine.CurrentFEN;
+                string uciMove = await _ai.GetBestMoveAsync(fen, ct);
+
+                if (ct.IsCancellationRequested || string.IsNullOrEmpty(uciMove) || uciMove == "(none)")
+                    return;
+
+                // Switch back to Unity main thread and validate against live engine before applying
+                await UnityMainThreadDispatcher.RunAsync(() =>
+                {
+                    if (ct.IsCancellationRequested || !IsAITurn || _engine.IsGameOver) return;
+
+                    var move = ParseUciMove(uciMove, _engine);
+                    if (!move.From.IsValid || !_engine.IsLegalMove(move))
+                    {
+                        Debug.LogWarning($"[AITurnController] Rejected invalid/illegal AI move: '{uciMove}'");
+                        return;
+                    }
+
+                    if (_gameState.ForceApplyMove(move))
+                        EventBus.Publish(new AIThinkingEndedEvent(move));
+                });
+            }
+            catch (System.OperationCanceledException)
+            {
+                // Expected on pause, restart, game end, or scene teardown.
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[AITurnController] AI move failed: {ex.Message}");
+            }
+            finally
+            {
+                if (publishedStart && ct.IsCancellationRequested)
+                    EventBus.Publish(new AIThinkingEndedEvent(default));
+            }
         }
 
         // ------------------------------------------------------------------ //
@@ -129,7 +188,7 @@ namespace ChessRealms.AI
 
         public static ChessMove ParseUciMove(string uci, IChessEngine engine)
         {
-            if (uci == null || uci.Length < 4)
+            if (uci == null || engine == null || (uci.Length != 4 && uci.Length != 5))
                 return new ChessMove(BoardSquare.Invalid, BoardSquare.Invalid);
 
             var from = BoardSquare.FromAlgebraic(uci.Substring(0, 2));
@@ -141,35 +200,31 @@ namespace ChessRealms.AI
             var special = SpecialMoveType.None;
             var promo   = ChessPieceType.Queen;
 
-            // Promotion
+            // Promotion (strictly q, r, b, or n)
             if (uci.Length == 5)
             {
+                if (!ChessMove.TryParsePromotionChar(uci[4], out promo))
+                    return new ChessMove(BoardSquare.Invalid, BoardSquare.Invalid);
                 special = SpecialMoveType.PawnPromotion;
-                promo   = uci[4] switch
+            }
+            else
+            {
+                // Castling: king moving two files
+                var piece = engine.GetPiece(from);
+                if (piece.Type == ChessPieceType.King)
                 {
-                    'q' => ChessPieceType.Queen,
-                    'r' => ChessPieceType.Rook,
-                    'b' => ChessPieceType.Bishop,
-                    'n' => ChessPieceType.Knight,
-                    _   => ChessPieceType.Queen
-                };
-            }
+                    int df = to.File - from.File;
+                    if (df ==  2) special = SpecialMoveType.CastleKingside;
+                    if (df == -2) special = SpecialMoveType.CastleQueenside;
+                }
 
-            // Castling: king moving two files
-            var piece = engine.GetPiece(from);
-            if (piece.Type == ChessPieceType.King)
-            {
-                int df = to.File - from.File;
-                if (df ==  2) special = SpecialMoveType.CastleKingside;
-                if (df == -2) special = SpecialMoveType.CastleQueenside;
-            }
-
-            // En passant: pawn moving diagonally to empty square
-            if (piece.Type == ChessPieceType.Pawn
-                && from.File != to.File
-                && engine.GetPiece(to).IsEmpty)
-            {
-                special = SpecialMoveType.EnPassant;
+                // En passant: pawn moving diagonally to empty square
+                if (piece.Type == ChessPieceType.Pawn
+                    && from.File != to.File
+                    && engine.GetPiece(to).IsEmpty)
+                {
+                    special = SpecialMoveType.EnPassant;
+                }
             }
 
             return new ChessMove(from, to, special, promo);

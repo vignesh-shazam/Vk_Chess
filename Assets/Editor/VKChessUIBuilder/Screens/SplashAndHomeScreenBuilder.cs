@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -379,8 +379,7 @@ namespace VKing.Editor.UIBuilder
 
                 var btn = cardGO.AddComponent<Button>();
                 btn.targetGraphic = cardGO.GetComponent<Image>();
-                int capturedIdx = i;
-                btn.onClick.AddListener(() => carousel.OnCardTapped(capturedIdx));
+                // Listeners are bound at runtime in HomeModeCarousel.Awake() so they survive scene save/reload.
 
                 cardEntries[i] = new HomeModeCarousel.ModeCardEntry
                 {

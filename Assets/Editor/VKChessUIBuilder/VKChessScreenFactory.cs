@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,13 +9,13 @@ using VKing.UI.Screens;
 namespace VKing.Editor.UIBuilder
 {
     /// <summary>
-    /// Builds all VKing screen panels for Portrait Full HD 1080x1920 (9:16).
+    /// Builds all VKing screen panels for Landscape Full HD 1920x1080 (16:9).
     /// Origin (0,0) = screen centre. Right = +x, Up = +y.
     /// </summary>
     public static partial class ScreenFactory
     {
-        const float W = Theme.RefW;   // 1080
-        const float H = Theme.RefH;   // 1920
+        const float W = Theme.RefW;   // 1920
+        const float H = Theme.RefH;   // 1080
 
         // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
         // Core helpers

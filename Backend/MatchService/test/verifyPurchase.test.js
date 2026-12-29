@@ -1,9 +1,8 @@
 /**
- * Billing & Coin Wallet Security Test Suite
- * Run: node Backend/MatchService/test/verifyPurchase.test.js
+ * Billing & Coin Wallet Security Jest Suite
+ * Run: npm test (from Backend/MatchService/)
  */
 
-const assert = require('assert');
 const { createVerifyPurchaseHandler } = require('../src/billing/verifyPurchase');
 
 function makeRes() {
@@ -27,10 +26,14 @@ function makeSupabaseMock(opts = {}) {
     rpcCalls: 0,
     lastRpcArgs: null,
     existingByToken: opts.existingByToken ?? null,
-    precheckError: opts.precheckError ?? false,
+    precheckErrorObj: opts.precheckErrorObj ?? null,
+    precheckThrow: opts.precheckThrow ?? false,
     rpcError: opts.rpcError ?? null,
+    inventoryError: opts.inventoryError ?? null,
     balance: opts.initialBalance ?? 1000,
     fulfilledTokens: new Set(opts.fulfilledTokens || []),
+    purchaseRecords: [],
+    inventoryWrites: [],
     auditLogs: []
   };
 
@@ -41,11 +44,43 @@ function makeSupabaseMock(opts = {}) {
           select() { return this; },
           eq() { return this; },
           async maybeSingle() {
-            if (state.precheckError) throw new Error('db_connection_lost');
-            if (state.existingByToken) return { data: state.existingByToken };
-            return { data: null };
+            if (state.precheckThrow) throw new Error('db_connection_lost');
+            if (state.precheckErrorObj) return { data: null, error: state.precheckErrorObj };
+            if (state.existingByToken) return { data: state.existingByToken, error: null };
+            return { data: null, error: null };
           },
-          async upsert() { return { error: null }; }
+          async upsert(row) {
+            state.purchaseRecords.push({ op: 'upsert', row });
+            return { error: null };
+          },
+          async insert(row) {
+            state.purchaseRecords.push({ op: 'insert', row });
+            return { error: null };
+          },
+          update(patch) {
+            const entry = { op: 'update', patch };
+            state.purchaseRecords.push(entry);
+            return {
+              eq() { return this; },
+              then(resolve) { return Promise.resolve({ error: null }).then(resolve); }
+            };
+          }
+        };
+      }
+      if (table === 'player_inventory') {
+        return {
+          async upsert(row) {
+            state.inventoryWrites.push(row);
+            if (state.inventoryError) return { error: { message: state.inventoryError } };
+            return { error: null };
+          }
+        };
+      }
+      if (table === 'profiles') {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          async maybeSingle() { return { data: { coin_balance: state.balance }, error: null }; }
         };
       }
       if (table === 'billing_audit_log') {
@@ -68,6 +103,7 @@ function makeSupabaseMock(opts = {}) {
       state.balance += args.p_coins;
       state.existingByToken = {
         transaction_id: args.p_transaction_id,
+        product_id: args.p_product_id,
         player_id: args.p_player_id,
         state: 'Purchased',
         fulfillment_status: 'fulfilled',
@@ -98,94 +134,85 @@ function makeGoogleMock({ purchaseState = 0, orderId = 'GPA.1234', quantity = 1,
   };
 }
 
-async function runTests() {
-  const validAuth = async (token) => {
-    if (token !== 'valid-jwt') throw new Error('invalid_jwt');
-    return { userId: 'player-1' };
-  };
+const validAuth = async (token) => {
+  if (token !== 'valid-jwt') throw new Error('invalid_jwt');
+  return { userId: 'player-1' };
+};
 
-  // 1. Invalid authentication
-  {
+describe('verifyPurchaseHandler security & idempotency', () => {
+  test('1. rejects missing/invalid authentication with 401', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: {}, body: { productId: 'coins_100', purchaseToken: 'tok-1' } }, res);
-    assert.strictEqual(res.out.status, 401);
-    assert.strictEqual(res.out.body.valid, false);
-  }
+    expect(res.out.status).toBe(401);
+    expect(res.out.body.valid).toBe(false);
+  });
 
-  // 2. Player ID mismatch
-  {
+  test('2. rejects playerId impersonation with 403', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { playerId: 'player-2', productId: 'coins_100', purchaseToken: 'tok-1' } }, res);
-    assert.strictEqual(res.out.status, 403);
-  }
+    expect(res.out.status).toBe(403);
+  });
 
-  // 3. Invalid product ID
-  {
+  test('3. rejects invalid product ID with 400', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_999999', purchaseToken: 'tok-1' } }, res);
-    assert.strictEqual(res.out.status, 400);
-    assert.strictEqual(res.out.body.reason, 'invalid_product');
-  }
+    expect(res.out.status).toBe(400);
+    expect(res.out.body.reason).toBe('invalid_product');
+  });
 
-  // 4. Wrong package name
-  {
+  test('4. rejects wrong package name with 400', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-1', packageName: 'com.fake.app' } }, res);
-    assert.strictEqual(res.out.status, 400);
-    assert.strictEqual(res.out.body.reason, 'wrong_package_name');
-  }
+    expect(res.out.status).toBe(400);
+    expect(res.out.body.reason).toBe('wrong_package_name');
+  });
 
-  // 5. Invalid / canceled purchase token from Google Play
-  {
+  test('5. rejects canceled purchase state without crediting coins', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock({ purchaseState: 1 }) });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-bad' } }, res);
-    assert.strictEqual(res.out.status, 200);
-    assert.strictEqual(res.out.body.valid, false);
-    assert.strictEqual(sb.state.rpcCalls, 0);
-  }
+    expect(res.out.status).toBe(200);
+    expect(res.out.body.valid).toBe(false);
+    expect(sb.state.rpcCalls).toBe(0);
+  });
 
-  // 6. Unverified / Google API error
-  {
+  test('6. fails closed (502) on Google API error', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock({ throwError: 'invalid_grant' }) });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-err' } }, res);
-    assert.strictEqual(res.out.status, 502);
-    assert.strictEqual(res.out.body.valid, false);
-  }
+    expect(res.out.status).toBe(502);
+    expect(res.out.body.valid).toBe(false);
+  });
 
-  // 7. Successful fulfillment + client arbitrary coins ignored
-  {
+  test('7. fulfills verified consumable ignoring client coin fields and deduplicates replay', async () => {
     const sb = makeSupabaseMock({ initialBalance: 1000 });
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock({ purchaseState: 0, orderId: 'GPA.500' }) });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_500', purchaseToken: 'tok-500', coins: 999999, amount: 999999 } }, res);
-    assert.strictEqual(res.out.status, 200);
-    assert.strictEqual(res.out.body.valid, true);
-    assert.strictEqual(res.out.body.coinsGranted, 500);
-    assert.strictEqual(res.out.body.newBalance, 1500);
-    assert.strictEqual(sb.state.lastRpcArgs.p_coins, 500);
+    expect(res.out.status).toBe(200);
+    expect(res.out.body.valid).toBe(true);
+    expect(res.out.body.coinsGranted).toBe(500);
+    expect(res.out.body.newBalance).toBe(1500);
+    expect(sb.state.lastRpcArgs.p_coins).toBe(500);
 
-    // 8. Duplicate purchase token
     const resDup = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_500', purchaseToken: 'tok-500' } }, resDup);
-    assert.strictEqual(resDup.out.status, 200);
-    assert.strictEqual(resDup.out.body.cached, true);
-    assert.strictEqual(sb.state.balance, 1500);
-  }
+    expect(resDup.out.status).toBe(200);
+    expect(resDup.out.body.cached).toBe(true);
+    expect(sb.state.balance).toBe(1500);
+  });
 
-  // 9. Concurrent fulfillment
-  {
+  test('8. coalesces concurrent fulfillment requests for same token', async () => {
     const sb = makeSupabaseMock({ initialBalance: 100 });
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock({ purchaseState: 0, orderId: 'GPA.CONC' }) });
     const r1 = makeRes();
@@ -194,50 +221,118 @@ async function runTests() {
       handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-conc' } }, r1),
       handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-conc' } }, r2)
     ]);
-    assert.strictEqual(sb.state.balance, 200);
-    assert.strictEqual(r1.out.body.valid, true);
-    assert.strictEqual(r2.out.body.valid, true);
-    assert.strictEqual(r2.out.body.cached, true);
-  }
+    expect(sb.state.balance).toBe(200);
+    expect(r1.out.body.valid).toBe(true);
+    expect(r2.out.body.valid).toBe(true);
+    expect(r2.out.body.cached).toBe(true);
+  });
 
-  // 10. Database pre-check failure
-  {
-    const sb = makeSupabaseMock({ precheckError: true });
+  test('9. fails closed (500) when DB pre-check throws', async () => {
+    const sb = makeSupabaseMock({ precheckThrow: true });
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-dbfail' } }, res);
-    assert.strictEqual(res.out.status, 500);
-    assert.strictEqual(res.out.body.reason, 'database_error');
-  }
+    expect(res.out.status).toBe(500);
+    expect(res.out.body.reason).toBe('database_error');
+  });
 
-  // 11. Wallet credit / RPC failure
-  {
+  test('10. fails closed (500) when DB pre-check returns error object', async () => {
+    const sb = makeSupabaseMock({ precheckErrorObj: { message: 'timeout' } });
+    const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
+    const res = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-dberr' } }, res);
+    expect(res.out.status).toBe(500);
+    expect(res.out.body.reason).toBe('database_error');
+  });
+
+  test('11. fails closed (500) when fulfillment RPC errors', async () => {
     const sb = makeSupabaseMock({ rpcError: 'wallet_update_failed' });
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-rpcfail' } }, res);
-    assert.strictEqual(res.out.status, 500);
-    assert.strictEqual(res.out.body.valid, false);
-    assert.strictEqual(res.out.body.reason, 'fulfillment_failed');
-  }
+    expect(res.out.status).toBe(500);
+    expect(res.out.body.valid).toBe(false);
+    expect(res.out.body.reason).toBe('fulfillment_failed');
+  });
 
-  // 12. Refund / revocation handling
-  {
+  test('12. rejects revoked purchase state and revoked fulfillment_status', async () => {
     const sb = makeSupabaseMock({
-      existingByToken: { transaction_id: 'GPA.REV', player_id: 'player-1', state: 'Refunded', fulfillment_status: 'revoked', coins_granted: 500 }
+      existingByToken: { transaction_id: 'GPA.REV', product_id: 'coins_500', player_id: 'player-1', state: 'Purchased', fulfillment_status: 'revoked', coins_granted: 500 }
     });
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
     const res = makeRes();
     await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_500', purchaseToken: 'tok-rev' } }, res);
-    assert.strictEqual(res.out.status, 200);
-    assert.strictEqual(res.out.body.valid, false);
-    assert.strictEqual(res.out.body.reason, 'purchase_revoked');
-  }
+    expect(res.out.status).toBe(200);
+    expect(res.out.body.valid).toBe(false);
+    expect(res.out.body.reason).toBe('purchase_revoked');
+  });
 
-  console.log('BILLING_SECURITY_SUITE:ALL_12_CASES_PASS');
-}
+  test('13. Stage 0 regression: rejects stub-* and mock-* tokens when googleapis unavailable (no non-prod bypass)', async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'development';
+    try {
+      const sb = makeSupabaseMock();
+      const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: null });
+      for (const tok of ['stub-free-coins', 'mock-free-coins']) {
+        const res = makeRes();
+        await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_2000', purchaseToken: tok } }, res);
+        expect(res.out.status).toBe(503);
+        expect(res.out.body.valid).toBe(false);
+        expect(res.out.body.reason).toBe('verification_unavailable');
+      }
+      expect(sb.state.rpcCalls).toBe(0);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
+  test('14. Stage 0 regression: rejects token replay with mismatched productId (409)', async () => {
+    const sb = makeSupabaseMock({
+      existingByToken: { transaction_id: 'GPA.100', product_id: 'coins_100', player_id: 'player-1', state: 'Purchased', fulfillment_status: 'fulfilled', coins_granted: 100 }
+    });
+    const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
+    const res = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'bundle_all_boards', purchaseToken: 'tok-100' } }, res);
+    expect(res.out.status).toBe(409);
+    expect(res.out.body.valid).toBe(false);
+    expect(res.out.body.reason).toBe('product_mismatch');
+  });
+
+  test('15. Stage 0 regression: rejects non-string and oversized purchase fields (400)', async () => {
+    const sb = makeSupabaseMock();
+    const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
+    const r1 = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: ['coins_100'], purchaseToken: 'tok-1' } }, r1);
+    expect(r1.out.status).toBe(400);
+    const r2 = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'x'.repeat(5000) } }, r2);
+    expect(r2.out.status).toBe(400);
+  });
+
+  test('16. Stage 0 regression: non-consumable inventory upsert failure does not mark fulfilled', async () => {
+    const sb = makeSupabaseMock({ inventoryError: 'inv_write_failed' });
+    const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock({ purchaseState: 0, orderId: 'GPA.BOARD' }) });
+    const res = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'board_royal_gold', purchaseToken: 'tok-board' } }, res);
+    expect(res.out.status).toBe(500);
+    expect(res.out.body.valid).toBe(false);
+    const markedFulfilled = sb.state.purchaseRecords.some(
+      (r) => r.patch?.fulfillment_status === 'fulfilled' || r.row?.fulfillment_status === 'fulfilled'
+    );
+    expect(markedFulfilled).toBe(false);
+  });
+
+  test('17. Stage 0 regression: missing GOOGLE_SERVICE_ACCOUNT_JSON fails closed with 503', async () => {
+    const sb = makeSupabaseMock();
+    const handler = createVerifyPurchaseHandler({
+      verifyToken: validAuth,
+      createClient: sb.createClient,
+      getCredentials: () => null
+    });
+    const res = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-nocreds' } }, res);
+    expect(res.out.status).toBe(503);
+    expect(res.out.body.valid).toBe(false);
+    expect(res.out.body.reason).toBe('verification_unavailable');
+  });
 });

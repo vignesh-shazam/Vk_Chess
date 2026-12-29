@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -198,17 +198,28 @@ namespace VKing.Editor.UIBuilder
             var card = UIComponents.Card("ModalCard", t, 700, 360);
             Place(card, Vector2.zero);
 
-            UIComponents.Text("ModalTitle", card.transform, "Confirm Action", Theme.FontTitle,
-                Theme.TextPrimary, TextAlignmentOptions.Center, 600, 50, bold: true)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 95);
-            UIComponents.Text("ModalMsg", card.transform, "Are you sure you want to continue?",
-                Theme.FontH2, Theme.TextSecondary, TextAlignmentOptions.Center, 600, 60)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 15);
+            var title = UIComponents.Text("ModalTitle", card.transform, "Confirm Action", Theme.FontTitle,
+                Theme.TextPrimary, TextAlignmentOptions.Center, 600, 50, bold: true);
+            title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 95);
+            var msg = UIComponents.Text("ModalMsg", card.transform, "Are you sure you want to continue?",
+                Theme.FontH2, Theme.TextSecondary, TextAlignmentOptions.Center, 600, 60);
+            msg.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 15);
 
             var confirm = UIComponents.PrimaryButton("ConfirmBtn", card.transform, "Confirm", 260, 58);
             Place(confirm.gameObject, new Vector2(150, -95));
             var cancel = UIComponents.SecondaryButton("CancelBtn", card.transform, "Cancel", 260, 58);
             Place(cancel.gameObject, new Vector2(-150, -95));
+
+            SetField(s, "_titleText", title);
+            SetField(s, "_messageText", msg);
+            SetField(s, "_confirmUnityButton", confirm);
+            SetField(s, "_cancelUnityButton", cancel);
+
+            // Render ConfirmModal above ModalBlocker (sortingOrder 90).
+            var mc = s.gameObject.AddComponent<Canvas>();
+            mc.overrideSorting = true;
+            mc.sortingOrder    = 91;
+            s.gameObject.AddComponent<GraphicRaycaster>();
         }
     }
 }

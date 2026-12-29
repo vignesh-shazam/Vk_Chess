@@ -7,7 +7,7 @@ namespace ChessRealms.Core
     /// Controls which systems are active in the current release.
     ///
     /// Create: Assets > Create > VigMate > Feature Flags
-    /// Save to: Assets/_Project/Config/FeatureFlags.asset
+    /// Save to: Assets/_Project/Resources/FeatureFlags.asset
     ///
     /// Initial Release (Free-to-Play + Rewarded Ads):
     ///   - RewardedAds          = true
@@ -93,6 +93,9 @@ namespace ChessRealms.Core
         // ------------------------------------------------------------------ //
 
         private static FeatureFlags _instance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => _instance = null;
 
         public static FeatureFlags Instance
         {

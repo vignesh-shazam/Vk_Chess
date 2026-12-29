@@ -1,4 +1,5 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ async function getInventoryStats() {
 }
 
 export default async function CatalogPage() {
+  await requireAdminPage();
   const stats = await getInventoryStats();
 
   return (

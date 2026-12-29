@@ -56,7 +56,7 @@ namespace VKing.Editor.UIBuilder
             tmp.fontSize       = fontSize;
             tmp.color          = color;
             tmp.alignment      = align;
-            tmp.enableWordWrapping = true;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
             if (bold) tmp.fontStyle = FontStyles.Bold;
             return tmp;
         }
@@ -183,6 +183,12 @@ namespace VKing.Editor.UIBuilder
             drt.anchoredPosition = Vector2.zero;
             div.GetComponent<Image>().color = Theme.Alpha(Theme.Gold, 0.25f);
 
+            var headerComp = bar.AddComponent<VKing.UI.VKingHeader>();
+            var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            typeof(VKing.UI.VKingHeader).GetField("_titleText", flags)?.SetValue(headerComp, t);
+            typeof(VKing.UI.VKingHeader).GetField("_backButton", flags)?.SetValue(headerComp, back);
+            typeof(VKing.UI.VKingHeader).GetField("_ownerScreen", flags)?.SetValue(headerComp, parent.GetComponent<VKing.UI.UIScreen>());
+
             return bar;
         }
 
@@ -209,7 +215,7 @@ namespace VKing.Editor.UIBuilder
             ApplySprite(bg, SpriteGen.CardDarkSubtle, Color.white, Image.Type.Sliced);
             var field = bg.AddComponent<TMP_InputField>();
 
-            var textArea = new GameObject("TextArea", typeof(RectTransform));
+            var textArea = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
             textArea.transform.SetParent(bg.transform, false);
             var tart = textArea.GetComponent<RectTransform>();
             tart.anchorMin = Vector2.zero; tart.anchorMax = Vector2.one;

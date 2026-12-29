@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -213,31 +213,53 @@ namespace VKing.Editor.UIBuilder
             var t = s.transform;
             s.GetComponent<Image>().color = Theme.Transparent;
 
-            // Opponent card (top-left)
+            // Opponent card (top-left, inside 1920x1080 landscape bounds)
             var oppBar = UIComponents.Card("OpponentBar", t, 480, 86);
-            Place(oppBar, new Vector2(-240, 820));
+            Place(oppBar, new Vector2(-640, 440));
             MakeCircleBadge("OppAvatar", oppBar.transform, 58, SpriteGen.IconKnight, 30, Theme.Gold, new Vector2(-195, 0));
-            UIComponents.Text("OppName", oppBar.transform, "Arjun K.  1420", Theme.FontBody,
-                Theme.TextPrimary, TextAlignmentOptions.Left, 220, 34, bold: true)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-30, 0);
-            UIComponents.Text("OppClock", oppBar.transform, "09:58", Theme.FontH2,
-                Theme.Gold, TextAlignmentOptions.Right, 110, 34, bold: true)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(165, 0);
+            var oppName = UIComponents.Text("OppName", oppBar.transform, "Opponent", Theme.FontBody,
+                Theme.TextPrimary, TextAlignmentOptions.Left, 220, 34, bold: true);
+            oppName.GetComponent<RectTransform>().anchoredPosition = new Vector2(-30, 0);
+            var oppClock = UIComponents.Text("OppClock", oppBar.transform, "05:00", Theme.FontH2,
+                Theme.Gold, TextAlignmentOptions.Right, 110, 34, bold: true);
+            oppClock.GetComponent<RectTransform>().anchoredPosition = new Vector2(165, 0);
 
-            // Player card (bottom-left)
+            // Player card (bottom-left, inside 1920x1080 landscape bounds)
             var plyBar = UIComponents.Card("PlayerBar", t, 480, 86);
-            Place(plyBar, new Vector2(-240, -820));
+            Place(plyBar, new Vector2(-640, -440));
             MakeCircleBadge("PlyAvatar", plyBar.transform, 58, SpriteGen.IconKing, 30, Theme.Gold, new Vector2(-195, 0));
-            UIComponents.Text("PlyName", plyBar.transform, "Vignesh  1450", Theme.FontBody,
-                Theme.TextPrimary, TextAlignmentOptions.Left, 220, 34, bold: true)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(-30, 0);
-            UIComponents.Text("PlyClock", plyBar.transform, "09:36", Theme.FontH2,
-                Theme.Gold, TextAlignmentOptions.Right, 110, 34, bold: true)
-                .GetComponent<RectTransform>().anchoredPosition = new Vector2(165, 0);
+            var plyName = UIComponents.Text("PlyName", plyBar.transform, "Player", Theme.FontBody,
+                Theme.TextPrimary, TextAlignmentOptions.Left, 220, 34, bold: true);
+            plyName.GetComponent<RectTransform>().anchoredPosition = new Vector2(-30, 0);
+            var plyClock = UIComponents.Text("PlyClock", plyBar.transform, "05:00", Theme.FontH2,
+                Theme.Gold, TextAlignmentOptions.Right, 110, 34, bold: true);
+            plyClock.GetComponent<RectTransform>().anchoredPosition = new Vector2(165, 0);
 
-            // Pause button (top-right)
-            var pause = MakeCircleLabel("PauseBtn", t, 64, "||", 26, Theme.Gold, new Vector2(440, 820));
-            pause.AddComponent<Button>().targetGraphic = pause.GetComponent<Image>();
+            // Pause / Undo / Resign / Hint controls (right edge, landscape)
+            var pause = MakeCircleLabel("PauseBtn", t, 64, "||", 26, Theme.Gold, new Vector2(840, 440));
+            var pauseBtn = pause.AddComponent<Button>();
+            pauseBtn.targetGraphic = pause.GetComponent<Image>();
+
+            var undoBtn = UIComponents.SecondaryButton("UndoBtn", t, "Undo", 160, 50);
+            Place(undoBtn.gameObject, new Vector2(800, -300));
+            var hintBtn = UIComponents.SecondaryButton("HintBtn", t, "Hint", 160, 50);
+            Place(hintBtn.gameObject, new Vector2(800, -365));
+            var resignBtn = UIComponents.DangerButton("ResignBtn", t, "Resign", 160, 50);
+            Place(resignBtn.gameObject, new Vector2(800, -435));
+
+            var status = UIComponents.Text("StatusBanner", t, "", Theme.FontH2,
+                Theme.Gold, TextAlignmentOptions.Center, 560, 44, bold: true);
+            status.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 440);
+
+            SetField(s, "_playerClockText", plyClock);
+            SetField(s, "_opponentClockText", oppClock);
+            SetField(s, "_playerNameText", plyName);
+            SetField(s, "_opponentNameText", oppName);
+            SetField(s, "_statusBannerText", status);
+            SetField(s, "_pauseButton", pauseBtn);
+            SetField(s, "_undoButton", undoBtn);
+            SetField(s, "_hintButton", hintBtn);
+            SetField(s, "_resignButton", resignBtn);
         }
 
     }

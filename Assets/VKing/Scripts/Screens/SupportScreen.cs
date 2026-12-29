@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace VKing.UI.Screens
 {
-    /// <summary>Screen 24 — Help and Support / Report Issue.</summary>
+    /// <summary>Screen 24 — Help and Support / Report Issue (honest unavailable state until Stage 5).</summary>
     public class SupportScreen : UIScreen
     {
         [SerializeField] private TMP_Dropdown    _categoryDropdown;
@@ -12,15 +12,16 @@ namespace VKing.UI.Screens
 
         public void OnSubmitPressed()
         {
-            string category = _categoryDropdown != null ? _categoryDropdown.captionText.text : "General";
-            string desc     = _descriptionField != null ? _descriptionField.text : "";
+            string desc = _descriptionField != null ? _descriptionField.text : "";
+            if (string.IsNullOrWhiteSpace(desc))
+            {
+                ToastNotification.Show("Please describe your issue.");
+                return;
+            }
 
-            if (string.IsNullOrWhiteSpace(desc)) { ToastNotification.Show("Please describe your issue."); return; }
-
-            // Real: send to support backend / Supabase
-            if (_statusText     != null) _statusText.text     = "Ticket submitted! We'll reply within 24h.";
-            if (_descriptionField != null) _descriptionField.text = "";
-            ToastNotification.Show("Support ticket submitted.");
+            if (_statusText != null)
+                _statusText.text = "Support submission is unavailable until backend integration (Stage 5).";
+            ToastNotification.Show("Support backend is not connected yet (Stage 5).");
         }
     }
 }

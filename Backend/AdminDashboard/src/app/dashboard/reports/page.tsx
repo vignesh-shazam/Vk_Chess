@@ -1,4 +1,6 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
+import { AdminActionButton } from "@/components/ui/AdminActionButton";
 import type { AdminReport } from "@/types/admin";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +25,7 @@ async function getReports(status = "Pending"): Promise<AdminReport[]> {
 const STATUS_OPTS = ["Pending", "Reviewed", "Dismissed", "ActionTaken"];
 
 export default async function ReportsPage({ searchParams }: { searchParams: { status?: string } }) {
+  await requireAdminPage();
   const status  = searchParams.status ?? "Pending";
   const reports = await getReports(status);
 
@@ -55,10 +58,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: { st
             </div>
             {r.details && <p className="mt-2 text-sm text-gray-400">{r.details}</p>}
             <div className="mt-3 flex gap-3">
-              <a href={`/api/admin/reports/${r.report_id}/action?action=ActionTaken`}
-                className="text-xs text-red-400 hover:text-red-300">Take Action</a>
-              <a href={`/api/admin/reports/${r.report_id}/action?action=Dismissed`}
-                className="text-xs text-gray-400 hover:text-gray-300">Dismiss</a>
+              <AdminActionButton
+                endpoint={`/api/admin/reports/${r.report_id}/action`}
+                body={{ action: "ActionTaken" }}
+                className="text-xs text-red-400 hover:text-red-300 disabled:opacity-50">Take Action</AdminActionButton>
+              <AdminActionButton
+                endpoint={`/api/admin/reports/${r.report_id}/action`}
+                body={{ action: "Dismissed" }}
+                className="text-xs text-gray-400 hover:text-gray-300 disabled:opacity-50">Dismiss</AdminActionButton>
             </div>
           </div>
         ))}

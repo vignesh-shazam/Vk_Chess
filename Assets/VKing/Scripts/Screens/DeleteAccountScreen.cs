@@ -1,11 +1,12 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace VKing.UI.Screens
 {
-    /// <summary>Screen 26 — Delete Account confirmation.</summary>
+    /// <summary>Screen 26 — Delete Account confirmation (honest Stage 5 unavailable notice).</summary>
     public class DeleteAccountScreen : UIScreen
     {
-        [SerializeField] private UnityEngine.UI.Toggle _confirmToggle;
+        [SerializeField] private Toggle _confirmToggle;
 
         public void OnRequestDeletionPressed()
         {
@@ -15,11 +16,9 @@ namespace VKing.UI.Screens
                 return;
             }
 
-            // Real: AuthService.DeleteAccountAsync()
-            ToastNotification.Show("Account deletion requested. Please allow up to 30 days.");
-            ScreenNavigator.Instance?.GoToRoot(ScreenIds.Home);
+            ToastNotification.Show("Account deletion requires Stage 5 Auth/backend integration.");
         }
 
-        public void OnCancelPressed() => ScreenNavigator.Instance?.Back();
+        public void OnCancelPressed() => NavigateBack();
     }
 }

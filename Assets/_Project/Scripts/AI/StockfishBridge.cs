@@ -173,6 +173,8 @@ namespace ChessRealms.AI
             Stop();
             try { _stdin?.WriteLine("quit"); } catch { }
             try { _process?.Kill();           } catch { }
+            _thinkingCts?.Dispose();
+            _thinkingCts = null;
             _stdin?.Dispose();
             _process?.Dispose();
             IsReady    = false;
@@ -191,24 +193,29 @@ namespace ChessRealms.AI
 
         private async Task WaitForResponseAsync(string expected, int timeoutMs)
         {
-            var cts  = new CancellationTokenSource(timeoutMs);
+            using var cts = new CancellationTokenSource(timeoutMs);
             while (!cts.Token.IsCancellationRequested)
             {
+                if (_process == null || _process.HasExited)
+                    throw new IOException($"[Stockfish] Process exited while waiting for '{expected}'.");
                 var line = await _process.StandardOutput.ReadLineAsync();
-                if (line != null && line.Contains(expected)) return;
+                if (line == null)
+                    throw new EndOfStreamException($"[Stockfish] Unexpected EOF while waiting for '{expected}'.");
+                if (line.Contains(expected)) return;
             }
             throw new TimeoutException($"[Stockfish] Timed out waiting for '{expected}'");
         }
 
         private async Task<string> ReadBestMoveAsync(CancellationToken ct)
         {
-            var cts = CancellationTokenSource.CreateLinkedTokenSource(
-                ct, new CancellationTokenSource(ReadTimeoutMs).Token);
+            using var timeoutCts = new CancellationTokenSource(ReadTimeoutMs);
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, timeoutCts.Token);
 
             while (!cts.Token.IsCancellationRequested)
             {
+                if (_process == null || _process.HasExited) return null;
                 var line = await _process.StandardOutput.ReadLineAsync();
-                if (line == null) continue;
+                if (line == null) return null;
 
                 if (line.StartsWith("bestmove"))
                 {

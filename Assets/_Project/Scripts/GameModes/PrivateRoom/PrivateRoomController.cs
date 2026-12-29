@@ -301,7 +301,6 @@ namespace ChessRealms.GameModes.PrivateRoom
             if (!_hasPendingMove || evt.Message.requestId != _pendingRequestId) return;
             _hasPendingMove = false;
             _gameStateManager.ForceApplyMove(_pendingMove);
-            _engine.TryMakeMove(_pendingMove);
         }
 
         private void OnMoveRejected(ServerMoveRejectedEvent evt)
@@ -317,7 +316,6 @@ namespace ChessRealms.GameModes.PrivateRoom
             var move = AI.AITurnController.ParseUciMove(evt.Message.uciMove, _engine);
             if (!move.From.IsValid) return;
             _gameStateManager.ForceApplyMove(move);
-            _engine.TryMakeMove(move);
         }
 
         private void OnGameOver(OnlineGameOverEvent evt)

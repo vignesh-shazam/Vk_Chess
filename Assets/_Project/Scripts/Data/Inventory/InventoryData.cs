@@ -36,12 +36,12 @@ namespace ChessRealms.Data.Inventory
     {
         public string         ItemId;           // matches BoardThemeData.ThemeId
         public OwnershipState State;
+        public bool           IsEquippedFlag;   // tracks active equip without altering TrialActive ownership
         public string         PurchaseToken;    // Google Play token for verification
         public string         AcquiredAt;       // ISO 8601 UTC
         public string         TrialExpiresAt;   // ISO 8601 UTC — null if not a trial
 
         public bool IsOwned      => State == OwnershipState.Owned || State == OwnershipState.Equipped;
-        public bool IsEquipped   => State == OwnershipState.Equipped;
         public bool IsTrialActive => State == OwnershipState.TrialActive
                                   && !string.IsNullOrEmpty(TrialExpiresAt)
                                   && DateTime.TryParse(TrialExpiresAt,
@@ -49,6 +49,8 @@ namespace ChessRealms.Data.Inventory
                                          System.Globalization.DateTimeStyles.RoundtripKind,
                                          out var exp)
                                   && exp > DateTime.UtcNow;
+        public bool IsEquipped   => State == OwnershipState.Equipped
+                                  || (IsEquippedFlag && (IsOwned || IsTrialActive));
     }
 
     /// <summary>

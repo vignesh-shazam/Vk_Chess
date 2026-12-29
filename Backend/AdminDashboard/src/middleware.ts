@@ -2,28 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 
 /**
- * Fast middleware — uses Supabase JWT verification locally.
- * No database round-trip on every request.
- * Full is_admin check only happens in Server Components / API routes.
+ * Fast middleware — checks cookie presence and Supabase JWT validity.
+ * Full is_admin check is enforced independently in DashboardLayout,
+ * every Server Component page under /dashboard, and every /api/admin route.
  */
 function getSafeProjectRef(url?: string): string {
   const match = url?.match(/^https?:\/\/([^./]+)\./);
   return match ? match[1] : "unconfigured";
 }
 
-async function shortKeyFingerprint(key: string): Promise<string> {
-  const bytes = new TextEncoder().encode(key);
-  const hash  = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(hash))
-    .slice(0, 6)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("")
-    .toUpperCase();
-}
-
 export async function middleware(req: NextRequest) {
   if (!req.nextUrl.pathname.startsWith("/dashboard") &&
       !req.nextUrl.pathname.startsWith("/api/admin")) {
+    return NextResponse.next();
+  }
+
+  // Allow public auth endpoints to execute without an existing session cookie
+  if (req.nextUrl.pathname === "/api/admin/login" ||
+      req.nextUrl.pathname === "/api/admin/logout") {
     return NextResponse.next();
   }
 
@@ -35,7 +31,6 @@ export async function middleware(req: NextRequest) {
 
   const token = req.cookies.get("admin-token")?.value;
   if (!token) {
-    console.warn(`[AdminMiddleware] stage=cookie_missing tokenPresent=false path=${req.nextUrl.pathname} status=401`);
     return unauthorizedResponse();
   }
 
@@ -44,11 +39,10 @@ export async function middleware(req: NextRequest) {
     const url     = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !anonKey) {
-      console.error(`[AdminMiddleware] stage=env_missing projectRef=${projectRef} tokenPresent=true status=401`);
+      console.error(`[AdminMiddleware] stage=env_missing projectRef=${projectRef} status=401`);
       return unauthorizedResponse();
     }
 
-    const anonFp = await shortKeyFingerprint(anonKey);
     const res = NextResponse.next();
     const supabase = createServerClient(url, anonKey, {
       cookies: {
@@ -61,16 +55,15 @@ export async function middleware(req: NextRequest) {
     const { data: { user }, error } = await supabase.auth.getUser(token);
     if (error || !user) {
       console.warn(
-        `[AdminMiddleware] stage=jwt_verify_failed projectRef=${projectRef} anonFp=${anonFp} tokenPresent=true ` +
-        `path=${req.nextUrl.pathname} errStatus=${error?.status ?? "none"} errCode=${error?.code ?? "none"} errMsg=${error?.message ?? "no_user"}`
+        `[AdminMiddleware] stage=jwt_verify_failed projectRef=${projectRef} ` +
+        `path=${req.nextUrl.pathname} errStatus=${error?.status ?? "none"} errCode=${error?.code ?? "none"}`
       );
       return unauthorizedResponse();
     }
 
     return res;
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "unknown_exception";
-    console.error(`[AdminMiddleware] stage=exception projectRef=${projectRef} tokenPresent=true path=${req.nextUrl.pathname} msg=${msg}`);
+  } catch {
+    console.error(`[AdminMiddleware] stage=exception projectRef=${projectRef} path=${req.nextUrl.pathname}`);
     return unauthorizedResponse();
   }
 }

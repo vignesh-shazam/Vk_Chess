@@ -6,11 +6,10 @@ using UnityEngine.UI;
 namespace VKing.UI.Components
 {
     /// <summary>
-    /// Infinite looping 5-card game mode carousel for the Home Dashboard.
-    /// - Initially centered on index 0 (Online Chess).
-    /// - Supports swipe left/right and tap-to-center / tap-to-launch.
-    /// - No left/right arrow buttons.
-    /// - Animates scale, position, alpha, and pagination dots smoothly.
+    /// Infinite looping game mode carousel for the Home Dashboard.
+    /// - Binds card Button.onClick listeners at runtime (never relies on Editor AddListener).
+    /// - Scales drag deltas by Canvas.scaleFactor for consistent behavior across resolutions.
+    /// - Reorders sibling indices only when the centered card actually changes.
     /// </summary>
     public class HomeModeCarousel : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
@@ -42,19 +41,79 @@ namespace VKing.UI.Components
         [SerializeField] private float _farSpacing      = 660f;
         [SerializeField] private float _snapSpeed       = 10f;
 
-        private int   _selectedIndex = 0;   // Online Chess initially centered
-        private float _scrollOffset  = 0f;  // continuous index offset
+        private int   _selectedIndex;
+        private int   _lastTopIndex = -1;
+        private float _scrollOffset;
         private float _dragStartOffset;
         private bool  _isDragging;
+        private bool  _dragMoved;
+        private bool  _listenersBound;
+        private Canvas _parentCanvas;
+        private Button[] _cardButtons;
+        private UnityEngine.Events.UnityAction[] _cardHandlers;
 
         public int SelectedIndex => _selectedIndex;
         public event Action<string> OnModeLaunched;
 
+        private void Awake()
+        {
+            _parentCanvas = GetComponentInParent<Canvas>();
+            BindCardButtons();
+            ApplyVisuals(immediate: true);
+        }
+
         private void OnEnable()
         {
-            _selectedIndex = 0;
-            _scrollOffset  = 0f;
+            if (_parentCanvas == null) _parentCanvas = GetComponentInParent<Canvas>();
+            BindCardButtons();
+            _scrollOffset = _selectedIndex;
             ApplyVisuals(immediate: true);
+        }
+
+        private void OnDestroy()
+        {
+            UnbindCardButtons();
+            OnModeLaunched = null;
+        }
+
+        private void BindCardButtons()
+        {
+            if (_listenersBound || _cards == null || _cards.Length == 0) return;
+            _listenersBound = true;
+            _cardButtons = new Button[_cards.Length];
+            _cardHandlers = new UnityEngine.Events.UnityAction[_cards.Length];
+
+            for (int i = 0; i < _cards.Length; i++)
+            {
+                var card = _cards[i];
+                if (card == null || card.Rect == null) continue;
+                var btn = card.Rect.GetComponent<Button>();
+                if (btn == null) continue;
+                int capturedIdx = i;
+                UnityEngine.Events.UnityAction handler = () =>
+                {
+                    if (_dragMoved) return;
+                    OnCardTapped(capturedIdx);
+                };
+                _cardButtons[i] = btn;
+                _cardHandlers[i] = handler;
+                btn.onClick.RemoveListener(handler);
+                btn.onClick.AddListener(handler);
+            }
+        }
+
+        private void UnbindCardButtons()
+        {
+            if (!_listenersBound) return;
+            _listenersBound = false;
+            if (_cardButtons != null && _cardHandlers != null)
+            {
+                for (int i = 0; i < _cardButtons.Length; i++)
+                    if (_cardButtons[i] != null && _cardHandlers[i] != null)
+                        _cardButtons[i].onClick.RemoveListener(_cardHandlers[i]);
+            }
+            _cardButtons = null;
+            _cardHandlers = null;
         }
 
         private void Update()
@@ -101,14 +160,20 @@ namespace VKing.UI.Components
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            _isDragging      = true;
+            _isDragging = true;
+            _dragMoved = false;
             _dragStartOffset = _scrollOffset;
         }
 
         public void OnDrag(PointerEventData eventData)
         {
             if (_cards == null || _cards.Length == 0) return;
-            float deltaCards = -(eventData.position.x - eventData.pressPosition.x) / _adjacentSpacing;
+            float scale = (_parentCanvas != null && _parentCanvas.scaleFactor > 0f)
+                ? _parentCanvas.scaleFactor : 1f;
+            float pxDelta = (eventData.position.x - eventData.pressPosition.x) / scale;
+            if (Mathf.Abs(pxDelta) > 12f) _dragMoved = true;
+
+            float deltaCards = -pxDelta / Mathf.Max(1f, _adjacentSpacing);
             _scrollOffset = _dragStartOffset + deltaCards;
             ApplyVisuals(immediate: false);
         }
@@ -118,16 +183,18 @@ namespace VKing.UI.Components
             _isDragging = false;
             if (_cards == null || _cards.Length == 0) return;
 
-            float swipeDelta = eventData.position.x - eventData.pressPosition.x;
+            float scale = (_parentCanvas != null && _parentCanvas.scaleFactor > 0f)
+                ? _parentCanvas.scaleFactor : 1f;
+            float swipeDelta = (eventData.position.x - eventData.pressPosition.x) / scale;
             int count = _cards.Length;
             int rounded = Mathf.RoundToInt(_scrollOffset);
 
-            // Assist quick flicks
             if (rounded == _selectedIndex && Mathf.Abs(swipeDelta) > 55f)
                 rounded += swipeDelta < 0 ? 1 : -1;
 
             _selectedIndex = ((rounded % count) + count) % count;
             UpdateDots();
+            _dragMoved = false;
         }
 
         private void ApplyVisuals(bool immediate)
@@ -140,19 +207,16 @@ namespace VKing.UI.Components
                 var card = _cards[i];
                 if (card == null || card.Rect == null) continue;
 
-                // Wrap shortest circular distance into [-n/2, +n/2]
                 float d = (i - _scrollOffset) % n;
-                if (d >  n * 0.5f) d -= n;
-                if (d < -n * 0.5f) d += n;
+                while (d >  n * 0.5f) d -= n;
+                while (d < -n * 0.5f) d += n;
                 float absD = Mathf.Abs(d);
 
-                // Position X
                 float x = absD <= 1f
                     ? d * _adjacentSpacing
                     : Mathf.Sign(d) * (_adjacentSpacing + (absD - 1f) * (_farSpacing - _adjacentSpacing));
                 card.Rect.anchoredPosition = new Vector2(x, 0f);
 
-                // Scale & Alpha
                 float scale = absD <= 1f
                     ? Mathf.Lerp(1.0f, 0.78f, absD)
                     : Mathf.Lerp(0.78f, 0.62f, Mathf.Clamp01(absD - 1f));
@@ -175,14 +239,17 @@ namespace VKing.UI.Components
                 if (card.DescriptionObj != null) card.DescriptionObj.SetActive(isCenter);
             }
 
-            // Ensure center card renders on top of side cards
             int topIdx = ((Mathf.RoundToInt(_scrollOffset) % n) + n) % n;
-            for (int i = 0; i < n; i++)
+            if (immediate || topIdx != _lastTopIndex)
             {
-                if (i == topIdx) continue;
-                _cards[i]?.Rect?.SetAsFirstSibling();
+                _lastTopIndex = topIdx;
+                for (int i = 0; i < n; i++)
+                {
+                    if (i == topIdx) continue;
+                    _cards[i]?.Rect?.SetAsFirstSibling();
+                }
+                _cards[topIdx]?.Rect?.SetAsLastSibling();
             }
-            _cards[topIdx]?.Rect?.SetAsLastSibling();
 
             if (immediate) UpdateDots();
         }

@@ -25,6 +25,11 @@ namespace ChessRealms.Chess.Engine
             Array.Copy(source._squares, _squares, 64);
         }
 
+        public void CopyFrom(ChessBoard source)
+        {
+            Array.Copy(source._squares, _squares, 64);
+        }
+
         // ------------------------------------------------------------------ //
         //  Indexing
         // ------------------------------------------------------------------ //
@@ -33,15 +38,20 @@ namespace ChessRealms.Chess.Engine
 
         public ChessPiece this[BoardSquare sq]
         {
-            get => _squares[Idx(sq)];
-            set => _squares[Idx(sq)] = value;
+            get => sq.IsValid ? _squares[Idx(sq)] : ChessPiece.Empty;
+            set { if (sq.IsValid) _squares[Idx(sq)] = value; }
         }
 
         public ChessPiece this[int file, int rank]
         {
-            get => _squares[Idx(file, rank)];
-            set => _squares[Idx(file, rank)] = value;
+            get => (file >= 0 && file < 8 && rank >= 0 && rank < 8)
+                ? _squares[Idx(file, rank)]
+                : ChessPiece.Empty;
+            set { if (file >= 0 && file < 8 && rank >= 0 && rank < 8) _squares[Idx(file, rank)] = value; }
         }
+
+        /// <summary>Official chessboard square color parity (a1 = dark, h1 = light).</summary>
+        public static bool IsLightSquare(int file, int rank) => ((file + rank) & 1) != 0;
 
         // ------------------------------------------------------------------ //
         //  Utilities
@@ -80,6 +90,8 @@ namespace ChessRealms.Chess.Engine
         /// <summary>Returns true if any piece of <paramref name="attackerColor"/> attacks <paramref name="sq"/>.</summary>
         public bool IsAttackedBy(BoardSquare sq, ChessColor attackerColor)
         {
+            if (!sq.IsValid) return false;
+
             // Check all attacker pieces
             for (int f = 0; f < 8; f++)
                 for (int r = 0; r < 8; r++)
@@ -97,6 +109,8 @@ namespace ChessRealms.Chess.Engine
         // ------------------------------------------------------------------ //
         public bool Attacks(BoardSquare from, BoardSquare to, ChessPieceType type, ChessColor color)
         {
+            if (!from.IsValid || !to.IsValid) return false;
+
             int df = to.File - from.File;
             int dr = to.Rank - from.Rank;
 
@@ -162,6 +176,82 @@ namespace ChessRealms.Chess.Engine
                 f += sf; r += sr;
             }
             return false;
+        }
+
+        // ------------------------------------------------------------------ //
+        //  Deterministic Zobrist hash (for AI transposition table)
+        // ------------------------------------------------------------------ //
+
+        private static readonly ulong[] ZobristPieces = new ulong[12 * 64];
+        private static readonly ulong[] ZobristCastling = new ulong[16];
+        private static readonly ulong[] ZobristEpFiles = new ulong[8];
+        private static readonly ulong   ZobristBlackToMove;
+
+        static ChessBoard()
+        {
+            ulong seed = 0x9E3779B97F4A7C15UL;
+            for (int i = 0; i < ZobristPieces.Length; i++) ZobristPieces[i] = NextSplitMix64(ref seed);
+            for (int i = 0; i < ZobristCastling.Length; i++) ZobristCastling[i] = NextSplitMix64(ref seed);
+            for (int i = 0; i < ZobristEpFiles.Length; i++) ZobristEpFiles[i] = NextSplitMix64(ref seed);
+            ZobristBlackToMove = NextSplitMix64(ref seed);
+        }
+
+        private static ulong NextSplitMix64(ref ulong state)
+        {
+            state += 0x9E3779B97F4A7C15UL;
+            ulong z = state;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+            return z ^ (z >> 31);
+        }
+
+        /// <summary>
+        /// Computes a deterministic 64-bit Zobrist hash of piece placement,
+        /// side to move, castling rights, and en passant file (only when legal EP exists).
+        /// </summary>
+        public ulong ComputeZobristHash(GameState state, bool includeEpOnlyIfLegal = true)
+        {
+            ulong hash = 0UL;
+            for (int i = 0; i < 64; i++)
+            {
+                var p = _squares[i];
+                if (p.IsEmpty) continue;
+                int pieceIdx = ((int)p.Color * 6) + ((int)p.Type - 1);
+                hash ^= ZobristPieces[pieceIdx * 64 + i];
+            }
+
+            if (state.SideToMove == ChessColor.Black)
+                hash ^= ZobristBlackToMove;
+
+            hash ^= ZobristCastling[(int)state.Castling & 0xF];
+
+            if (state.EnPassantTarget.IsValid)
+            {
+                if (!includeEpOnlyIfLegal || MoveGenerator.HasLegalEnPassantCapture(this, state))
+                    hash ^= ZobristEpFiles[state.EnPassantTarget.File];
+            }
+
+            return hash;
+        }
+
+        /// <summary>Builds a 4-field canonical FEN position key for collision-free repetition detection.</summary>
+        public string BuildPlacementKey()
+        {
+            var sb = new System.Text.StringBuilder(72);
+            for (int r = 7; r >= 0; r--)
+            {
+                int empty = 0;
+                for (int f = 0; f < 8; f++)
+                {
+                    var p = _squares[Idx(f, r)];
+                    if (p.IsEmpty) { empty++; continue; }
+                    if (empty > 0) { sb.Append(empty); empty = 0; }
+                    sb.Append(PieceChar(p));
+                }
+                if (empty > 0) sb.Append(empty);
+                if (r > 0) sb.Append('/');
+            }
+            return sb.ToString();
         }
 
         // ------------------------------------------------------------------ //

@@ -3,24 +3,21 @@ using UnityEngine;
 
 namespace VKing.UI.Screens
 {
-    /// <summary>Screen 21 — Achievements list.</summary>
+    /// <summary>Screen 21 — Achievements list (null-safe until Stage 5 backend sync).</summary>
     public class AchievementsScreen : UIScreen
     {
         [SerializeField] private TextMeshProUGUI _unlockedCountText;
         [SerializeField] private Transform       _listParent;
         [SerializeField] private GameObject      _achievementItemPrefab;
+        [SerializeField] private GameObject      _emptyState;
 
         protected override void OnScreenShow() => PopulateList();
 
         private void PopulateList()
         {
-            foreach (Transform child in _listParent) Destroy(child.gameObject);
-
-            // Placeholder entries — real data from AchievementService
+            ClearChildren(_listParent);
             if (_unlockedCountText != null) _unlockedCountText.text = "0 / 36 Unlocked";
-            for (int i = 0; i < 4; i++)
-                if (_achievementItemPrefab != null)
-                    Instantiate(_achievementItemPrefab, _listParent);
+            if (_emptyState != null) _emptyState.SetActive(true);
         }
     }
 }

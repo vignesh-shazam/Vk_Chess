@@ -9,13 +9,13 @@ using VKing.UI;
 namespace VKing.Editor.UIBuilder
 {
     /// <summary>
-    /// VK Chess UI Auto-Generator â€” Unity Editor Tool
+    /// VK Chess UI Auto-Generator — Unity Editor Tool
     ///
-    /// Menu: Tools â†’ VK Chess â†’ Generate Complete UI
+    /// Menu: Tools -> VK Chess -> Generate Complete UI
     ///
-    /// Generates all 29 screens with premium black-and-gold styling.
-    /// Safe to run multiple times â€” detects and replaces existing generated root.
-    /// Never touches non-generated scene objects.
+    /// Generates all 27 active screens + overlays with black-and-gold styling
+    /// on a Landscape 1920x1080 canvas with SafeAreaFitter.
+    /// Safe to run multiple times — replaces existing generated root cleanly.
     /// </summary>
     public static class VKChessUIBuilder
     {
@@ -25,7 +25,7 @@ namespace VKing.Editor.UIBuilder
         private const string CanvasName        = "VKing_Canvas";
         private const string NavigatorName     = "VKing_ScreenNavigator";
 
-        // â”€â”€ Menu items â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Menu items ───────────────────────────────────────────────────────
 
         [MenuItem("Tools/VK Chess/Generate Complete UI", priority = 1)]
         public static void GenerateCompleteUI()
@@ -47,39 +47,33 @@ namespace VKing.Editor.UIBuilder
         [MenuItem("Tools/VK Chess/Cleanup Generated UI", priority = 4)]
         public static void CleanupUI()
         {
-            if (!EditorUtility.DisplayDialog("VK Chess â€” Cleanup",
+            if (!EditorUtility.DisplayDialog("VK Chess — Cleanup",
                     "Remove all generated UI objects from the scene?", "Remove", "Cancel")) return;
             DestroyAllGenerated();
             Debug.Log("[UIBuilder] Generated UI removed.");
         }
 
-        // â”€â”€ Core generation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Core generation ──────────────────────────────────────────────────
 
         static void Run()
         {
-            Debug.Log("[UIBuilder] â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•");
-            Debug.Log("[UIBuilder] Starting VK Chess UI Generation...");
+            Debug.Log("[UIBuilder] Starting VK Chess UI Generation (Landscape 1920x1080)...");
             SpriteGen.EnsureAll();
 
-            // â”€â”€ 1. Root container (screens + navigator live here) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-            // ── 1. Root container (screens + navigator live here) ──────────
+            // 1. Root container (screens + navigator live here)
             var root = new GameObject(GeneratedRootName);
             root.transform.localPosition = Vector3.zero;
             root.transform.localRotation = Quaternion.identity;
             root.transform.localScale    = Vector3.one;
             UnityEditor.Undo.RegisterCreatedObjectUndo(root, "Generate VKing UI");
 
-            // â”€â”€ 2. UI Camera â€” scene root, NOT under [VKing_GeneratedUI] â”€â”€â”€
-            // Camera must be a scene-root object so the singleton deduplication
-            // pattern in ScreenNavigator/LoadingOverlay/ToastNotification
-            // (which Destroy()s their own GameObjects) cannot accidentally
-            // destroy the camera along with its parent.
+            // 2. UI Camera — scene root, NOT under [VKing_GeneratedUI]
             BuildUICamera();
 
-            // â”€â”€ 3. EventSystem â€” also scene root â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 3. EventSystem — scene root
             BuildEventSystem();
 
-            // â”€â”€ 4. Canvas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 4. Canvas
             var canvas = BuildCanvas(root.transform);
             if (canvas == null)
             {
@@ -88,19 +82,24 @@ namespace VKing.Editor.UIBuilder
                 return;
             }
 
-            // â”€â”€ 5. Modal blocker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 5. Modal blocker
             var modalBlocker = BuildModalBlocker(canvas.transform);
 
-            // â”€â”€ 6. ScreenNavigator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 6. ScreenNavigator
             var navigatorGO = new GameObject(NavigatorName);
             navigatorGO.transform.SetParent(root.transform, false);
             var navigator = navigatorGO.AddComponent<ScreenNavigator>();
             SetField(navigator, "_modalBlocker", modalBlocker);
-            SetField(navigator, "_startScreenId", "SplashScreen");
+            SetField(navigator, "_startScreenId", ScreenIds.Splash);
 
-            // â”€â”€ 7. Build all 29 screens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 7. SafeArea container + all 27 active screens
+            var safeAreaGO = new GameObject("SafeAreaRoot",
+                typeof(RectTransform), typeof(VKing.UI.Components.SafeAreaFitter));
+            safeAreaGO.transform.SetParent(canvas.transform, false);
+            SetStretch(safeAreaGO);
+
             var screensRoot = new GameObject("Screens");
-            screensRoot.transform.SetParent(canvas.transform, false);
+            screensRoot.transform.SetParent(safeAreaGO.transform, false);
             SetStretch(screensRoot);
 
             ScreenFactory.BuildSplash(screensRoot.transform);
@@ -131,69 +130,60 @@ namespace VKing.Editor.UIBuilder
             ScreenFactory.BuildGameplayHUD(screensRoot.transform);
             ScreenFactory.BuildConfirmModal(screensRoot.transform);
 
-            // â”€â”€ 8. Wire navigator's screen array â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 8. Wire navigator's screen array
             var allScreens = screensRoot.GetComponentsInChildren<UIScreen>(includeInactive: true);
             SetField(navigator, "_allScreens", allScreens);
 
-            // â”€â”€ 9. Toast and Loading overlays â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 9. Toast, Loading, Error, and Promotion overlays
             BuildToastOverlay(canvas.transform);
             BuildLoadingOverlay(canvas.transform);
+            BuildErrorDialog(canvas.transform);
+            BuildPromotionPicker(canvas.transform);
 
-            // â”€â”€ 10. Show splash screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 10. Show splash screen
             var splash = screensRoot.transform.Find("SplashScreen")?.gameObject;
             splash?.SetActive(true);
 
-            // â”€â”€ 11. Mark scene dirty â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            // 11. Align Game View and mark scene dirty
             if (!Application.isBatchMode)
             {
-                EditorApplication.ExecuteMenuItem("Tools/VK Chess/Set Game View Portrait 1080×1920");
+                EditorApplication.ExecuteMenuItem("Tools/VK Chess/Set Game View Landscape 1920×1080");
             }
 
             UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(
                 UnityEngine.SceneManagement.SceneManager.GetActiveScene());
 
-            Debug.Log($"[UIBuilder] âœ… Done! {allScreens.Length} screens generated.");
-            Debug.Log("[UIBuilder] â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•");
+            Debug.Log($"[UIBuilder] Done! {allScreens.Length} screens generated.");
 
             if (!Application.isBatchMode)
             {
                 EditorUtility.DisplayDialog(
                     "VK Chess UI Generated",
-                    $"All 29 screens generated successfully.\n\n" +
-                    $"Screens: {allScreens.Length}\n" +
-                    $"Root:    {GeneratedRootName}\n\n" +
-                    "Press Play to test navigation.\n" +
-                    "Run  Tools -> VK Chess -> Validate UI  to check for issues.",
+                    $"Generated {allScreens.Length} screens + overlays.\n\n" +
+                    $"Root: {GeneratedRootName}\n\n" +
+                    "Run Tools -> VK Chess -> Validate UI to inspect.",
                     "OK");
             }
         }
 
-        // â”€â”€ UI Camera â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        // Lives at scene root (NOT under [VKing_GeneratedUI]) so it survives the
-        // singleton deduplication Destroy() calls that fire on Play Mode entry.
-        // ScreenSpaceOverlay canvases don't need a camera to render, but Unity
-        // shows "No cameras rendering" in the Game view when no Camera exists.
+        // ── UI Camera ────────────────────────────────────────────────────────
 
         static void BuildUICamera()
         {
-            // Remove any stale named camera first
             var stale = GameObject.Find(CameraName);
             if (stale != null) Object.DestroyImmediate(stale);
 
-            // If a different camera already exists (e.g. Main Camera), leave it
             if (Object.FindAnyObjectByType<Camera>() != null)
             {
-                Debug.Log("[UIBuilder] Existing camera found â€” skipping UICamera creation.");
+                Debug.Log("[UIBuilder] Existing camera found — skipping UICamera creation.");
                 return;
             }
 
             var camGO = new GameObject(CameraName, typeof(Camera), typeof(AudioListener));
-            // Scene root â€” NOT parented to [VKing_GeneratedUI]
-
             var cam = camGO.GetComponent<Camera>();
             cam.clearFlags       = CameraClearFlags.SolidColor;
-            cam.backgroundColor  = new Color(0.063f, 0.075f, 0.11f, 1f); // #10131C
-            cam.cullingMask      = 0;      // render no geometry â€” UI is ScreenSpaceOverlay
+            cam.backgroundColor  = new Color(0.063f, 0.075f, 0.11f, 1f);
+            cam.cullingMask      = 0;
             cam.orthographic     = true;
             cam.orthographicSize = 5f;
             cam.nearClipPlane    = -1f;
@@ -203,28 +193,24 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] UICamera created at scene root.");
         }
 
-        // â”€â”€ EventSystem â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-        // Also at scene root so it can't be parented-destroyed.
+        // ── EventSystem ──────────────────────────────────────────────────────
 
         static void BuildEventSystem()
         {
-            // Remove stale named EventSystem
             var stale = GameObject.Find(EventSystemName);
             if (stale != null) Object.DestroyImmediate(stale);
 
             if (Object.FindAnyObjectByType<EventSystem>() != null)
             {
-                Debug.Log("[UIBuilder] Existing EventSystem found â€” skipping creation.");
+                Debug.Log("[UIBuilder] Existing EventSystem found — skipping creation.");
                 return;
             }
 
-            var es = new GameObject(EventSystemName,
-                typeof(EventSystem), typeof(StandaloneInputModule));
-            // Scene root
+            new GameObject(EventSystemName, typeof(EventSystem), typeof(StandaloneInputModule));
             Debug.Log("[UIBuilder] EventSystem created at scene root.");
         }
 
-        // â”€â”€ Canvas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Canvas ───────────────────────────────────────────────────────────
 
         static GameObject BuildCanvas(Transform parent)
         {
@@ -241,16 +227,16 @@ namespace VKing.Editor.UIBuilder
 
             var cs = go.GetComponent<CanvasScaler>();
             cs.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);  // 1920 x 1080
+            cs.referenceResolution = new Vector2(Theme.RefW, Theme.RefH);
             cs.matchWidthOrHeight  = 0.5f;
             cs.screenMatchMode     = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
 
             SetStretch(go);
-            Debug.Log("[UIBuilder] Canvas configured (1080x1920 Portrait).");
+            Debug.Log("[UIBuilder] Canvas configured (1920x1080 Landscape, Match 0.5).");
             return go;
         }
 
-        // â”€â”€ Modal blocker â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Modal blocker ────────────────────────────────────────────────────
 
         static GameObject BuildModalBlocker(Transform parent)
         {
@@ -259,16 +245,17 @@ namespace VKing.Editor.UIBuilder
             SetStretch(go);
             go.GetComponent<Image>().color = Theme.ModalOverlay;
             go.AddComponent<Button>();
-            go.SetActive(false);
 
+            // Configure overrideSorting BEFORE SetActive(false) so Unity serializes m_OverrideSorting: 1.
             var oc = go.AddComponent<Canvas>();
             oc.overrideSorting = true;
             oc.sortingOrder    = 90;
             go.AddComponent<GraphicRaycaster>();
+            go.SetActive(false);
             return go;
         }
 
-        // â”€â”€ Toast overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Toast overlay ────────────────────────────────────────────────────
 
         static void BuildToastOverlay(Transform parent)
         {
@@ -276,22 +263,24 @@ namespace VKing.Editor.UIBuilder
             panel.transform.SetParent(parent, false);
 
             var rt = panel.GetComponent<RectTransform>();
-            rt.anchorMin = new Vector2(0.1f, 0.06f);
-            rt.anchorMax = new Vector2(0.9f, 0.06f);
+            rt.anchorMin = new Vector2(0.15f, 0.06f);
+            rt.anchorMax = new Vector2(0.85f, 0.06f);
             rt.pivot     = new Vector2(0.5f, 0);
             rt.sizeDelta = new Vector2(0, 70);
             UIComponents.ApplySprite(panel, SpriteGen.PillDarkGold, Color.white, Image.Type.Sliced);
+            panel.GetComponent<Image>().raycastTarget = false;
 
             var textGO = new GameObject("ToastText", typeof(RectTransform));
             textGO.transform.SetParent(panel.transform, false);
             SetStretch(textGO);
 
             var tmp = textGO.AddComponent<TextMeshProUGUI>();
-            tmp.text               = "";
-            tmp.fontSize           = Theme.FontSm;
-            tmp.color              = Theme.TextPrimary;
-            tmp.alignment          = TextAlignmentOptions.Center;
-            tmp.enableWordWrapping = false;
+            tmp.text             = "";
+            tmp.fontSize         = Theme.FontSm;
+            tmp.color            = Theme.TextPrimary;
+            tmp.alignment        = TextAlignmentOptions.Center;
+            tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.raycastTarget    = false;
 
             var toast = panel.AddComponent<VKing.UI.ToastNotification>();
             SetField(toast, "_panel",       panel);
@@ -300,12 +289,11 @@ namespace VKing.Editor.UIBuilder
             var oc = panel.AddComponent<Canvas>();
             oc.overrideSorting = true;
             oc.sortingOrder    = 100;
-            panel.AddComponent<GraphicRaycaster>();
             panel.SetActive(false);
             Debug.Log("[UIBuilder] ToastOverlay created.");
         }
 
-        // â”€â”€ Loading overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Loading overlay ──────────────────────────────────────────────────
 
         static void BuildLoadingOverlay(Transform parent)
         {
@@ -364,6 +352,7 @@ namespace VKing.Editor.UIBuilder
             var loading = panel.AddComponent<VKing.UI.LoadingOverlay>();
             SetField(loading, "_panel",       panel);
             SetField(loading, "_messageText", tmp);
+            SetField(loading, "_spinner",     ringGO);
 
             var oc = panel.AddComponent<Canvas>();
             oc.overrideSorting = true;
@@ -373,7 +362,89 @@ namespace VKing.Editor.UIBuilder
             Debug.Log("[UIBuilder] LoadingOverlay created.");
         }
 
-        // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // ── Error dialog ─────────────────────────────────────────────────────
+
+        static void BuildErrorDialog(Transform parent)
+        {
+            var overlay = new GameObject("ErrorDialog", typeof(RectTransform), typeof(Image));
+            overlay.transform.SetParent(parent, false);
+            SetStretch(overlay);
+            overlay.GetComponent<Image>().color = Theme.ModalOverlay;
+
+            var card = UIComponents.Card("ErrorCard", overlay.transform, 720, 340);
+            card.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+
+            var title = UIComponents.Text("Title", card.transform, "Error", Theme.FontTitle,
+                Theme.Error, TextAlignmentOptions.Center, 640, 48, bold: true);
+            title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 95);
+
+            var msg = UIComponents.Text("Message", card.transform, "", Theme.FontBody,
+                Theme.TextSecondary, TextAlignmentOptions.Center, 640, 100);
+            msg.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 10);
+
+            var retry = UIComponents.PrimaryButton("RetryBtn", card.transform, "Retry", 240, 56);
+            retry.GetComponent<RectTransform>().anchoredPosition = new Vector2(140, -95);
+            var dismiss = UIComponents.SecondaryButton("DismissBtn", card.transform, "Dismiss", 240, 56);
+            dismiss.GetComponent<RectTransform>().anchoredPosition = new Vector2(-140, -95);
+
+            var dlg = overlay.AddComponent<VKing.UI.ErrorDialog>();
+            SetField(dlg, "_panel", overlay);
+            SetField(dlg, "_titleText", title);
+            SetField(dlg, "_messageText", msg);
+            SetField(dlg, "_retryButton", retry);
+            SetField(dlg, "_dismissButton", dismiss);
+
+            var oc = overlay.AddComponent<Canvas>();
+            oc.overrideSorting = true;
+            oc.sortingOrder    = 98;
+            overlay.AddComponent<GraphicRaycaster>();
+            overlay.SetActive(false);
+        }
+
+        // ── Promotion picker ─────────────────────────────────────────────────
+
+        static void BuildPromotionPicker(Transform parent)
+        {
+            var overlay = new GameObject("PromotionPicker", typeof(RectTransform), typeof(Image));
+            overlay.transform.SetParent(parent, false);
+            SetStretch(overlay);
+            overlay.GetComponent<Image>().color = Theme.ModalOverlay;
+
+            var card = UIComponents.Card("PromotionCard", overlay.transform, 760, 260);
+            card.GetComponent<RectTransform>().anchoredPosition = Vector2.zero;
+
+            var title = UIComponents.Text("Title", card.transform, "Choose Promotion", Theme.FontH2,
+                Theme.Gold, TextAlignmentOptions.Center, 680, 42, bold: true);
+            title.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 82);
+
+            var q = UIComponents.PrimaryButton("QueenBtn",  card.transform, "Queen",  150, 56);
+            var r = UIComponents.PrimaryButton("RookBtn",   card.transform, "Rook",   150, 56);
+            var b = UIComponents.PrimaryButton("BishopBtn", card.transform, "Bishop", 150, 56);
+            var n = UIComponents.PrimaryButton("KnightBtn", card.transform, "Knight", 150, 56);
+            q.GetComponent<RectTransform>().anchoredPosition = new Vector2(-255, -10);
+            r.GetComponent<RectTransform>().anchoredPosition = new Vector2(-85, -10);
+            b.GetComponent<RectTransform>().anchoredPosition = new Vector2(85, -10);
+            n.GetComponent<RectTransform>().anchoredPosition = new Vector2(255, -10);
+
+            var cancel = UIComponents.SecondaryButton("CancelBtn", card.transform, "Cancel", 200, 46);
+            cancel.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, -86);
+
+            var picker = overlay.AddComponent<VKing.UI.PromotionPickerUI>();
+            SetField(picker, "_panel", overlay);
+            SetField(picker, "_queenButton", q);
+            SetField(picker, "_rookButton", r);
+            SetField(picker, "_bishopButton", b);
+            SetField(picker, "_knightButton", n);
+            SetField(picker, "_cancelButton", cancel);
+
+            var oc = overlay.AddComponent<Canvas>();
+            oc.overrideSorting = true;
+            oc.sortingOrder    = 94;
+            overlay.AddComponent<GraphicRaycaster>();
+            overlay.SetActive(false);
+        }
+
+        // ── Helpers ──────────────────────────────────────────────────────────
 
         static void SetStretch(GameObject go)
         {
@@ -417,22 +488,14 @@ namespace VKing.Editor.UIBuilder
             var existing = GameObject.Find(GeneratedRootName);
             if (existing == null) return true;
             return EditorUtility.DisplayDialog(
-                "VK Chess â€” UI Already Exists",
+                "VK Chess — UI Already Exists",
                 "Generated UI already exists in this scene.\nReplace it?",
                 "Replace", "Cancel");
         }
 
-        /// <summary>
-        /// Destroy ALL objects named [VKing_GeneratedUI] in the active scene.
-        /// Also cleans up the named camera and event system we created.
-        /// GameObject.Find() returns only the FIRST match, so we must use
-        /// FindObjectsByType to catch every duplicate.
-        /// </summary>
         static void DestroyAllGenerated()
         {
             int count = 0;
-
-            // Destroy every [VKing_GeneratedUI] root (there may be duplicates from prior runs)
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             foreach (var go in scene.GetRootGameObjects())
             {
@@ -443,7 +506,6 @@ namespace VKing.Editor.UIBuilder
                 }
             }
 
-            // Destroy named camera and event system (they live at scene root separately)
             var cam = GameObject.Find(CameraName);
             if (cam != null) { UnityEditor.Undo.DestroyObjectImmediate(cam); count++; }
 
@@ -456,4 +518,3 @@ namespace VKing.Editor.UIBuilder
     }
 }
 #endif
-

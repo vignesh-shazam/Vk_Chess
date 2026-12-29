@@ -33,8 +33,9 @@ namespace VKing.UI.Screens
 
         protected override void OnScreenShow()
         {
-            if (_loadingBar  != null) _loadingBar.value = 0f;
-            if (_percentText != null) _percentText.text = "0%";
+            if (_loadingBar   != null) _loadingBar.value = 0f;
+            if (_percentText  != null) _percentText.text = "0%";
+            if (_loadingLabel != null) _loadingLabel.text = "Loading...";
 
             // Start intro animation first; loading kicks in after a short lead-in
             _animator?.PlayIntro();

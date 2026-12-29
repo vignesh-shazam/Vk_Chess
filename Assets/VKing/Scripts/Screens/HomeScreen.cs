@@ -34,37 +34,53 @@ namespace VKing.UI.Screens
         [SerializeField] private Button _addCoinsButton;
         [SerializeField] private Button _notificationsButton;
 
-        private bool _listenersBound;
-
         protected override void OnScreenShow()
         {
-            BindListeners();
             RefreshHeader();
             RefreshNotifications();
         }
 
-        private void BindListeners()
+        protected override void BindListeners()
         {
-            if (_listenersBound) return;
-            _listenersBound = true;
-
             if (_carousel != null)
+            {
+                _carousel.OnModeLaunched -= HandleModeLaunched;
                 _carousel.OnModeLaunched += HandleModeLaunched;
+            }
 
-            _rewardsButton?.onClick.AddListener(OnRewardsPressed);
-            _leaderboardButton?.onClick.AddListener(OnLeaderboardPressed);
-            _shopButton?.onClick.AddListener(OnShopPressed);
-            _settingsButton?.onClick.AddListener(OnSettingsPressed);
-
-            _avatarButton?.onClick.AddListener(OnProfilePressed);
-            _addCoinsButton?.onClick.AddListener(OnAddCoinsPressed);
-            _notificationsButton?.onClick.AddListener(OnNotificationsPressed);
+            BindBtn(_rewardsButton,       OnRewardsPressed);
+            BindBtn(_leaderboardButton,   OnLeaderboardPressed);
+            BindBtn(_shopButton,          OnShopPressed);
+            BindBtn(_settingsButton,      OnSettingsPressed);
+            BindBtn(_avatarButton,        OnProfilePressed);
+            BindBtn(_addCoinsButton,      OnAddCoinsPressed);
+            BindBtn(_notificationsButton, OnNotificationsPressed);
         }
 
-        private void OnDestroy()
+        protected override void UnbindListeners()
         {
             if (_carousel != null)
                 _carousel.OnModeLaunched -= HandleModeLaunched;
+
+            UnbindBtn(_rewardsButton,       OnRewardsPressed);
+            UnbindBtn(_leaderboardButton,   OnLeaderboardPressed);
+            UnbindBtn(_shopButton,          OnShopPressed);
+            UnbindBtn(_settingsButton,      OnSettingsPressed);
+            UnbindBtn(_avatarButton,        OnProfilePressed);
+            UnbindBtn(_addCoinsButton,      OnAddCoinsPressed);
+            UnbindBtn(_notificationsButton, OnNotificationsPressed);
+        }
+
+        private static void BindBtn(Button b, UnityEngine.Events.UnityAction a)
+        {
+            if (b == null) return;
+            b.onClick.RemoveListener(a);
+            b.onClick.AddListener(a);
+        }
+
+        private static void UnbindBtn(Button b, UnityEngine.Events.UnityAction a)
+        {
+            if (b != null) b.onClick.RemoveListener(a);
         }
 
         // ── Carousel Mode Routing ────────────────────────────────────────────
@@ -116,15 +132,12 @@ namespace VKing.UI.Screens
         {
             string playerName = PlayerPrefs.GetString("player_display_name", "");
             if (string.IsNullOrEmpty(playerName))
-                playerName = PlayerPrefs.GetString("auth_display_name", "Vignesh");
+                playerName = PlayerPrefs.GetString("auth_display_name", "Player");
 
-            int level = PlayerPrefs.GetInt("player_level", 12);
-            if (level < 1) level = 12;
+            int level = PlayerPrefs.GetInt("player_level", 1);
+            if (level < 1) level = 1;
 
-            // Read live CoinWallet balance if stored, fallback to 12,540 initial display
-            int coins = PlayerPrefs.HasKey("coin_wallet_balance")
-                ? PlayerPrefs.GetInt("coin_wallet_balance", 12540)
-                : 12540;
+            int coins = PlayerPrefs.GetInt("coin_wallet_balance", 0);
 
             if (_usernameText != null) _usernameText.text = playerName;
             if (_levelText != null)    _levelText.text    = $"Level {level}";
@@ -133,7 +146,7 @@ namespace VKing.UI.Screens
 
         private void RefreshNotifications()
         {
-            int unread = PlayerPrefs.GetInt("unread_notifications_count", 1);
+            int unread = PlayerPrefs.GetInt("unread_notifications_count", 0);
             if (_notificationBadge != null)
                 _notificationBadge.SetActive(unread > 0);
             if (_notificationCountText != null)

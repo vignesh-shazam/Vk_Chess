@@ -12,6 +12,9 @@ namespace ChessRealms.Core
     {
         public static SceneController Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => Instance = null;
+
         [Header("Loading Screen")]
         [SerializeField] private GameObject _loadingScreenPrefab;
 
@@ -29,6 +32,12 @@ namespace ChessRealms.Core
             DontDestroyOnLoad(gameObject);
         }
 
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
+        }
+
         // ------------------------------------------------------------------ //
         //  Public API
         // ------------------------------------------------------------------ //
@@ -43,11 +52,15 @@ namespace ChessRealms.Core
 
         public void UnloadScene(SceneName scene)
         {
-            SceneManager.UnloadSceneAsync(scene.ToString());
+            if (_isLoading) return;
+            var target = scene.ToString();
+            if (!SceneManager.GetSceneByName(target).isLoaded) return;
+            SceneManager.UnloadSceneAsync(target);
         }
 
         public void ReloadCurrentScene()
         {
+            if (_isLoading) return;
             var current = SceneManager.GetActiveScene().name;
             StartCoroutine(LoadSceneAsync(current, LoadSceneMode.Single));
         }
@@ -74,10 +87,9 @@ namespace ChessRealms.Core
             while (op.progress < 0.9f)
                 yield return null;
 
-            HideLoadingScreen();
             op.allowSceneActivation = true;
-
             yield return new WaitUntil(() => op.isDone);
+            HideLoadingScreen();
             _isLoading = false;
         }
 

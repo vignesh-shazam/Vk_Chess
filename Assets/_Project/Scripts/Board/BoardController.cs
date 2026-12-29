@@ -156,7 +156,7 @@ namespace ChessRealms.Board
             {
                 for (int r = 0; r < BoardSize; r++)
                 {
-                    bool isLight = (f + r) % 2 == 0;
+                    bool isLight = ChessRealms.Chess.Engine.ChessBoard.IsLightSquare(f, r);
                     _squareViews[f, r].SetBaseMaterial(isLight ? light : dark);
                 }
             }
@@ -192,7 +192,7 @@ namespace ChessRealms.Board
                 for (int rank = 0; rank < BoardSize; rank++)
                 {
                     var sq  = new BoardSquare(file, rank);
-                    bool isLight = (file + rank) % 2 == 0;
+                    bool isLight = ChessRealms.Chess.Engine.ChessBoard.IsLightSquare(file, rank);
 
                     var view = Instantiate(
                         _squareViewPrefab,

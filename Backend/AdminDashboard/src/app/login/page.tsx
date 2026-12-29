@@ -11,10 +11,6 @@ export default function LoginPage() {
   const [info,         setInfo]         = useState("");
   const [loading,      setLoading]      = useState(false);
 
-  function clearAdminCookie() {
-    document.cookie = "admin-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
-  }
-
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -22,48 +18,37 @@ export default function LoginPage() {
     setInfo("");
 
     try {
-      const { data, error: authErr } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password
-      });
-
-      if (authErr || !data?.session?.access_token) {
-        setError(authErr?.message ?? "Login failed. Check your email and password.");
-        return;
-      }
-
-      const maxAgeSecs = rememberMe ? 60 * 60 * 24 : 60 * 60;
-      const expires    = new Date(Date.now() + maxAgeSecs * 1000).toUTCString();
-      document.cookie  = `admin-token=${data.session.access_token}; path=/; expires=${expires}; SameSite=Lax`;
-
-      // Verify server-side middleware + is_admin authorization before leaving /login
-      const verifyRes = await fetch("/api/admin/config", {
-        method: "GET",
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
         credentials: "same-origin",
-        cache: "no-store"
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          rememberMe
+        })
       });
 
-      if (verifyRes.status === 401) {
-        clearAdminCookie();
-        setError("Session verification failed (401). Please check Supabase configuration and try again.");
+      const payload = await res.json().catch(() => ({}));
+
+      if (res.status === 401) {
+        setError(payload?.error ?? "Invalid email or password.");
         return;
       }
 
-      if (verifyRes.status === 403) {
-        clearAdminCookie();
-        setError("Access denied: this account does not have admin privileges.");
+      if (res.status === 403) {
+        setError(payload?.error ?? "Access denied: this account does not have admin privileges.");
         return;
       }
 
-      if (!verifyRes.ok && verifyRes.status !== 500) {
-        clearAdminCookie();
-        setError(`Unexpected authorization response (HTTP ${verifyRes.status}).`);
+      if (!res.ok) {
+        setError(payload?.error ?? `Login failed (HTTP ${res.status}). Please try again.`);
         return;
       }
 
       window.location.assign("/dashboard");
     } catch (err) {
-      clearAdminCookie();
       const msg = err instanceof Error ? err.message : "Unable to reach authentication server.";
       setError(msg);
     } finally {

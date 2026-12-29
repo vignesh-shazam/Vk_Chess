@@ -7,23 +7,23 @@ EditorBuildSettings:
   m_Scenes:
   - enabled: 1
     path: Assets/_Project/Scenes/Bootstrap.unity
-    guid: 00000000000000000000000000000001
+    guid: 71405a94254e07049ba74b0f9de6fc5e
     buildIndex: 0
   - enabled: 1
     path: Assets/_Project/Scenes/MainMenu.unity
-    guid: 00000000000000000000000000000002
+    guid: f73ad104de2a5a7459a6ce8f04f81ba8
     buildIndex: 1
   - enabled: 1
     path: Assets/_Project/Scenes/GameplayOffline.unity
-    guid: 00000000000000000000000000000003
+    guid: 4409ea6069159d649977d93c04b00a96
     buildIndex: 2
   - enabled: 1
     path: Assets/_Project/Scenes/GameplayOnline.unity
-    guid: 00000000000000000000000000000004
+    guid: 15116240f5b46ae40b3a23b5b569de81
     buildIndex: 3
   - enabled: 1
     path: Assets/_Project/Scenes/BoardPreview.unity
-    guid: 00000000000000000000000000000005
+    guid: dfd96052ffd5a184e9bf92fe898f8d77
     buildIndex: 4
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -96,10 +96,10 @@ namespace VKing.UI
         public const float AnimNormal = 0.25f;
         public const float AnimSlow   = 0.4f;
 
-        // ── Reference resolution (canvas scaler) ────────────────────────────
+        // ── Reference resolution (canvas scaler: landscape 1920x1080) ────────
 
-        public const float RefWidth  = 1080f;
-        public const float RefHeight = 1920f;
+        public const float RefWidth  = 1920f;
+        public const float RefHeight = 1080f;
 
         // ── Helpers ──────────────────────────────────────────────────────────
 

@@ -3,6 +3,8 @@
   "rootNamespace": "ChessRealms.Tests",
   "references": [
     "ChessRealms",
+    "VKing.UI",
+    "Unity.TextMeshPro",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner"
   ],

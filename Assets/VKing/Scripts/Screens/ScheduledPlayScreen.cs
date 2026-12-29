@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace VKing.UI.Screens
 {
-    /// <summary>Screen 22 — Scheduled Match setup.</summary>
+    /// <summary>Screen 22 — Scheduled Match setup (honest unavailable state until Stage 5).</summary>
     public class ScheduledPlayScreen : UIScreen
     {
         [SerializeField] private TextMeshProUGUI _selectedDateText;
@@ -16,9 +16,7 @@ namespace VKing.UI.Screens
 
         public void OnSchedulePressed()
         {
-            // Real: ScheduleService.CreateInvite(...)
-            ToastNotification.Show("Match scheduled! Opponent will be notified.");
-            ScreenNavigator.Instance?.Back();
+            ToastNotification.Show("Scheduled matches require backend integration (Stage 5).");
         }
 
         private void RefreshDisplay()

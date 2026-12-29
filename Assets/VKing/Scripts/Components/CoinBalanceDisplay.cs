@@ -1,40 +1,38 @@
 using TMPro;
 using UnityEngine;
 using ChessRealms.Core;
-using ChessRealms.Economy;
 
 namespace VKing.UI
 {
     /// <summary>
     /// Displays the player's current coin balance.
     /// Subscribes to CoinsEarnedEvent and CoinsSpentEvent to auto-refresh.
-    /// Place in any header/HUD panel.
+    /// Uses plain ASCII formatting (no raw emojis/mojibake); pair with a coin icon sprite.
     /// </summary>
     public class CoinBalanceDisplay : MonoBehaviour
     {
         [SerializeField] private TextMeshProUGUI _balanceText;
-        [SerializeField] private string          _format = "🪙 {0:N0}";
+        [SerializeField] private string          _format = "{0:N0}";
 
         private void OnEnable()
         {
-            EventBus.Subscribe<CoinsEarnedEvent>(OnCoinsChanged);
-            EventBus.Subscribe<CoinsSpentEvent>(OnCoinsChanged);
+            EventBus.Subscribe<CoinsEarnedEvent>(OnCoinsEarned);
+            EventBus.Subscribe<CoinsSpentEvent>(OnCoinsSpent);
             Refresh();
         }
 
         private void OnDisable()
         {
-            EventBus.Unsubscribe<CoinsEarnedEvent>(OnCoinsChanged);
-            EventBus.Unsubscribe<CoinsSpentEvent>(OnCoinsChanged);
+            EventBus.Unsubscribe<CoinsEarnedEvent>(OnCoinsEarned);
+            EventBus.Unsubscribe<CoinsSpentEvent>(OnCoinsSpent);
         }
 
-        private void OnCoinsChanged(CoinsEarnedEvent _) => Refresh();
-        private void OnCoinsChanged(CoinsSpentEvent _)  => Refresh();
+        private void OnCoinsEarned(CoinsEarnedEvent _) => Refresh();
+        private void OnCoinsSpent(CoinsSpentEvent _)   => Refresh();
 
-        private void Refresh()
+        public void Refresh()
         {
-            // CoinWallet reads PlayerPrefs, so we can read without a service reference
-            int balance = UnityEngine.PlayerPrefs.GetInt("coin_wallet_balance", 0);
+            int balance = PlayerPrefs.GetInt("coin_wallet_balance", 0);
             if (_balanceText != null)
                 _balanceText.text = string.Format(_format, balance);
         }

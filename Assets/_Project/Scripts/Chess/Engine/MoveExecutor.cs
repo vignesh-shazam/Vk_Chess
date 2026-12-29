@@ -9,19 +9,55 @@ namespace ChessRealms.Chess.Engine
     /// </summary>
     public static class MoveExecutor
     {
+        /// <summary>Reversible snapshot for zero-allocation in-place move execution.</summary>
+        public readonly struct MoveUndo
+        {
+            public readonly ChessPiece MovedPiece;
+            public readonly ChessPiece CapturedPiece;
+            public readonly BoardSquare CapturedSquare;
+            public readonly GameState PrevState;
+
+            public MoveUndo(ChessPiece moved, ChessPiece captured, BoardSquare capturedSq, GameState prevState)
+            {
+                MovedPiece = moved;
+                CapturedPiece = captured;
+                CapturedSquare = capturedSq;
+                PrevState = prevState;
+            }
+        }
+
         public static void ApplyMove(ChessBoard board, ref GameState state, ChessMove move)
         {
+            ApplyMoveInPlace(board, ref state, move);
+        }
+
+        /// <summary>Applies a move in place with zero heap allocation (aside from immutable GameState), returning undo info.</summary>
+        public static MoveUndo ApplyMoveInPlace(ChessBoard board, ref GameState state, ChessMove move)
+        {
+            var prevState  = state;
             var piece      = board[move.From];
-            var captured   = board[move.To];
             bool isPawn    = piece.Type == ChessPieceType.Pawn;
+
+            BoardSquare capSq = move.To;
+            ChessPiece captured;
+            if (move.IsEnPassant)
+            {
+                int dir = piece.Color == ChessColor.White ? -1 : 1;
+                capSq = new BoardSquare(move.To.File, move.To.Rank + dir);
+                captured = board[capSq];
+            }
+            else
+            {
+                captured = board[move.To];
+            }
+
             bool isCapture = !captured.IsEmpty || move.IsEnPassant;
 
             // ---- Update board ----
             MoveGenerator.ApplyMoveToBoard(board, state, move);
 
             // ---- Castling rights ----
-            var castling = state.Castling;
-            castling = UpdateCastlingRights(castling, move.From, move.To);
+            var castling = UpdateCastlingRights(state.Castling, move.From, move.To);
 
             // ---- En passant target ----
             var ep = BoardSquare.Invalid;
@@ -39,6 +75,34 @@ namespace ChessRealms.Chess.Engine
             var nextSide = MoveGenerator.Opponent(state.SideToMove);
 
             state = new GameState(nextSide, castling, ep, halfMove, fullMove);
+            return new MoveUndo(piece, captured, capSq, prevState);
+        }
+
+        /// <summary>Reverses a move previously applied with ApplyMoveInPlace.</summary>
+        public static void UnmakeMoveInPlace(ChessBoard board, ref GameState state, ChessMove move, in MoveUndo undo)
+        {
+            state = undo.PrevState;
+
+            if (move.IsCastle)
+            {
+                bool kingside = move.Special == SpecialMoveType.CastleKingside;
+                int  rank     = move.From.Rank;
+                var  rookFrom = new BoardSquare(kingside ? 7 : 0, rank);
+                var  rookTo   = new BoardSquare(kingside ? 5 : 3, rank);
+                board.MovePiece(rookTo, rookFrom);
+            }
+
+            board[move.From] = undo.MovedPiece;
+
+            if (move.IsEnPassant)
+            {
+                board[move.To] = ChessPiece.Empty;
+                board[undo.CapturedSquare] = undo.CapturedPiece;
+            }
+            else
+            {
+                board[move.To] = undo.CapturedPiece;
+            }
         }
 
         // ------------------------------------------------------------------ //

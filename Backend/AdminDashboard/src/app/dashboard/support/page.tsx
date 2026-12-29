@@ -1,5 +1,7 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
 import { PageHeader, GoldButton, Badge, Card } from "@/components/ui/PageHeader";
+import { AdminActionButton } from "@/components/ui/AdminActionButton";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,7 @@ const BADGE_COLOR: Record<string, "yellow"|"gray"|"green"> = {
 export default async function SupportPage({
   searchParams,
 }: { searchParams: { status?: string } }) {
+  await requireAdminPage();
   const status  = searchParams.status ?? "Pending";
   const reports = await getReports(status);
 
@@ -95,12 +98,16 @@ export default async function SupportPage({
                   </td>
                   <td className="py-3">
                     <div className="flex gap-2">
-                      <a href={`/api/admin/reports/${r.report_id}/action?action=ActionTaken`}
-                        className="p-1.5 rounded-lg text-xs hover:bg-green-500/10 transition-colors"
-                        style={{ border: "1px solid rgba(255,255,255,0.08)" }} title="Resolve">✅</a>
-                      <a href={`/api/admin/reports/${r.report_id}/action?action=Dismissed`}
-                        className="p-1.5 rounded-lg text-xs hover:bg-red-500/10 transition-colors"
-                        style={{ border: "1px solid rgba(255,255,255,0.08)" }} title="Dismiss">❌</a>
+                      <AdminActionButton
+                        endpoint={`/api/admin/reports/${r.report_id}/action`}
+                        body={{ action: "ActionTaken" }}
+                        className="p-1.5 rounded-lg text-xs hover:bg-green-500/10 transition-colors disabled:opacity-50"
+                        style={{ border: "1px solid rgba(255,255,255,0.08)" }} title="Resolve">✅</AdminActionButton>
+                      <AdminActionButton
+                        endpoint={`/api/admin/reports/${r.report_id}/action`}
+                        body={{ action: "Dismissed" }}
+                        className="p-1.5 rounded-lg text-xs hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                        style={{ border: "1px solid rgba(255,255,255,0.08)" }} title="Dismiss">❌</AdminActionButton>
                     </div>
                   </td>
                 </tr>

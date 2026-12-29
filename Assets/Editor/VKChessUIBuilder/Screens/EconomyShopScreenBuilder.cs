@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,7 +40,7 @@ namespace VKing.Editor.UIBuilder
             var day7 = UIComponents.Card("Day_7", t, 930, 140);
             Place(day7, new Vector2(0, -225));
             MakeIcon("D7Gift", day7.transform, SpriteGen.IconGift, 64, Theme.Gold, new Vector2(-320, 0));
-            UIComponents.Text("D7Title", day7.transform, "Day 7 â€” Special Reward", Theme.FontTitle,
+            UIComponents.Text("D7Title", day7.transform, "Day 7 — Special Reward", Theme.FontTitle,
                 Theme.Gold, TextAlignmentOptions.Center, 600, 50, bold: true);
 
             var claim = UIComponents.PrimaryButton("ClaimBtn", t, "Claim Reward", 420, 62);

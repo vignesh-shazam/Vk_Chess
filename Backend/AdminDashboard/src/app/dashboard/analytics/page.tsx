@@ -1,4 +1,5 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
 import { PageHeader, Card } from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,7 @@ const WEEKLY_DATA = [
 const maxAds = Math.max(...WEEKLY_DATA.map(d => d.ads));
 
 export default async function AnalyticsPage() {
+  await requireAdminPage();
   const ads = await getAdStats();
 
   return (

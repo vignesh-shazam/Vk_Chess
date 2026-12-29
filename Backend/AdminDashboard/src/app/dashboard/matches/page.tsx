@@ -1,4 +1,5 @@
 import { getServiceClient } from "@/lib/supabase";
+import { requireAdminPage } from "@/lib/auth";
 import { PageHeader, GoldButton, Badge, Card } from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ const ROOM_COINS: Record<string, { coins: string; color: string }> = {
 };
 
 export default async function MatchesPage({ searchParams }: { searchParams: { period?: string } }) {
+  await requireAdminPage();
   const matches = await getMatches();
 
   return (

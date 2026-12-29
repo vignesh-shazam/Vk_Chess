@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace VKing.UI.Screens
 {
-    /// <summary>Screen 23 — Notifications inbox.</summary>
+    /// <summary>Screen 23 — Notifications inbox (null-safe).</summary>
     public class NotificationsScreen : UIScreen
     {
         [SerializeField] private Transform  _listParent;
@@ -13,15 +13,13 @@ namespace VKing.UI.Screens
 
         private void PopulateList()
         {
-            foreach (Transform child in _listParent) Destroy(child.gameObject);
-            // Placeholder — real data from NotificationService
-            bool hasNotifications = false;
-            if (_emptyState != null) _emptyState.SetActive(!hasNotifications);
+            ClearChildren(_listParent);
+            if (_emptyState != null) _emptyState.SetActive(true);
         }
 
         public void OnClearAllPressed()
         {
-            foreach (Transform child in _listParent) Destroy(child.gameObject);
+            ClearChildren(_listParent);
             if (_emptyState != null) _emptyState.SetActive(true);
         }
     }

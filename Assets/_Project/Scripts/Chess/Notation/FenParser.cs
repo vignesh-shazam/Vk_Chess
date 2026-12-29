@@ -25,9 +25,9 @@ namespace ChessRealms.Chess.Notation
             if (string.IsNullOrWhiteSpace(fen))
                 throw new FormatException("FEN string is null or empty.");
 
-            var parts = fen.Trim().Split(' ');
-            if (parts.Length < 4)
-                throw new FormatException($"FEN has fewer than 4 fields: '{fen}'");
+            var parts = fen.Trim().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 4 || parts.Length > 6)
+                throw new FormatException($"FEN must have 4 to 6 fields, got {parts.Length}: '{fen}'");
 
             // 1. Piece placement
             board.Clear();
@@ -39,18 +39,43 @@ namespace ChessRealms.Chess.Notation
             // 3. Castling availability
             var castling = ParseCastling(parts[2]);
 
-            // 4. En passant target
-            var ep = ParseEnPassant(parts[3]);
+            // 4. En passant target (must be empty and on expected rank for side to move)
+            var ep = ParseEnPassant(parts[3], side, board);
 
-            // 5. Half-move clock (optional)
+            // 5. Half-move clock (optional, must be >= 0)
             int halfMove = 0;
-            if (parts.Length > 4 && int.TryParse(parts[4], out int hm)) halfMove = hm;
+            if (parts.Length > 4)
+            {
+                if (!int.TryParse(parts[4], out halfMove) || halfMove < 0)
+                    throw new FormatException($"Invalid half-move clock: '{parts[4]}'");
+            }
 
-            // 6. Full-move number (optional)
+            // 6. Full-move number (optional, must be >= 1)
             int fullMove = 1;
-            if (parts.Length > 5 && int.TryParse(parts[5], out int fm)) fullMove = fm;
+            if (parts.Length > 5)
+            {
+                if (!int.TryParse(parts[5], out fullMove) || fullMove < 1)
+                    throw new FormatException($"Invalid full-move number: '{parts[5]}'");
+            }
 
             return new GameState(side, castling, ep, halfMove, fullMove);
+        }
+
+        /// <summary>Validates that a parsed board contains exactly one king of each color.</summary>
+        public static bool HasValidKings(ChessBoard board)
+        {
+            int wKings = 0, bKings = 0;
+            for (int f = 0; f < 8; f++)
+            {
+                for (int r = 0; r < 8; r++)
+                {
+                    var p = board[f, r];
+                    if (p.Type != ChessPieceType.King) continue;
+                    if (p.Color == ChessColor.White) wKings++;
+                    else bKings++;
+                }
+            }
+            return wKings == 1 && bKings == 1;
         }
 
         // ------------------------------------------------------------------ //
@@ -76,29 +101,41 @@ namespace ChessRealms.Chess.Notation
 
         private static void ParsePiecePlacement(string placement, ChessBoard board)
         {
-            int rank = 7, file = 0;
-            foreach (char c in placement)
-            {
-                if (c == '/')
-                {
-                    rank--;
-                    file = 0;
-                }
-                else if (char.IsDigit(c))
-                {
-                    file += c - '0';
-                }
-                else
-                {
-                    if (file >= 8 || rank < 0)
-                        throw new FormatException($"FEN placement out of bounds at char '{c}'");
+            var ranks = placement.Split('/');
+            if (ranks.Length != 8)
+                throw new FormatException($"FEN placement must have 8 ranks, got {ranks.Length}");
 
-                    var sq    = new BoardSquare(file, rank);
-                    var color = char.IsUpper(c) ? ChessColor.White : ChessColor.Black;
-                    var type  = CharToPieceType(char.ToLower(c));
-                    board.SetPiece(sq, type, color);
-                    file++;
+            for (int i = 0; i < 8; i++)
+            {
+                int rank = 7 - i;
+                int file = 0;
+                string rankStr = ranks[i];
+                if (rankStr.Length == 0)
+                    throw new FormatException($"FEN rank {8 - i} is empty");
+
+                foreach (char c in rankStr)
+                {
+                    if (c >= '1' && c <= '8')
+                    {
+                        file += c - '0';
+                        if (file > 8)
+                            throw new FormatException($"FEN rank {8 - i} exceeds 8 squares: '{rankStr}'");
+                    }
+                    else
+                    {
+                        if (file >= 8)
+                            throw new FormatException($"FEN placement out of bounds at char '{c}'");
+
+                        var sq    = new BoardSquare(file, rank);
+                        var color = char.IsUpper(c) ? ChessColor.White : ChessColor.Black;
+                        var type  = CharToPieceType(char.ToLower(c));
+                        board.SetPiece(sq, type, color);
+                        file++;
+                    }
                 }
+
+                if (file != 8)
+                    throw new FormatException($"FEN rank {8 - i} has {file} squares instead of 8: '{rankStr}'");
             }
         }
 
@@ -109,20 +146,39 @@ namespace ChessRealms.Chess.Notation
 
         private static CastlingRights ParseCastling(string s)
         {
+            if (string.IsNullOrEmpty(s))
+                throw new FormatException("Castling availability field is empty.");
             if (s == "-") return CastlingRights.None;
+
             var r = CastlingRights.None;
-            if (s.Contains('K')) r |= CastlingRights.WhiteKingside;
-            if (s.Contains('Q')) r |= CastlingRights.WhiteQueenside;
-            if (s.Contains('k')) r |= CastlingRights.BlackKingside;
-            if (s.Contains('q')) r |= CastlingRights.BlackQueenside;
+            foreach (char c in s)
+            {
+                CastlingRights bit = c switch
+                {
+                    'K' => CastlingRights.WhiteKingside,
+                    'Q' => CastlingRights.WhiteQueenside,
+                    'k' => CastlingRights.BlackKingside,
+                    'q' => CastlingRights.BlackQueenside,
+                    _   => throw new FormatException($"Invalid castling char '{c}' in '{s}'")
+                };
+                if ((r & bit) != 0)
+                    throw new FormatException($"Duplicate castling flag '{c}' in '{s}'");
+                r |= bit;
+            }
             return r;
         }
 
-        private static BoardSquare ParseEnPassant(string s)
+        private static BoardSquare ParseEnPassant(string s, ChessColor sideToMove, ChessBoard board)
         {
             if (s == "-") return BoardSquare.Invalid;
             var sq = BoardSquare.FromAlgebraic(s);
-            if (!sq.IsValid) throw new FormatException($"Invalid en passant square: '{s}'");
+            if (!sq.IsValid)
+                throw new FormatException($"Invalid en passant square: '{s}'");
+            int expectedRank = sideToMove == ChessColor.White ? 5 : 2;
+            if (sq.Rank != expectedRank)
+                throw new FormatException($"Invalid en passant rank for {sideToMove}: '{s}'");
+            if (!board[sq].IsEmpty)
+                throw new FormatException($"En passant target square is occupied: '{s}'");
             return sq;
         }
 

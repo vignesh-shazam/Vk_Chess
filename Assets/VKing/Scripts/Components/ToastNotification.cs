@@ -5,18 +5,23 @@ using UnityEngine;
 namespace VKing.UI
 {
     /// <summary>
-    /// Displays a brief toast notification at the bottom of the screen.
+    /// Displays a brief toast notification using unscaled time so it still dismisses while paused.
     /// Call ToastNotification.Show("message") from anywhere.
     /// </summary>
     public class ToastNotification : MonoBehaviour
     {
         public static ToastNotification Instance { get; private set; }
 
-        [SerializeField] private GameObject         _panel;
-        [SerializeField] private TextMeshProUGUI    _messageText;
-        [SerializeField] private float              _displaySeconds = 2.5f;
+        [SerializeField] private GameObject      _panel;
+        [SerializeField] private TextMeshProUGUI _messageText;
+        [SerializeField] private float           _displaySeconds = 2.5f;
 
         private Coroutine _hideCoroutine;
+
+        public bool IsVisible => _panel != null && _panel.activeSelf;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => Instance = null;
 
         private void Awake()
         {
@@ -25,30 +30,58 @@ namespace VKing.UI
             _panel?.SetActive(false);
         }
 
+        private void OnDisable()
+        {
+            StopHideCoroutine();
+        }
+
         private void OnDestroy()
         {
+            StopHideCoroutine();
             if (Instance == this) Instance = null;
         }
 
         public static void Show(string message)
         {
-            if (Instance == null) { Debug.LogWarning("[Toast] No ToastNotification in scene."); return; }
+            if (Instance == null) { Debug.LogWarning($"[Toast] No ToastNotification in scene. Msg: {message}"); return; }
             Instance.DisplayToast(message);
         }
 
-        private void DisplayToast(string message)
+        public static void Dismiss()
         {
-            if (_messageText != null) _messageText.text = message;
-            _panel?.SetActive(true);
+            if (Instance == null) return;
+            Instance.DismissInstance();
+        }
 
-            if (_hideCoroutine != null) StopCoroutine(_hideCoroutine);
-            _hideCoroutine = StartCoroutine(HideAfterDelay());
+        public void DisplayToast(string message)
+        {
+            if (_messageText != null) _messageText.text = message ?? string.Empty;
+            if (_panel != null) _panel.SetActive(true);
+
+            StopHideCoroutine();
+            if (isActiveAndEnabled)
+                _hideCoroutine = StartCoroutine(HideAfterDelay());
+        }
+
+        public void DismissInstance()
+        {
+            StopHideCoroutine();
+            if (_panel != null) _panel.SetActive(false);
+        }
+
+        private void StopHideCoroutine()
+        {
+            if (_hideCoroutine != null)
+            {
+                StopCoroutine(_hideCoroutine);
+                _hideCoroutine = null;
+            }
         }
 
         private IEnumerator HideAfterDelay()
         {
-            yield return new WaitForSeconds(_displaySeconds);
-            // Guard: panel may have been destroyed before coroutine completes
+            yield return new WaitForSecondsRealtime(_displaySeconds);
+            _hideCoroutine = null;
             if (_panel != null) _panel.SetActive(false);
         }
     }

@@ -9,11 +9,13 @@ namespace ChessRealms.Utils
     public abstract class Singleton<T> : MonoBehaviour where T : MonoBehaviour
     {
         private static T _instance;
+        private static bool _isQuitting;
 
         public static T Instance
         {
             get
             {
+                if (_isQuitting) return null;
                 if (_instance == null)
                     _instance = FindFirstObjectByType<T>();
                 return _instance;
@@ -28,6 +30,18 @@ namespace ChessRealms.Utils
                 return;
             }
             _instance = this as T;
+            _isQuitting = false;
+        }
+
+        protected virtual void OnDestroy()
+        {
+            if (_instance == this)
+                _instance = null;
+        }
+
+        protected virtual void OnApplicationQuit()
+        {
+            _isQuitting = true;
         }
     }
 

@@ -88,7 +88,7 @@ namespace ChessRealms.Marketplace
         /// </summary>
         public async Task<bool> EquipAsync(string itemId, CancellationToken ct = default)
         {
-            if (Inventory == null) return false;
+            if (Inventory == null || string.IsNullOrEmpty(itemId)) return false;
 
             if (!Inventory.CanUse(itemId))
             {
@@ -96,15 +96,23 @@ namespace ChessRealms.Marketplace
                 return false;
             }
 
-            // Unequip current
+            // Unequip current — NEVER promote TrialActive to Owned
             var current = Inventory.GetItem(Inventory.EquippedBoardId);
-            if (current != null && current.State == OwnershipState.Equipped)
-                current.State = OwnershipState.Owned;
+            if (current != null)
+            {
+                current.IsEquippedFlag = false;
+                if (current.State == OwnershipState.Equipped)
+                    current.State = OwnershipState.Owned;
+            }
 
-            // Equip new
+            // Equip new — preserve TrialActive so temporary trials cannot escalate to Owned
             var target = Inventory.GetItem(itemId);
             if (target != null)
-                target.State = OwnershipState.Equipped;
+            {
+                target.IsEquippedFlag = true;
+                if (target.State == OwnershipState.Owned)
+                    target.State = OwnershipState.Equipped;
+            }
 
             // Persist selection locally
             PlayerPrefs.SetString("equipped_board_id", itemId);
@@ -129,7 +137,12 @@ namespace ChessRealms.Marketplace
         public async Task<bool> GrantPurchaseAsync(
             string itemId, string purchaseToken, CancellationToken ct = default)
         {
-            if (Inventory == null) return false;
+            if (Inventory == null || string.IsNullOrEmpty(itemId)) return false;
+            if (string.IsNullOrWhiteSpace(purchaseToken))
+            {
+                Debug.LogWarning($"[Inventory] Rejected purchase grant without token: {itemId}");
+                return false;
+            }
 
             var existing = Inventory.GetItem(itemId);
             if (existing != null && existing.IsOwned)
@@ -259,9 +272,10 @@ namespace ChessRealms.Marketplace
             // Guests always have Classic Wood
             inv.Items.Add(new InventoryItem
             {
-                ItemId     = "classic_wood",
-                State      = OwnershipState.Equipped,
-                AcquiredAt = DateTime.UtcNow.ToString("o")
+                ItemId         = "classic_wood",
+                State          = OwnershipState.Equipped,
+                IsEquippedFlag = true,
+                AcquiredAt     = DateTime.UtcNow.ToString("o")
             });
             return inv;
         }

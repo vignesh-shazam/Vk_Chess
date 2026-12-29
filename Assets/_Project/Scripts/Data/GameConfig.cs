@@ -11,11 +11,11 @@ namespace ChessRealms.Data
     public class GameConfig : ScriptableObject
     {
         [Header("Application")]
-        public string AppVersion   = "0.1.0";
+        public string AppVersion   = "0.3.0";
         public string AppName      = "VKing";
         public string AppTagline   = "Rule Every Move.";
         public string PackageId    = "com.vigmate.chess";
-        public int BuildNumber = 1;
+        public int BuildNumber = 12;
 
         [Header("Board")]
         public float SquareSizeWorldUnits = 1f;
@@ -44,9 +44,9 @@ namespace ChessRealms.Data
         public string[] TimeControlLabels = { "1 min", "3 min", "5 min", "10 min", "30 min" };
 
         [Header("Supabase / Backend")]
-        [Tooltip("Set via environment or secrets manager â€” do NOT commit real values")]
+        [Tooltip("Set via environment or secrets manager — do NOT commit real values")]
         public string SupabaseUrl = "https://PLACEHOLDER.supabase.co";
-        [Tooltip("Anon public key â€” safe to ship in client, but keep URL controlled")]
+        [Tooltip("Anon public key — safe to ship in client, but keep URL controlled")]
         public string SupabaseAnonKey = "PLACEHOLDER_ANON_KEY";
     }
 }

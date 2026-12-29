@@ -51,6 +51,7 @@ const state = {
   playerA: null,
   playerB: null,
   createdTxIds: [],
+  createdTrialIds: [],
   createdRunId: crypto.randomUUID().slice(0, 8)
 };
 
@@ -123,6 +124,13 @@ async function ensureStagingUser(email, password) {
   return null;
 }
 
+function extractCookieValue(setCookieHeader, name) {
+  if (!setCookieHeader) return null;
+  const re = new RegExp(`${name}=([^;]+)`);
+  const m = setCookieHeader.match(re);
+  return m ? m[1] : null;
+}
+
 before(async () => {
   if (!hasPlayerCreds) return;
   state.playerA = await ensureStagingUser(PLAYER_A_MAIL, PLAYER_A_PASS);
@@ -130,12 +138,17 @@ before(async () => {
 });
 
 after(async () => {
-  if (!SERVICE_KEY || !hasSupabaseCore || state.createdTxIds.length === 0) return;
+  if (!SERVICE_KEY || !hasSupabaseCore) return;
   for (const txId of state.createdTxIds) {
     await sbFetch(`/rest/v1/wallet_transactions?reference_id=eq.${encodeURIComponent('iap:' + txId)}`, {
       method: 'DELETE', token: SERVICE_KEY, apiKey: SERVICE_KEY
     });
     await sbFetch(`/rest/v1/purchase_records?transaction_id=eq.${encodeURIComponent(txId)}`, {
+      method: 'DELETE', token: SERVICE_KEY, apiKey: SERVICE_KEY
+    });
+  }
+  for (const row of state.createdTrialIds) {
+    await sbFetch(`/rest/v1/player_inventory?player_id=eq.${encodeURIComponent(row.playerId)}&item_id=eq.${encodeURIComponent(row.itemId)}`, {
       method: 'DELETE', token: SERVICE_KEY, apiKey: SERVICE_KEY
     });
   }
@@ -219,7 +232,60 @@ test('WALLET-RLS: isolated reads and client insert/balance tampering denied', as
   assert.equal(fakeInsert.ok, false);
 });
 
-test('BILLING-RPC: authenticated client cannot call fulfill_coin_purchase; service_role is idempotent', async (t) => {
+test('INVENTORY-AND-AD-VIEW-RLS: ad_counts_today restricted and TrialActive cannot escalate to Owned', async (t) => {
+  if (!state.playerA || !state.playerB || !SERVICE_KEY) {
+    return t.skip('BLOCKED: authenticated staging players or service key unavailable');
+  }
+
+  // ad_counts_today: anon must be denied (SEC-H02)
+  const anonView = await sbFetch('/rest/v1/ad_counts_today?select=player_id,reward_type,count_today');
+  assert.ok(
+    anonView.status === 401 || anonView.status === 403,
+    formatHttpFailure('SEC-H02 ad_counts_today anon read', '/rest/v1/ad_counts_today', anonView)
+  );
+
+  // ad_counts_today: Player A must never see Player B's rows
+  const playerAView = await sbFetch('/rest/v1/ad_counts_today?select=player_id,reward_type,count_today', {
+    token: state.playerA.token
+  });
+  assert.equal(playerAView.status, 200, formatHttpFailure('SEC-H02 ad_counts_today auth read', '/rest/v1/ad_counts_today', playerAView));
+  if (Array.isArray(playerAView.json)) {
+    const leaked = playerAView.json.filter((row) => row.player_id !== state.playerA.userId);
+    assert.equal(leaked.length, 0, 'SEC-H02 ad_counts_today leaked another player row');
+  }
+
+  // player_inventory: TrialActive row must not promote to Owned (SEC-H03 / ARCH-C01)
+  const trialItemId = `stage0_trial_${state.createdRunId}`;
+  const futureExp = new Date(Date.now() + 3600_000).toISOString();
+  state.createdTrialIds.push({ playerId: state.playerA.userId, itemId: trialItemId });
+
+  const seedTrial = await sbFetch('/rest/v1/player_inventory', {
+    method: 'POST',
+    token: SERVICE_KEY,
+    apiKey: SERVICE_KEY,
+    headers: { Prefer: 'return=representation' },
+    body: {
+      player_id: state.playerA.userId,
+      item_id: trialItemId,
+      ownership_state: 'TrialActive',
+      trial_expires_at: futureExp,
+      is_equipped: false
+    }
+  });
+  assert.ok(seedTrial.ok, formatHttpFailure('SEC-H03 seed trial', '/rest/v1/player_inventory', seedTrial));
+
+  const escOwned = await sbFetch(
+    `/rest/v1/player_inventory?player_id=eq.${state.playerA.userId}&item_id=eq.${encodeURIComponent(trialItemId)}`,
+    {
+      method: 'PATCH',
+      token: state.playerA.token,
+      body: { ownership_state: 'Owned' }
+    }
+  );
+  assert.equal(escOwned.ok, false, formatHttpFailure('SEC-H03 TrialActive->Owned must fail', '/rest/v1/player_inventory', escOwned));
+});
+
+test('BILLING-RPC: authenticated client denied; service_role enforces allowlist, qty, revoked, and idempotency', async (t) => {
   if (!state.playerA) return t.skip('BLOCKED: authenticated staging player unavailable');
 
   const rpcAttempt = await sbFetch('/rest/v1/rpc/fulfill_coin_purchase', {
@@ -239,11 +305,58 @@ test('BILLING-RPC: authenticated client cannot call fulfill_coin_purchase; servi
   assert.ok([401, 403, 404].includes(rpcAttempt.status));
 
   if (!SERVICE_KEY) return;
+  const firstEndpoint = '/rest/v1/rpc/fulfill_coin_purchase';
+
+  // Invalid product rejected
+  const badProd = await sbFetch(firstEndpoint, {
+    method: 'POST', token: SERVICE_KEY, apiKey: SERVICE_KEY,
+    body: {
+      p_player_id: state.playerA.userId,
+      p_transaction_id: `STAGING_BADPROD_${state.createdRunId}`,
+      p_product_id: 'coins_999999',
+      p_purchase_token: `tok_badprod_${state.createdRunId}`,
+      p_package_name: 'com.vigmate.chess',
+      p_coins: 999999,
+      p_quantity: 1
+    }
+  });
+  assert.equal(badProd.ok, false, formatHttpFailure('BILLING-RPC invalid product must fail', firstEndpoint, badProd));
+
+  // Quantity > 10 rejected
+  const badQty = await sbFetch(firstEndpoint, {
+    method: 'POST', token: SERVICE_KEY, apiKey: SERVICE_KEY,
+    body: {
+      p_player_id: state.playerA.userId,
+      p_transaction_id: `STAGING_BADQTY_${state.createdRunId}`,
+      p_product_id: 'coins_100',
+      p_purchase_token: `tok_badqty_${state.createdRunId}`,
+      p_package_name: 'com.vigmate.chess',
+      p_coins: 1100,
+      p_quantity: 11
+    }
+  });
+  assert.equal(badQty.ok, false, formatHttpFailure('BILLING-RPC qty>10 must fail', firstEndpoint, badQty));
+
+  // Coin grant mismatch rejected
+  const badCoins = await sbFetch(firstEndpoint, {
+    method: 'POST', token: SERVICE_KEY, apiKey: SERVICE_KEY,
+    body: {
+      p_player_id: state.playerA.userId,
+      p_transaction_id: `STAGING_BADCOINS_${state.createdRunId}`,
+      p_product_id: 'coins_100',
+      p_purchase_token: `tok_badcoins_${state.createdRunId}`,
+      p_package_name: 'com.vigmate.chess',
+      p_coins: 50000,
+      p_quantity: 1
+    }
+  });
+  assert.equal(badCoins.ok, false, formatHttpFailure('BILLING-RPC coin mismatch must fail', firstEndpoint, badCoins));
+
+  // Valid fulfillment + duplicate idempotency
   const txId = `STAGING_TEST_${state.createdRunId}`;
   const tok  = `tok_staging_${state.createdRunId}`;
   state.createdTxIds.push(txId);
 
-  const firstEndpoint = '/rest/v1/rpc/fulfill_coin_purchase';
   const first = await sbFetch(firstEndpoint, {
     method: 'POST', token: SERVICE_KEY, apiKey: SERVICE_KEY,
     body: {
@@ -267,10 +380,41 @@ test('BILLING-RPC: authenticated client cannot call fulfill_coin_purchase; servi
   assert.equal(dup.status, 200, formatHttpFailure('BILLING-RPC duplicate token', firstEndpoint, dup));
   assert.equal(dup.json[0].already_fulfilled, true);
   assert.equal(dup.json[0].new_balance, balanceAfterFirst);
+
+  // Revoked purchase must NOT re-credit
+  const revTxId = `STAGING_REV_${state.createdRunId}`;
+  const revTok  = `tok_rev_${state.createdRunId}`;
+  state.createdTxIds.push(revTxId);
+
+  const seedRev = await sbFetch('/rest/v1/purchase_records', {
+    method: 'POST', token: SERVICE_KEY, apiKey: SERVICE_KEY,
+    body: {
+      transaction_id: revTxId,
+      product_id: 'coins_100',
+      player_id: state.playerA.userId,
+      state: 'Refunded',
+      fulfillment_status: 'revoked',
+      purchase_token: revTok,
+      server_verified: true
+    }
+  });
+  assert.ok(seedRev.ok, formatHttpFailure('BILLING-RPC seed revoked', '/rest/v1/purchase_records', seedRev));
+
+  const revTry = await sbFetch(firstEndpoint, {
+    method: 'POST', token: SERVICE_KEY, apiKey: SERVICE_KEY,
+    body: {
+      p_player_id: state.playerA.userId, p_transaction_id: revTxId,
+      p_product_id: 'coins_100', p_purchase_token: revTok,
+      p_package_name: 'com.vigmate.chess', p_coins: 100, p_quantity: 1
+    }
+  });
+  assert.equal(revTry.ok, false, formatHttpFailure('BILLING-RPC revoked purchase must fail', firstEndpoint, revTry));
 });
 
-test('ADMIN-AUTHORIZATION: normal player denied admin endpoints', async (t) => {
+test('ADMIN-AUTHORIZATION: login/logout, CSRF, allowlist, HTTP methods, and dashboard guards', async (t) => {
   if (!DASHBOARD_URL || !state.playerA) return t.skip('BLOCKED: STAGING_ADMIN_DASHBOARD_URL or Player A unavailable');
+
+  const dashOrigin = new URL(DASHBOARD_URL).origin;
 
   async function dashFetch(relPath, options = {}) {
     const res = await safeExternalFetch('AdminDashboard', `${DASHBOARD_URL}${relPath}`, {
@@ -280,62 +424,186 @@ test('ADMIN-AUTHORIZATION: normal player denied admin endpoints', async (t) => {
     const text = await res.text();
     let json = null;
     try { json = text ? JSON.parse(text) : null; } catch { json = text; }
-    return { status: res.status, ok: res.ok, json };
+    return {
+      status: res.status,
+      ok: res.ok,
+      json,
+      location: res.headers.get('location') || '',
+      setCookie: res.headers.get('set-cookie') || ''
+    };
   }
 
-  await t.test('unauthenticated request -> 401', async () => {
+  await t.test('unauthenticated API -> 401 and dashboard pages -> redirect to /login', async () => {
     const unauthCfg = await dashFetch('/api/admin/config');
     assert.equal(unauthCfg.status, 401, formatHttpFailure('ADMIN unauth GET', '/api/admin/config', unauthCfg));
 
     const unauthPost = await dashFetch('/api/admin/config', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin },
       body: JSON.stringify({ maintenance_mode: 'false' })
     });
     assert.equal(unauthPost.status, 401, formatHttpFailure('ADMIN unauth POST', '/api/admin/config', unauthPost));
+
+    const unauthBanPost = await dashFetch(`/api/admin/players/${state.playerB?.userId || state.playerA.userId}/ban`, {
+      method: 'POST',
+      headers: { Origin: dashOrigin }
+    });
+    assert.equal(unauthBanPost.status, 401, formatHttpFailure('ADMIN unauth ban POST', '/api/admin/players/:id/ban', unauthBanPost));
+
+    const unauthDash = await dashFetch('/dashboard');
+    assert.ok([302, 303, 307, 308].includes(unauthDash.status));
+    assert.ok(unauthDash.location.includes('/login'));
+
+    const unauthPlayers = await dashFetch('/dashboard/players');
+    assert.ok([302, 303, 307, 308].includes(unauthPlayers.status));
+    assert.ok(unauthPlayers.location.includes('/login'));
   });
 
-  await t.test('authenticated normal player -> 403', async () => {
+  await t.test('CSRF cross-origin POST rejected -> 403', async () => {
+    const evilLogin = await dashFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      body: JSON.stringify({ email: 'a@b.test', password: 'x' })
+    });
+    assert.equal(evilLogin.status, 403, formatHttpFailure('CSRF login', '/api/admin/login', evilLogin));
+
+    const evilLogout = await dashFetch('/api/admin/logout', {
+      method: 'POST',
+      headers: { Origin: 'https://evil.example' }
+    });
+    assert.equal(evilLogout.status, 403, formatHttpFailure('CSRF logout', '/api/admin/logout', evilLogout));
+
+    const evilCfg = await dashFetch('/api/admin/config', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://evil.example',
+        Cookie: `admin-token=${state.playerA.token}`
+      },
+      body: JSON.stringify({ maintenance_mode: 'false' })
+    });
+    assert.equal(evilCfg.status, 403, formatHttpFailure('CSRF config POST', '/api/admin/config', evilCfg));
+  });
+
+  await t.test('authenticated normal player denied API (403) and dashboard pages (redirect)', async () => {
     const playerCfg = await dashFetch('/api/admin/config', {
       headers: { Cookie: `admin-token=${state.playerA.token}` }
     });
     assert.equal(
       playerCfg.status,
       403,
-      `${formatHttpFailure('ADMIN player GET', '/api/admin/config', playerCfg)} (If HTTP 401, verify AdminDashboard .env.local NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY match STAGING_SUPABASE_URL and restart AdminDashboard)`
+      `${formatHttpFailure('ADMIN player GET', '/api/admin/config', playerCfg)} (If HTTP 401, verify AdminDashboard .env.local matches STAGING_SUPABASE_URL)`
     );
 
     const playerPost = await dashFetch('/api/admin/config', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Cookie: `admin-token=${state.playerA.token}` },
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin, Cookie: `admin-token=${state.playerA.token}` },
       body: JSON.stringify({ maintenance_mode: 'false' })
     });
     assert.equal(playerPost.status, 403, formatHttpFailure('ADMIN player POST', '/api/admin/config', playerPost));
 
-    const playerBan = await dashFetch(`/api/admin/players/${state.playerB?.userId || state.playerA.userId}/ban`, {
+    const playerBanPost = await dashFetch(`/api/admin/players/${state.playerB?.userId || state.playerA.userId}/ban`, {
+      method: 'POST',
+      headers: { Origin: dashOrigin, Cookie: `admin-token=${state.playerA.token}` }
+    });
+    assert.equal(playerBanPost.status, 403, formatHttpFailure('ADMIN player ban POST', '/api/admin/players/:id/ban', playerBanPost));
+
+    const playerReportPost = await dashFetch('/api/admin/reports/11111111-1111-1111-1111-111111111111/action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin, Cookie: `admin-token=${state.playerA.token}` },
+      body: JSON.stringify({ action: 'Dismissed' })
+    });
+    assert.equal(playerReportPost.status, 403, formatHttpFailure('ADMIN player report POST', '/api/admin/reports/:id/action', playerReportPost));
+
+    // Stage 0 intentional contract: GET mutation endpoints are removed (405 Method Not Allowed)
+    const playerBanGet = await dashFetch(`/api/admin/players/${state.playerB?.userId || state.playerA.userId}/ban`, {
       headers: { Cookie: `admin-token=${state.playerA.token}` }
     });
-    assert.ok([401, 403].includes(playerBan.status), formatHttpFailure('ADMIN player ban', '/api/admin/players/:id/ban', playerBan));
+    assert.equal(playerBanGet.status, 405, formatHttpFailure('ADMIN ban GET removed -> 405', '/api/admin/players/:id/ban', playerBanGet));
+
+    // Dashboard Server Components must independently deny non-admin JWT (SEC-C01)
+    for (const p of ['/dashboard', '/dashboard/players', '/dashboard/matches', '/dashboard/reports']) {
+      const pageRes = await dashFetch(p, {
+        headers: { Cookie: `admin-token=${state.playerA.token}` }
+      });
+      assert.ok(
+        [302, 303, 307, 308].includes(pageRes.status) && pageRes.location.includes('/login'),
+        `SEC-C01 expected redirect to /login for non-admin on ${p}, got HTTP ${pageRes.status} Location=${pageRes.location}`
+      );
+    }
   });
 
-  await t.test('authorized admin user -> 200', async (subT) => {
+  await t.test('POST /api/admin/login rejects invalid creds (401) and non-admin (403)', async () => {
+    const badLogin = await dashFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin },
+      body: JSON.stringify({ email: PLAYER_A_MAIL || 'bad@test.local', password: 'wrong-password-123' })
+    });
+    assert.equal(badLogin.status, 401, formatHttpFailure('ADMIN bad login', '/api/admin/login', badLogin));
+
+    const playerLogin = await dashFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin },
+      body: JSON.stringify({ email: PLAYER_A_MAIL, password: PLAYER_A_PASS })
+    });
+    assert.equal(playerLogin.status, 403, formatHttpFailure('ADMIN non-admin login', '/api/admin/login', playerLogin));
+    assert.equal(extractCookieValue(playerLogin.setCookie, 'admin-token'), null, 'Non-admin login must not set admin-token cookie');
+  });
+
+  await t.test('authorized admin login/cookie flags, GET config, allowlist 400, GET ban 405, and logout', async (subT) => {
     if (!ADMIN_MAIL || !ADMIN_PASS || !hasSupabaseCore) {
       return subT.skip('BLOCKED: STAGING_ADMIN_EMAIL / STAGING_ADMIN_PASSWORD not configured');
     }
-    const adminLogin = await signInPassword(ADMIN_MAIL, ADMIN_PASS);
-    assert.equal(adminLogin.ok, true, formatHttpFailure('ADMIN login', '/auth/v1/token', adminLogin));
-    const adminCfg = await dashFetch('/api/admin/config', {
-      headers: { Cookie: `admin-token=${adminLogin.json.access_token}` }
+
+    const loginRes = await dashFetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin },
+      body: JSON.stringify({ email: ADMIN_MAIL, password: ADMIN_PASS, rememberMe: false })
     });
-    assert.equal(
-      adminCfg.status,
-      200,
-      `${formatHttpFailure('ADMIN authorized GET', '/api/admin/config', adminCfg)} (authenticated adminUuid=${adminLogin.json.user?.id})`
-    );
+    assert.equal(loginRes.status, 200, formatHttpFailure('ADMIN login POST', '/api/admin/login', loginRes));
+    assert.match(loginRes.setCookie, /HttpOnly/i, 'admin-token cookie must be HttpOnly');
+    assert.match(loginRes.setCookie, /SameSite=strict/i, 'admin-token cookie must be SameSite=Strict');
+
+    const adminCookieVal = extractCookieValue(loginRes.setCookie, 'admin-token');
+    assert.ok(adminCookieVal, 'admin-token cookie must be set on successful login');
+    const cookieHeader = { Cookie: `admin-token=${adminCookieVal}` };
+
+    const adminCfg = await dashFetch('/api/admin/config', { headers: cookieHeader });
+    assert.equal(adminCfg.status, 200, formatHttpFailure('ADMIN authorized GET', '/api/admin/config', adminCfg));
+
+    // Config allowlist rejection
+    const unknownKey = await dashFetch('/api/admin/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin, ...cookieHeader },
+      body: JSON.stringify({ evil_secret_key: 'leak' })
+    });
+    assert.equal(unknownKey.status, 400, formatHttpFailure('ADMIN config unknown key', '/api/admin/config', unknownKey));
+
+    const badRange = await dashFetch('/api/admin/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: dashOrigin, ...cookieHeader },
+      body: JSON.stringify({ ad_coins_per_view: 999999 })
+    });
+    assert.equal(badRange.status, 400, formatHttpFailure('ADMIN config out-of-range', '/api/admin/config', badRange));
+
+    // Invalid HTTP method check with valid admin session
+    const adminBanGet = await dashFetch(`/api/admin/players/${state.playerA.userId}/ban`, { headers: cookieHeader });
+    assert.equal(adminBanGet.status, 405, formatHttpFailure('ADMIN ban GET -> 405', '/api/admin/players/:id/ban', adminBanGet));
+
+    const adminReportGet = await dashFetch('/api/admin/reports/11111111-1111-1111-1111-111111111111/action', { headers: cookieHeader });
+    assert.equal(adminReportGet.status, 405, formatHttpFailure('ADMIN report GET -> 405', '/api/admin/reports/:id/action', adminReportGet));
+
+    // Admin logout clears cookie
+    const logoutRes = await dashFetch('/api/admin/logout', {
+      method: 'POST',
+      headers: { Origin: dashOrigin, ...cookieHeader }
+    });
+    assert.equal(logoutRes.status, 200, formatHttpFailure('ADMIN logout POST', '/api/admin/logout', logoutRes));
+    assert.match(logoutRes.setCookie, /Max-Age=0/i, 'logout must expire admin-token cookie');
   });
 });
 
-test('MATCH-SERVICE: rejects unauth, player_id impersonation, and invalid product', async (t) => {
+test('MATCH-SERVICE: rejects unauth, player_id impersonation, invalid product, and stub tokens', async (t) => {
   if (!MATCH_URL || !state.playerA || !state.playerB) return t.skip('BLOCKED: STAGING_MATCH_SERVICE_URL or staging players unavailable');
 
   const health = await safeExternalFetch('MatchService', `${MATCH_URL}/health`);
@@ -373,7 +641,7 @@ test('MATCH-SERVICE: rejects unauth, player_id impersonation, and invalid produc
     assert.equal(
       impersonate.status,
       403,
-      `${formatHttpFailure('MATCH-SERVICE impersonation', '/billing/verify', impersonate)} (If HTTP 401, ensure MatchService SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY match STAGING_SUPABASE_URL)`
+      `${formatHttpFailure('MATCH-SERVICE impersonation', '/billing/verify', impersonate)} (If HTTP 401, ensure MatchService matches STAGING_SUPABASE_URL)`
     );
   });
 
@@ -386,16 +654,14 @@ test('MATCH-SERVICE: rejects unauth, player_id impersonation, and invalid produc
     assert.equal(badProduct.status, 400, formatHttpFailure('MATCH-SERVICE invalid product', '/billing/verify', badProduct));
   });
 
-  await t.test('valid authenticated request passes auth and rejects unverified token', async () => {
-    const unverified = await postBilling(
-      'unverified-token',
-      { productId: 'coins_100', purchaseToken: `nonstub-${state.createdRunId}` },
-      state.playerA.token
-    );
-    assert.ok(
-      [200, 502, 503].includes(unverified.status),
-      formatHttpFailure('MATCH-SERVICE authenticated request', '/billing/verify', unverified)
-    );
-    assert.equal(unverified.json?.valid, false);
+  await t.test('stub-* token and unverified token fail closed (valid: false)', async () => {
+    for (const tok of [`stub-free-${state.createdRunId}`, `nonstub-${state.createdRunId}`]) {
+      const res = await postBilling('unverified-token', { productId: 'coins_100', purchaseToken: tok }, state.playerA.token);
+      assert.ok(
+        [200, 502, 503].includes(res.status),
+        formatHttpFailure('MATCH-SERVICE unverified token', '/billing/verify', res)
+      );
+      assert.equal(res.json?.valid, false);
+    }
   });
 });

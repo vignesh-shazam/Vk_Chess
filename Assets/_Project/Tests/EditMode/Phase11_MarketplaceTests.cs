@@ -300,6 +300,31 @@ namespace ChessRealms.Tests
         }
 
         [Test]
+        public async Task InventoryService_EquipTrial_DoesNotPromoteToOwned()
+        {
+            var svc = CreateService();
+            await svc.LoadAsync();
+
+            svc.GrantTrial("royal_gold", TimeSpan.FromHours(1));
+            var okEquip = await svc.EquipAsync("royal_gold");
+            Assert.IsTrue(okEquip, "Active trial item should be equippable");
+
+            var trialItem = svc.Inventory.GetItem("royal_gold");
+            Assert.AreEqual(OwnershipState.TrialActive, trialItem.State,
+                "Equipping a TrialActive item must NOT promote State to Equipped/Owned");
+            Assert.IsFalse(trialItem.IsOwned, "TrialActive item must never report IsOwned while equipped");
+            Assert.IsTrue(trialItem.IsEquipped, "TrialActive item should report IsEquipped while active and equipped");
+            Assert.AreEqual("royal_gold", svc.Inventory.EquippedBoardId);
+
+            // Switch back to classic_wood — trial item must remain TrialActive, never Owned
+            await svc.EquipAsync("classic_wood");
+            Assert.AreEqual(OwnershipState.TrialActive, trialItem.State,
+                "Unequipping a TrialActive item must NOT promote State to Owned");
+            Assert.IsFalse(trialItem.IsOwned);
+            Assert.IsFalse(trialItem.IsEquipped);
+        }
+
+        [Test]
         public async Task InventoryService_RevokeItem_RemovesFromInventory()
         {
             var svc = CreateService();

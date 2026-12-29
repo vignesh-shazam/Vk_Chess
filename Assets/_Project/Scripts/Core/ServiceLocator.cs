@@ -13,6 +13,9 @@ namespace ChessRealms.Core
     {
         public static ServiceLocator Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => Instance = null;
+
         private readonly Dictionary<Type, object> _services = new();
 
         private void Awake()
@@ -24,6 +27,12 @@ namespace ChessRealms.Core
             }
             Instance = this;
             DontDestroyOnLoad(gameObject);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
         }
 
         /// <summary>Register a service. Overwrites any existing registration for that type.</summary>

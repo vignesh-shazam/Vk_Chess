@@ -79,15 +79,21 @@ namespace VKing.Editor.UIBuilder
 
                 if (canvasRt != null && canvasRt.rect.width > 0 && canvasRt.rect.height > 0)
                 {
-                    if (canvasRt.rect.height <= canvasRt.rect.width)
-                        Fail(ref fail, issues, $"Canvas rect is landscape/square ({canvasRt.rect.width}x{canvasRt.rect.height}); expected portrait (height > width).");
+                    if (canvasRt.rect.width <= canvasRt.rect.height)
+                        Fail(ref fail, issues, $"Canvas rect is portrait/square ({canvasRt.rect.width}x{canvasRt.rect.height}); expected landscape (width > height).");
                     else
-                        Log(ref pass, $"Canvas rect is portrait ({canvasRt.rect.width:F0}x{canvasRt.rect.height:F0}) ✓");
+                        Log(ref pass, $"Canvas rect is landscape ({canvasRt.rect.width:F0}x{canvasRt.rect.height:F0}) ✓");
                 }
             }
 
-            // ── 2b. Screens container ──────────────────────────────────────
-            Transform screensTransform = canvas != null ? canvas.transform.Find("Screens") : null;
+            // ── 2b. SafeArea & Screens container ───────────────────────────
+            var safeArea = root.GetComponentInChildren<VKing.UI.Components.SafeAreaFitter>(true);
+            if (safeArea == null)
+                Fail(ref fail, issues, "SafeAreaFitter missing inside generated UI.");
+            else
+                Log(ref pass, "SafeAreaFitter present.");
+
+            Transform screensTransform = canvas != null ? FindChildRecursive(canvas.transform, "Screens") : null;
             if (screensTransform == null)
             {
                 Fail(ref fail, issues, "'Screens' container not found under Canvas.");
@@ -103,10 +109,27 @@ namespace VKing.Editor.UIBuilder
                     Log(ref pass, "'Screens' container stretches to Canvas bounds ✓");
             }
 
-            // ── 3. EventSystem ─────────────────────────────────────────────
-            var es = Object.FindAnyObjectByType<UnityEngine.EventSystems.EventSystem>();
-            if (es == null) Fail(ref fail, issues, "EventSystem missing from scene.");
-            else Log(ref pass, "EventSystem present.");
+            // ── 3. EventSystem (exactly 1) ─────────────────────────────────
+            var allEventSystems = Object.FindObjectsByType<UnityEngine.EventSystems.EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (allEventSystems.Length == 0) Fail(ref fail, issues, "EventSystem missing from scene.");
+            else if (allEventSystems.Length > 1) Fail(ref fail, issues, $"Duplicate EventSystems found ({allEventSystems.Length}); expected 1.");
+            else Log(ref pass, "Single EventSystem present.");
+
+            // ── 3b. Modal sorting sanity ───────────────────────────────────
+            var modalBlocker = canvas != null ? canvas.transform.Find("ModalBlocker") : null;
+            var blockerCanvas = modalBlocker != null ? modalBlocker.GetComponent<Canvas>() : null;
+            if (modalBlocker != null && (blockerCanvas == null || !blockerCanvas.overrideSorting))
+                Fail(ref fail, issues, "ModalBlocker Canvas must have overrideSorting=true.");
+            else if (blockerCanvas != null)
+                Log(ref pass, $"ModalBlocker overrideSorting=true (order {blockerCanvas.sortingOrder}).");
+
+            var confirmModal = FindChildRecursive(root.transform, "ConfirmModal");
+            var confirmCanvas = confirmModal != null ? confirmModal.GetComponent<Canvas>() : null;
+            if (confirmModal != null && blockerCanvas != null &&
+                (confirmCanvas == null || !confirmCanvas.overrideSorting || confirmCanvas.sortingOrder <= blockerCanvas.sortingOrder))
+                Fail(ref fail, issues, "ConfirmModal Canvas must overrideSorting above ModalBlocker.");
+            else if (confirmCanvas != null)
+                Log(ref pass, $"ConfirmModal overrideSorting=true (order {confirmCanvas.sortingOrder}).");
 
             // ── 4. ScreenNavigator ─────────────────────────────────────────
             var navigator = root.GetComponentInChildren<ScreenNavigator>(true);
@@ -150,9 +173,9 @@ namespace VKing.Editor.UIBuilder
                 {
                     Fail(ref fail, issues, $"Screen '{s.name}' has non-identity rotation ({srt.localRotation.eulerAngles}) or scale ({srt.localScale}).");
                 }
-                else if (srt.rect.width > 0 && srt.rect.height > 0 && srt.rect.height <= srt.rect.width)
+                else if (srt.rect.width > 0 && srt.rect.height > 0 && srt.rect.width <= srt.rect.height)
                 {
-                    Fail(ref fail, issues, $"Screen '{s.name}' has landscape/square dimensions ({srt.rect.width:F0}x{srt.rect.height:F0}) inconsistent with portrait Canvas.");
+                    Fail(ref fail, issues, $"Screen '{s.name}' has portrait/square dimensions ({srt.rect.width:F0}x{srt.rect.height:F0}) inconsistent with landscape Canvas.");
                 }
                 else if (canvasRt != null && canvasRt.rect.width > 0 && canvasRt.rect.height > 0 &&
                          (!Mathf.Approximately(srt.rect.width, canvasRt.rect.width) ||
@@ -162,15 +185,17 @@ namespace VKing.Editor.UIBuilder
                 }
                 else
                 {
-                    Log(ref pass, $"Screen geometry valid (stretched portrait): {s.name}");
+                    Log(ref pass, $"Screen geometry valid (stretched landscape): {s.name}");
                 }
             }
 
-            // Check for hardcoded landscape (1920x1080) panels anywhere in generated UI
+            // Check for hardcoded portrait (1080x1920) panels or out-of-bounds landscape positions
             foreach (var rt in root.GetComponentsInChildren<RectTransform>(includeInactive: true))
             {
-                if (Mathf.Approximately(rt.sizeDelta.x, 1920f) && Mathf.Approximately(rt.sizeDelta.y, 1080f))
-                    Fail(ref fail, issues, $"Object '{rt.name}' has hardcoded landscape sizeDelta (1920x1080).");
+                if (Mathf.Approximately(rt.sizeDelta.x, 1080f) && Mathf.Approximately(rt.sizeDelta.y, 1920f))
+                    Fail(ref fail, issues, $"Object '{rt.name}' has hardcoded portrait sizeDelta (1080x1920).");
+                if (Mathf.Abs(rt.anchoredPosition.y) > Theme.RefH * 0.55f)
+                    Fail(ref fail, issues, $"Object '{rt.name}' anchoredPosition.y={rt.anchoredPosition.y:F0} exceeds landscape vertical bounds (+/-{Theme.RefH * 0.5f:F0}).");
             }
 
             // ── 6. TMP text elements ───────────────────────────────────────
@@ -213,6 +238,19 @@ namespace VKing.Editor.UIBuilder
                         : $"{pass} passed, {fail} failed.\n\nSee Console for details.",
                     "OK");
             }
+        }
+
+        static Transform FindChildRecursive(Transform root, string name)
+        {
+            if (root == null) return null;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var c = root.GetChild(i);
+                if (c.name == name) return c;
+                var found = FindChildRecursive(c, name);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         static bool IsStretchedToParent(RectTransform rt)

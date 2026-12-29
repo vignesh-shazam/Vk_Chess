@@ -13,6 +13,9 @@ namespace ChessRealms.Core
         // ------------------------------------------------------------------ //
         public static GameManager Instance { get; private set; }
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => Instance = null;
+
         // ------------------------------------------------------------------ //
         //  Inspector references
         // ------------------------------------------------------------------ //
@@ -38,6 +41,12 @@ namespace ChessRealms.Core
             DontDestroyOnLoad(gameObject);
 
             Initialize();
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
         }
 
         private void Initialize()
