@@ -166,13 +166,23 @@ describe('verifyPurchaseHandler security & idempotency', () => {
     expect(res.out.body.reason).toBe('invalid_product');
   });
 
-  test('4. rejects wrong package name with 400', async () => {
+  test('4. rejects wrong package name (including legacy com.vigmate.chess) with 400 and accepts com.vking.chess', async () => {
     const sb = makeSupabaseMock();
     const handler = createVerifyPurchaseHandler({ verifyToken: validAuth, createClient: sb.createClient, google: makeGoogleMock() });
-    const res = makeRes();
-    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-1', packageName: 'com.fake.app' } }, res);
-    expect(res.out.status).toBe(400);
-    expect(res.out.body.reason).toBe('wrong_package_name');
+    const resFake = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-1', packageName: 'com.fake.app' } }, resFake);
+    expect(resFake.out.status).toBe(400);
+    expect(resFake.out.body.reason).toBe('wrong_package_name');
+
+    const resOld = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-1', packageName: 'com.vigmate.chess' } }, resOld);
+    expect(resOld.out.status).toBe(400);
+    expect(resOld.out.body.reason).toBe('wrong_package_name');
+
+    const resNew = makeRes();
+    await handler({ headers: { authorization: 'Bearer valid-jwt' }, body: { productId: 'coins_100', purchaseToken: 'tok-vking', packageName: 'com.vking.chess' } }, resNew);
+    expect(resNew.out.status).toBe(200);
+    expect(resNew.out.body.valid).toBe(true);
   });
 
   test('5. rejects canceled purchase state without crediting coins', async () => {

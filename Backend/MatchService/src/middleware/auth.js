@@ -1,40 +1,59 @@
 /**
- * JWT verification middleware.
- * Uses Supabase's JWT secret to validate access tokens.
- * Never trust the client's self-reported userId — always extract from the token.
+ * JWT verification middleware & shared service-role Supabase client.
+ * Uses Supabase's auth.getUser() to validate access tokens server-side.
+ * Never trust the client's self-reported userId or admin/banned flags.
  */
 
 const { createClient } = require('@supabase/supabase-js');
 
 let _supabase = null;
 
-function getSupabase() {
+function getServiceSupabase() {
   if (_supabase) return _supabase;
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Supabase server configuration missing');
+  }
   _supabase = createClient(
     process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { autoRefreshToken: false, persistSession: false } }
   );
   return _supabase;
 }
 
+function extractBearerToken(req) {
+  const header = req?.headers?.authorization || req?.headers?.Authorization || '';
+  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
+
 /**
  * Verify a Supabase JWT access token.
- * Returns { userId, email } on success, throws on failure.
+ * Rejects missing, invalid, expired, and anonymous tokens.
+ * Returns { userId, email, userMetadata } on success, throws on failure.
  */
-async function verifyToken(accessToken) {
-  if (!accessToken) throw new Error('No access token provided');
+async function verifyToken(accessToken, deps = {}) {
+  if (!accessToken || typeof accessToken !== 'string') {
+    throw new Error('No access token provided');
+  }
 
-  const supabase = getSupabase();
+  const supabase = deps.supabase || getServiceSupabase();
   const { data, error } = await supabase.auth.getUser(accessToken);
 
-  if (error || !data?.user) {
+  if (error || !data?.user?.id) {
     throw new Error(`Token verification failed: ${error?.message ?? 'unknown'}`);
   }
 
+  if (data.user.is_anonymous === true) {
+    throw new Error('Anonymous sessions are not allowed');
+  }
+
   return {
-    userId: data.user.id,
-    email:  data.user.email
+    userId:       data.user.id,
+    email:        data.user.email,
+    userMetadata: data.user.user_metadata || {}
   };
 }
 
-module.exports = { verifyToken };
+module.exports = { verifyToken, extractBearerToken, getServiceSupabase };
