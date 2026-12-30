@@ -28,7 +28,7 @@ try {
 const { createClient: defaultCreateClient } = require('@supabase/supabase-js');
 const { verifyToken: defaultVerifyToken }   = require('../middleware/auth');
 
-const DEFAULT_PACKAGE_NAME = 'com.vigmate.chess';
+const DEFAULT_PACKAGE_NAME = 'com.vking.chess';
 const MAX_PRODUCT_ID_LEN   = 64;
 const MAX_TOKEN_LEN        = 4096;
 const MAX_TX_ID_LEN        = 255;

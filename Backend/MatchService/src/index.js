@@ -14,29 +14,47 @@ const { MatchmakingQueue }  = require('./matchmaking/queue');
 const { SessionManager }    = require('./session/sessionManager');
 const { handleMessage }     = require('./session/messageHandler');
 const { verifyPurchase }    = require('./billing/verifyPurchase');
+const {
+  handleGetProfileMe,
+  handleEnsureProfile,
+  handlePatchProfileMe
+} = require('./profile/profileRoutes');
+const { handleGetWalletMe } = require('./wallet/walletRoutes');
+const {
+  handleGetDailyStatus,
+  handleClaimDailyReward
+} = require('./rewards/dailyRewardRoutes');
 
-const PORT              = parseInt(process.env.PORT ?? '8080', 10);
-const MAX_HTTP_BODY     = 64 * 1024;
-const RATE_WINDOW_MS    = 60_000;
-const RATE_MAX_REQUESTS = 20;
+const PORT                = parseInt(process.env.PORT ?? '8080', 10);
+const MAX_HTTP_BODY       = 64 * 1024;
+const RATE_WINDOW_MS      = 60_000;
+const BILLING_RATE_MAX    = 20;
+const API_RATE_MAX        = 60;
+const REWARD_CLAIM_MAX    = 10;
 
-const billingRateMap = new Map();
+const billingRateMap     = new Map();
+const apiRateMap         = new Map();
+const rewardClaimRateMap = new Map();
 
-function isRateLimited(ip) {
+function checkRateLimit(map, ip, maxRequests) {
   const now = Date.now();
-  if (billingRateMap.size > 1000) {
-    for (const [k, v] of billingRateMap) {
-      if (now > v.resetAt) billingRateMap.delete(k);
+  if (map.size > 1000) {
+    for (const [k, v] of map) {
+      if (now > v.resetAt) map.delete(k);
     }
   }
-  const entry = billingRateMap.get(ip);
+  const entry = map.get(ip);
   if (!entry || now > entry.resetAt) {
-    billingRateMap.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    map.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS });
     return false;
   }
   entry.count += 1;
-  return entry.count > RATE_MAX_REQUESTS;
+  return entry.count > maxRequests;
 }
+
+const isRateLimited          = (ip) => checkRateLimit(billingRateMap, ip, BILLING_RATE_MAX);
+const isApiRateLimited       = (ip) => checkRateLimit(apiRateMap, ip, API_RATE_MAX);
+const isRewardClaimLimited   = (ip) => checkRateLimit(rewardClaimRateMap, ip, REWARD_CLAIM_MAX);
 
 function sendJson(res, statusCode, body) {
   res.writeHead(statusCode, { 'Content-Type': 'application/json' });
@@ -74,6 +92,144 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && path === '/health') {
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (path === '/profile/me' && req.method === 'GET') {
+    if (isApiRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'rate_limited' });
+    }
+    const resAdapter = {
+      status(code) {
+        return { json(body) { return sendJson(res, code, body); } };
+      }
+    };
+    try {
+      await handleGetProfileMe(req, resAdapter);
+    } catch (err) {
+      console.error('[Profile] Unhandled GET error:', err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
+    }
+    return;
+  }
+
+  if (path === '/profile/ensure' && req.method === 'POST') {
+    if (isApiRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'rate_limited' });
+    }
+    try {
+      req.body = await readJsonBody(req);
+    } catch (err) {
+      const code = err.message === 'payload_too_large' ? 413 : 400;
+      return sendJson(res, code, { error: err.message });
+    }
+    const resAdapter = {
+      status(code) {
+        return { json(body) { return sendJson(res, code, body); } };
+      }
+    };
+    try {
+      await handleEnsureProfile(req, resAdapter);
+    } catch (err) {
+      console.error('[Profile] Unhandled POST error:', err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
+    }
+    return;
+  }
+
+  if (path === '/profile/me' && req.method === 'PATCH') {
+    if (isApiRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'rate_limited' });
+    }
+    try {
+      req.body = await readJsonBody(req);
+    } catch (err) {
+      const code = err.message === 'payload_too_large' ? 413 : 400;
+      return sendJson(res, code, { error: err.message });
+    }
+    const resAdapter = {
+      status(code) {
+        return { json(body) { return sendJson(res, code, body); } };
+      }
+    };
+    try {
+      await handlePatchProfileMe(req, resAdapter);
+    } catch (err) {
+      console.error('[Profile] Unhandled PATCH error:', err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
+    }
+    return;
+  }
+
+  if (path === '/wallet/me' && req.method === 'GET') {
+    if (isApiRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'rate_limited' });
+    }
+    const resAdapter = {
+      setHeader(name, value) { res.setHeader(name, value); },
+      status(code) {
+        return { json(body) { return sendJson(res, code, body); } };
+      }
+    };
+    try {
+      await handleGetWalletMe(req, resAdapter);
+    } catch (err) {
+      console.error('[Wallet] Unhandled GET error:', err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
+    }
+    return;
+  }
+
+  if (path === '/wallet/me' && req.method !== 'GET') {
+    return sendJson(res, 405, { error: 'method_not_allowed', message: 'Wallet balance is read-only for clients.' });
+  }
+
+  if (path === '/rewards/daily/status' && req.method === 'GET') {
+    if (isApiRateLimited(ip)) {
+      return sendJson(res, 429, { error: 'rate_limited' });
+    }
+    const resAdapter = {
+      setHeader(name, value) { res.setHeader(name, value); },
+      status(code) {
+        return { json(body) { return sendJson(res, code, body); } };
+      }
+    };
+    try {
+      await handleGetDailyStatus(req, resAdapter);
+    } catch (err) {
+      console.error('[DailyRewards] Unhandled status error:', err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
+    }
+    return;
+  }
+
+  if (path === '/rewards/daily/claim' && req.method === 'POST') {
+    if (isRewardClaimLimited(ip)) {
+      return sendJson(res, 429, { error: 'rate_limited' });
+    }
+    try {
+      req.body = await readJsonBody(req);
+    } catch (err) {
+      const code = err.message === 'payload_too_large' ? 413 : 400;
+      return sendJson(res, code, { error: err.message });
+    }
+    const resAdapter = {
+      setHeader(name, value) { res.setHeader(name, value); },
+      status(code) {
+        return { json(body) { return sendJson(res, code, body); } };
+      }
+    };
+    try {
+      await handleClaimDailyReward(req, resAdapter);
+    } catch (err) {
+      console.error('[DailyRewards] Unhandled claim error:', err.message);
+      if (!res.headersSent) sendJson(res, 500, { error: 'internal_error' });
+    }
+    return;
+  }
+
+  if ((path === '/rewards/daily/status' && req.method !== 'GET') ||
+      (path === '/rewards/daily/claim' && req.method !== 'POST')) {
+    return sendJson(res, 405, { error: 'method_not_allowed' });
   }
 
   if (req.method === 'POST' && (path === '/billing/verify' || path === '/verify-purchase')) {
