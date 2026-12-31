@@ -356,4 +356,36 @@ describe('Daily Rewards API (Stage 5B / Migration 017)', () => {
     expect(sbClaimFail.db.claims).toHaveLength(0);
     expect(sbClaimFail.db.walletTx).toHaveLength(0);
   });
+
+  test('rejects future and invalid last_claim_utc in status lookup without corrupting eligibility', async () => {
+    const now = new Date('2026-12-30T10:00:00.000Z');
+
+    for (const badDate of ['2026-12-31', '2027-01-15', '2026-02-30', 'not-a-date']) {
+      const sb = makeFakeSupabase({ state: { current_streak: 4, last_claim_utc: badDate } });
+      const h = createDailyRewardHandlers({ verifyToken: okVerify, getSupabase: () => sb, now: () => now });
+      const res = makeRes();
+      await h.handleGetDailyStatus({ headers: { authorization: 'Bearer valid-a' } }, res);
+      expect(res.statusCode).toBe(500);
+      expect(res.body.error).toBe('reward_state_inconsistent');
+      expect(res.body.eligible).toBeUndefined();
+    }
+
+    // Valid null and same-day claims continue behaving normally
+    const sbNull = makeFakeSupabase({ state: null });
+    const hNull = createDailyRewardHandlers({ verifyToken: okVerify, getSupabase: () => sbNull, now: () => now });
+    const rNull = makeRes();
+    await hNull.handleGetDailyStatus({ headers: { authorization: 'Bearer valid-a' } }, rNull);
+    expect(rNull.statusCode).toBe(200);
+    expect(rNull.body.eligible).toBe(true);
+    expect(rNull.body.current_reward_day).toBe(1);
+
+    const sbToday = makeFakeSupabase({ state: { current_streak: 2, last_claim_utc: '2026-12-30' } });
+    const hToday = createDailyRewardHandlers({ verifyToken: okVerify, getSupabase: () => sbToday, now: () => now });
+    const rToday = makeRes();
+    await hToday.handleGetDailyStatus({ headers: { authorization: 'Bearer valid-a' } }, rToday);
+    expect(rToday.statusCode).toBe(200);
+    expect(rToday.body.eligible).toBe(false);
+    expect(rToday.body.already_claimed).toBe(true);
+    expect(rToday.body.current_reward_day).toBe(2);
+  });
 });

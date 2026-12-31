@@ -50,6 +50,15 @@ function getYesterdayUtcDateString(nowDate = new Date()) {
   return getUtcDateString(y);
 }
 
+function isValidUtcDateString(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const ms = Date.parse(`${value}T00:00:00.000Z`);
+  if (!Number.isFinite(ms)) return false;
+  return new Date(ms).toISOString().slice(0, 10) === value;
+}
+
 function getSecondsUntilUtcMidnight(nowDate = new Date()) {
   const nextMidnight = Date.UTC(
     nowDate.getUTCFullYear(),
@@ -148,7 +157,26 @@ function createDailyRewardHandlers(deps = {}) {
     const todayUtc     = getUtcDateString(now);
     const yesterdayUtc = getYesterdayUtcDateString(now);
     const prevStreak   = stateRow?.current_streak ?? 0;
-    const lastClaimUtc = stateRow?.last_claim_utc ?? null;
+    const rawLastClaim = stateRow?.last_claim_utc ?? null;
+    const lastClaimUtc = typeof rawLastClaim === 'string' ? rawLastClaim.trim() : rawLastClaim;
+
+    // Guard against corrupted or future last_claim_utc (mirrors migration 017 claim_daily_reward check).
+    if (lastClaimUtc !== null && lastClaimUtc !== '') {
+      if (!isValidUtcDateString(lastClaimUtc)) {
+        console.error('[DailyRewards] invalid last_claim_utc detected in status lookup');
+        return respond(res, 500, {
+          error: 'reward_state_inconsistent',
+          message: 'Daily reward state is inconsistent.'
+        });
+      }
+      if (lastClaimUtc > todayUtc) {
+        console.error('[DailyRewards] future last_claim_utc detected in status lookup');
+        return respond(res, 500, {
+          error: 'reward_state_inconsistent',
+          message: 'Daily reward state is inconsistent.'
+        });
+      }
+    }
 
     const alreadyClaimed = lastClaimUtc === todayUtc;
     let effectiveStreak = prevStreak;
