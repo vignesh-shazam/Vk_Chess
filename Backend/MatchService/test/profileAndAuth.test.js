@@ -3,7 +3,11 @@
  * Zero live Supabase calls — all dependencies injected cleanly.
  */
 
-const { verifyToken } = require('../src/middleware/auth');
+const {
+  verifyToken,
+  AuthServiceError,
+  sanitizeLogText
+} = require('../src/middleware/auth');
 const { createProfileHandlers } = require('../src/profile/profileRoutes');
 
 function makeRes() {
@@ -135,6 +139,54 @@ describe('auth middleware verifyToken', () => {
       userMetadata: { full_name: 'Alice' }
     });
   });
+
+  test('maps invalid API key and upstream failures to 503 AuthServiceError', async () => {
+    const badKeySb = {
+      auth: {
+        getUser: async () => ({
+          data: { user: null },
+          error: { name: 'AuthApiError', status: 401, message: 'Invalid API key' }
+        })
+      }
+    };
+    await expect(verifyToken('valid-looking', { supabase: badKeySb }))
+      .rejects.toMatchObject({ name: 'AuthServiceError', statusCode: 503, code: 'server_unconfigured' });
+
+    const upstreamSb = {
+      auth: {
+        getUser: async () => ({
+          data: { user: null },
+          error: { name: 'AuthRetryableFetchError', status: 0, message: 'fetch failed' }
+        })
+      }
+    };
+    await expect(verifyToken('valid-looking', { supabase: upstreamSb }))
+      .rejects.toMatchObject({ name: 'AuthServiceError', statusCode: 503, code: 'auth_upstream_error' });
+
+    const badJwtSb = {
+      auth: {
+        getUser: async () => ({
+          data: { user: null },
+          error: { name: 'AuthApiError', status: 403, code: 'bad_jwt', message: 'invalid JWT' }
+        })
+      }
+    };
+    await expect(verifyToken('bad-jwt', { supabase: badJwtSb }))
+      .rejects.toMatchObject({ name: 'AuthServiceError', statusCode: 401, code: 'unauthorized' });
+  });
+
+  test('sanitizeLogText redacts JWTs, emails, and Supabase keys', () => {
+    const fakeEmail = ['alice', 'example.com'].join('@');
+    const fakeKey = ['sb', 'secret', 'abcdefghijklmnopqrstuvwxyz12345'].join('_');
+    const fakeJwt = ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxIn0', 'sig_bytes_1234'].join('.');
+    const out = sanitizeLogText(`err for ${fakeEmail} key=${fakeKey} jwt=${fakeJwt}`);
+    expect(out).not.toContain(fakeEmail);
+    expect(out).not.toContain(['sb', 'secret', ''].join('_'));
+    expect(out).not.toContain('eyJhbGciOiJIUzI1NiJ9');
+    expect(out).toContain('[EMAIL]');
+    expect(out).toContain('[SUPABASE_KEY]');
+    expect(out).toContain('[JWT]');
+  });
 });
 
 describe('profile routes (/profile/me, /profile/ensure)', () => {
@@ -143,6 +195,17 @@ describe('profile routes (/profile/me, /profile/ensure)', () => {
     if (token !== 'valid-a') throw new Error('unauthorized');
     return validUser;
   };
+
+  test('GET /profile/me returns 503 for server configuration/upstream auth errors', async () => {
+    const cfgVerify = async () => {
+      throw new AuthServiceError('missing config', { statusCode: 503, code: 'server_unconfigured' });
+    };
+    const handlers = createProfileHandlers({ verifyToken: cfgVerify, getSupabase: () => makeFakeSupabase() });
+    const res = makeRes();
+    await handlers.handleGetProfileMe({ headers: { authorization: 'Bearer valid-a' } }, res);
+    expect(res.statusCode).toBe(503);
+    expect(res.body.error).toBe('server_unconfigured');
+  });
 
   test('GET /profile/me rejects missing/invalid bearer token with 401', async () => {
     const handlers = createProfileHandlers({ verifyToken: okVerify, getSupabase: () => makeFakeSupabase() });

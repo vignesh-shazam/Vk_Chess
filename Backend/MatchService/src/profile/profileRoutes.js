@@ -17,7 +17,8 @@ const crypto = require('crypto');
 const {
   verifyToken: defaultVerifyToken,
   extractBearerToken,
-  getServiceSupabase: defaultGetSupabase
+  getServiceSupabase: defaultGetSupabase,
+  respondAuthError
 } = require('../middleware/auth');
 
 const PROFILE_SELECT_COLS = [
@@ -99,8 +100,8 @@ function createProfileHandlers(deps = {}) {
     }
     try {
       return await verifyTokenFn(token);
-    } catch {
-      respond(res, 401, { error: 'unauthorized', message: 'Invalid or expired token.' });
+    } catch (err) {
+      respondAuthError(res, err, respond);
       return null;
     }
   }

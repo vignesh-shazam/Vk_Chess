@@ -16,7 +16,8 @@
 const {
   verifyToken: defaultVerifyToken,
   extractBearerToken,
-  getServiceSupabase: defaultGetSupabase
+  getServiceSupabase: defaultGetSupabase,
+  respondAuthError
 } = require('../middleware/auth');
 
 const IMPERSONATION_FIELDS = new Set(['player_id', 'user_id', 'id', 'playerId', 'userId']);
@@ -77,8 +78,8 @@ function createDailyRewardHandlers(deps = {}) {
     }
     try {
       return await verifyTokenFn(token);
-    } catch {
-      respond(res, 401, { error: 'unauthorized', message: 'Invalid or expired token.' });
+    } catch (err) {
+      respondAuthError(res, err, respond);
       return null;
     }
   }

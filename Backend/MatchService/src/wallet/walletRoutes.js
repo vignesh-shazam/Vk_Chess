@@ -19,7 +19,8 @@
 const {
   verifyToken: defaultVerifyToken,
   extractBearerToken,
-  getServiceSupabase: defaultGetSupabase
+  getServiceSupabase: defaultGetSupabase,
+  respondAuthError
 } = require('../middleware/auth');
 
 const MAX_RECENT_TRANSACTIONS = 20;
@@ -66,8 +67,8 @@ function createWalletHandlers(deps = {}) {
     let verified;
     try {
       verified = await verifyTokenFn(token);
-    } catch {
-      return respond(res, 401, { error: 'unauthorized', message: 'Invalid or expired token.' });
+    } catch (err) {
+      return respondAuthError(res, err, respond);
     }
 
     let supabase;
